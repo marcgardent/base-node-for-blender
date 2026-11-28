@@ -61,15 +61,15 @@
 <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a></nav>
 <h1>Developers</h1>
 <p class="lead">Declarative text format for procedural node graphs. Writes and reads back node trees as typed functions across Python, Rust (<code>wasm32</code>), and Blender. To install the Blender add-on, see <a href="start/">Install</a>.</p>
-<div class="box short"><p class="k">IN SHORT</p><p>A <code>.bn</code> text is read by a core shared by Python and Rust, checked against the targets it promises, then built into Blender's nodes or drawn on the web.</p></div>
+<div class="box short"><p class="k">IN SHORT</p><p><code>.bn</code> code is read by a core shared by Python and Rust, checked against the targets it promises, then built into Blender's nodes or drawn on the web.</p></div>
 <div class="pipeline">
-<div><b>.bn text</b><span>a dedicated language, typed graphs</span></div>
+<div><b>.bn code</b><span>a dedicated language, typed graphs</span></div>
 <div><b>Core</b><span>lexer, parser, formatter: Python and Rust, identical output</span></div>
 <div><b>Targets</b><span>what Blender 5.2, 5.3, glTF, EEVEE, Cycles accept</span></div>
 <div><b>Blender · web</b><span>the add-on builds the nodes; &lt;bn-view&gt; draws them</span></div>
 </div>
 <h2 id="pages">Go deeper</h2>
-<div class="grid two"><a class="card" id="examples" href="developers/examples/"><b>Examples</b><span>Eleven .bn files and what they build.</span></a><a class="card" id="targets" href="developers/targets/"><b>Targets</b><span>What each destination accepts.</span></a><a class="card" id="view" href="developers/view/"><b>Web component</b><span>&lt;bn-view&gt;: a .bn text beside its nodes.</span></a><a class="card" id="packages" href="developers/python/"><b>Python package</b><span>base-node and base-node-blender, without dependencies.</span></a><a class="card" id="rust" href="developers/rust/"><b>Rust and WASM</b><span>Crates that build for wasm32.</span></a><a class="card" id="stdlib" href="developers/stdlib/"><b>Standard library sources</b><span>The modules, their trees and their sources.</span></a></div>
+<div class="grid two"><a class="card" id="examples" href="developers/examples/"><b>Examples</b><span>Eleven .bn files and what they build.</span></a><a class="card" id="targets" href="developers/targets/"><b>Targets</b><span>What each destination accepts.</span></a><a class="card" id="view" href="developers/view/"><b>Web component</b><span>&lt;bn-view&gt;: a .bn code beside its nodes.</span></a><a class="card" id="packages" href="developers/python/"><b>Python package</b><span>base-node and base-node-blender, without dependencies.</span></a><a class="card" id="rust" href="developers/rust/"><b>Rust and WASM</b><span>Crates that build for wasm32.</span></a><a class="card" id="stdlib" href="developers/stdlib/"><b>Standard library sources</b><span>The modules, their trees and their sources.</span></a></div>
 <p>The language itself is in the <a href="reference/language/">reference</a>; how other tools write their nodes as text, in the <a href="state-of-the-art-autumn-2026.html">State of the Art — Autumn 2026</a>.</p>
 
 </div>

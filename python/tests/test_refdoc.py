@@ -141,3 +141,13 @@ def test_the_reference_lists_the_tutorials_that_use_a_module(tmp_path):
     math = (out / "stdlib" / "math" / "index.html").read_text(encoding="utf-8")
     assert '<h2 id="tutorials">Tutorials that use it</h2>' in math
     assert 'href="../../../tutorials/shaping-motion.html"' in math
+
+
+def test_the_stdlib_pages_say_first_the_three_kinds_of_tree(tmp_path):
+    out, _pages = build_site(tmp_path)
+    for path in ("stdlib/index.html", "stdlib/math/index.html"):
+        text = (out / path).read_text(encoding="utf-8")
+        strip = text.index('<div class="trees">')
+        assert strip < text.index("IN SHORT"), path
+        for label in ("Geometry Nodes", "Shaders", "Compositor"):
+            assert f"<strong>{label}</strong>" in text, (path, label)

@@ -146,3 +146,15 @@ kbd { font-family: var(--mono); font-size: 0.8rem; background: var(--panel2); bo
 .preview-img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--border); margin: 1rem 0; }
 @media (max-width: 860px) { .big, .facts, .steps3, .pipeline { grid-template-columns: minmax(0, 1fr); } .pipeline div::after { display: none; } }
 .shot .bar button { font: inherit; background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.05rem 0.55rem; cursor: pointer; }
+
+/* The three kinds of tree, first on the stdlib's pages */
+.trees { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; margin: 1.2rem 0; }
+.tree { display: flex; align-items: center; gap: 0.8rem; background: var(--panel); border: 1px solid var(--border); border-left: 4px solid; border-radius: 12px; padding: 0.75rem 1rem; }
+.tree b { font-family: var(--head); font-size: 1.8rem; line-height: 1; }
+.tree span { color: var(--muted); font-size: 0.88rem; line-height: 1.35; }
+.tree strong { display: block; color: var(--text); font-family: var(--head); font-size: 1rem; }
+.tree.geometry { border-left-color: #2BB5A0; } .tree.geometry b { color: #2BB5A0; }
+.tree.shader { border-left-color: #6CBF5B; } .tree.shader b { color: #6CBF5B; }
+.tree.compositor { border-left-color: #E08A45; } .tree.compositor b { color: #E08A45; }
+.tree.none { opacity: 0.45; }
+@media (max-width: 860px) { .trees { grid-template-columns: minmax(0, 1fr); } }

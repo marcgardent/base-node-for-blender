@@ -50,13 +50,18 @@ Add the library once, then drag them from Blender's Asset Browser into any node 
 <div class="thumbs" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0"><a href="reference/stdlib/math/fbm/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/fbm.webp" alt="The fbm node group" width="128" height="128">fbm</a><a href="reference/stdlib/sdf2d/sdf-star-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-star-2d.webp" alt="The sdf star 2d node group" width="128" height="128">sdf star 2d</a><a href="reference/stdlib/patterns2d/hexagonal-grid-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/hexagonal-grid-2d.webp" alt="The hexagonal grid 2d node group" width="128" height="128">hexagonal grid 2d</a><a href="reference/stdlib/curves2d/ring-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/ring-2d.webp" alt="The ring 2d node group" width="128" height="128">ring 2d</a><a href="reference/stdlib/sdf2d/sdf-rounded-box-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-rounded-box-2d.webp" alt="The sdf rounded box 2d node group" width="128" height="128">sdf rounded box 2d</a><a href="reference/stdlib/curves2d/ribbon-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/ribbon-2d.webp" alt="The ribbon 2d node group" width="128" height="128">ribbon 2d</a><a href="reference/stdlib/sdf2d/sdf-hexagon-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-hexagon-2d.webp" alt="The sdf hexagon 2d node group" width="128" height="128">sdf hexagon 2d</a><a href="reference/stdlib/sdf2d/sdf-cross-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-cross-2d.webp" alt="The sdf cross 2d node group" width="128" height="128">sdf cross 2d</a><a href="reference/stdlib/curves2d/wave-curve-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/wave-curve-2d.webp" alt="The wave curve 2d node group" width="128" height="128">wave curve 2d</a></div>
 </section>
 
-<div class="facts">
+<section style="margin-top:2.5rem">
+<p class="kicker">Three kinds of tree</p>
+<div class="trees"><div class="tree geometry"><b>106</b><span><strong>Geometry Nodes</strong> meshes, curves, points, instances</span></div><div class="tree shader"><b>81</b><span><strong>Shaders</strong> materials for EEVEE and Cycles</span></div><div class="tree compositor"><b>163</b><span><strong>Compositor</strong> images: masks, merges, grades</span></div></div>
+</section>
+
+<div class="facts" style="margin-top:1.5rem">
 <a class="card" href="start/#assets"><span class="kicker">01 · In the Asset Browser</span><b style="font-family:var(--head);font-size:1.15rem">Drag, drop, done</b>
 <span>Each group has its thumbnail and its catalog: Base Node › module › family. Nothing to copy by hand.</span></a>
-<a class="card" href="reference/stdlib/"><span class="kicker">02 · Every tree</span><b style="font-family:var(--head);font-size:1.15rem">Geometry, shader, compositor</b>
-<span>A group works in each kind of tree that has its nodes; each page says where it builds.</span></a>
-<a class="card" href="#text"><span class="kicker">03 · Bonus</span><b style="font-family:var(--head);font-size:1.15rem">Read any group as text</b>
-<span>With the free add-on, <kbd>Alt</kbd>+<kbd>Z</kbd> shows a node tree as a <code>.bn</code> text you can edit, diff and paste.</span></a>
+<a class="card" href="reference/stdlib/"><span class="kicker">02 · A page per group</span><b style="font-family:var(--head);font-size:1.15rem">Know what it does</b>
+<span>Its picture, its inputs, the trees it builds in and the tutorials that use it.</span></a>
+<a class="card" href="#code"><span class="kicker">03 · Bonus</span><b style="font-family:var(--head);font-size:1.15rem">Read any group as code</b>
+<span>With the free add-on, <kbd>Alt</kbd>+<kbd>Z</kbd> shows a node tree as <code>.bn</code> code you can edit, diff and paste.</span></a>
 </div>
 
 <section id="free">
@@ -66,7 +71,7 @@ Add the library once, then drag them from Blender's Asset Browser into any node 
 <div class="box"><p class="k">BLENDER 5.3 · LATEST</p><p>Add the Base Node repository in <b>Preferences › Get Extensions › Repositories</b>, then install the extension <i>Base Node Standard Library</i>.</p><div class="copy"><code>https://blender.basenode.ludopant.com/extensions/index.json</code><button type="button" data-copy="https://blender.basenode.ludopant.com/extensions/index.json">Copy</button></div></div>
 <div class="box"><p class="k">BLENDER 5.2 · LTS</p><p>Add this address as a remote library in <b>Preferences › File Paths › Asset Libraries</b>.</p><div class="copy"><code>https://blender.basenode.ludopant.com/assets/5.2/</code><button type="button" data-copy="https://blender.basenode.ludopant.com/assets/5.2/">Copy</button></div></div>
 </div>
-<p><a href="start/">Step by step →</a></p>
+<p><a href="start/">Step by step →</a> · Or download the library as one file: <a href="assets/5.3/base-node-stdlib.blend" download>.blend for 5.3</a>, <a href="assets/5.2/base-node-stdlib.blend" download>.blend for 5.2 LTS</a></p>
 </section>
 
 <section id="modules">
@@ -87,9 +92,9 @@ Add the library once, then drag them from Blender's Asset Browser into any node 
 <p><a href="tutorials/">Step-by-step tutorials →</a></p>
 </section>
 
-<section id="text">
+<section id="code">
 <p class="kicker">Bonus, for those who want it</p>
-<h2 style="margin-top:0">Every node tree as a text</h2>
+<h2 style="margin-top:0">Every node tree as code</h2>
 <div class="big" style="margin-top:0;align-items:start">
 <div>
 <p>The free <b>Base Node</b> add-on reads any node tree as <code>.bn</code>, a language dedicated to Blender's nodes, and builds the nodes back while you type.

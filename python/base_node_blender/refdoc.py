@@ -976,6 +976,24 @@ def module_graphs(root, module, info):
     return source, tree, parts
 
 
+# The three kinds of tree the stdlib's groups go into: the first thing its pages say
+TREES = (("geometry", "Geometry Nodes", "meshes, curves, points, instances"),
+         ("shader", "Shaders", "materials for EEVEE and Cycles"),
+         ("compositor", "Compositor", "images: masks, merges, grades"))
+
+
+def tree_counts(builds):
+    """{kind: how many} of the graphs of `builds` ({graph: {kind: "ok" or why not}}) that build in each kind of tree."""
+    return {k: sum(1 for where in builds.values() if where.get(k) == "ok") for k, _l, _w in TREES}
+
+
+def trees_strip(counts):
+    """The three kinds of tree, each with how many groups work there."""
+    return '<div class="trees">' + "".join(
+        f'<div class="tree {k}{" none" if not counts.get(k) else ""}"><b>{counts.get(k, 0)}</b><span><strong>{label}</strong> {what}</span></div>'
+        for k, label, what in TREES) + "</div>"
+
+
 def build_tags(where, kind):
     tags = []
     for k in KINDS:
@@ -993,9 +1011,9 @@ def module_hub(root, module, info, backend, core, parts, source, thumbs, modules
     builds = backend["stdlib"].get(module, {})
     deps = ", ".join(f'<a href="@/reference/stdlib/{d}/">{d}</a>' for d in info.get("dependencies", [])) or "—"
     count = sum(len(gs) for _t, gs in parts)
-    body = ['<div class="box short"><p class="k">IN SHORT</p>'
-            f'<p>{count} graphs. Write <code>use {esc(module)}</code> at the head of a text, or drag them from the Asset Browser: '
-            f'<b>Base Node › {esc(module)}</b>.</p>{copy_line(f"use {module}")}</div>']
+    body = [trees_strip(tree_counts(builds)), '<div class="box short"><p class="k">IN SHORT</p>'
+            f'<p>{count} graphs. Drag them from the Asset Browser, <b>Base Node › {esc(module)}</b>, '
+            f'or write <code>use {esc(module)}</code> at the head of your code.</p>{copy_line(f"use {module}")}</div>']
     for p in module_intro(source):
         body.append(f"<p>{inline(p)}</p>")
     for img in images:
@@ -1051,7 +1069,7 @@ def graph_page(root, module, info, backend, core, source, parts, index, thumbs, 
             f'<div class="box"><p class="k">IN BLENDER</p><p>In the Asset Browser: <b>{esc(catalog_)}</b>. Drag it into a node tree.</p>'
             '<p class="muted">Blender 5.3: the extension <i>Base Node Standard Library</i>. Blender 5.2: a remote asset library. '
             '<a href="@/start/#assets">How to add it</a>.</p></div>'
-            f'<div class="box"><p class="k">IN A .BN TEXT</p><p>Import it at the head of the text, then call it.</p>{copy_line(use)}</div>'
+            f'<div class="box"><p class="k">IN .BN CODE</p><p>Import it at the head of your code, then call it.</p>{copy_line(use)}</div>'
             "</div>",
             '<h2 id="signature">Signature</h2>', code_block(graph_header(source, g), wrap=True)]
     params = flatten(g.params)
@@ -1087,7 +1105,7 @@ def graph_page(root, module, info, backend, core, source, parts, index, thumbs, 
     return Page(path=f"reference/stdlib/{module}/{s}/index.html",
                 title=f"{g.name} — {plain(what, 58)} | Blender node group, Base Node",
                 h1=f"<code>{esc(g.name)}</code>", lead=inline(g.description) if g.description else "",
-                description=plain(esc(f"{g.name}: {what}. A {g.kind} node group of Base Node's standard library ({module}), as an asset or in .bn.")),
+                description=plain(esc(f"{g.name}: {what}. A {g.kind} node group of Base Node's standard library ({module}), as an asset or in .bn code.")),
                 body="\n".join(b for b in body if b), crumbs=crumbs, image=thumb, hero=hero,
                 aside=reference_aside(graph_path(module, g.name), modules, (module, graphs_aside)))
 
@@ -1100,14 +1118,18 @@ def stdlib_hub(manifest, backend, thumbs, site, tutorials):
         rows.append(f'<tr><td><a href="@/reference/stdlib/{module}/"><code>{module}</code></a></td>'
                     f"<td>{len(graphs)}</td><td>{counts}</td><td>{len(tutorials.get(module, []))}</td><td>{esc(info.get('description', ''))}</td></tr>")
     total = sum(len(backend["stdlib"].get(m, {})) for m in manifest["modules"])
-    body = (f'<div class="box short"><p class="k">IN SHORT</p><p>{len(manifest["modules"])} modules, {total} graphs. Each is a Blender asset '
-            "to drag into a node tree, and a module to <code>use</code> in a .bn text. Each graph has its page.</p></div>"
+    counts = tree_counts({(m, g): w for m in manifest["modules"] for g, w in backend["stdlib"].get(m, {}).items()})
+    body = (trees_strip(counts) + f'<div class="box short"><p class="k">IN SHORT</p><p>{len(manifest["modules"])} modules, {total} graphs. Each is a Blender asset '
+            "to drag into a node tree, and a module to <code>use</code> in .bn code. Each graph has its page.</p></div>"
             '<h2 id="assets">In the Asset Browser</h2><div class="use">'
             '<div class="box"><p class="k">BLENDER 5.3 · LATEST</p><p>Add the repository below in <b>Preferences › Get Extensions › Repositories</b>, '
             "then install the extension <i>Base Node Standard Library</i>. Nothing to copy by hand.</p>"
             f'{copy_line(site + "extensions/index.json")}</div>'
             '<div class="box"><p class="k">BLENDER 5.2 · LTS</p><p>Add this address as a remote library in <b>Preferences › File Paths › Asset Libraries</b>.</p>'
             f'{copy_line(site + "assets/5.2/")}</div></div>'
+            '<p>Or the library as one file, to open, append from or keep in a local library: '
+            '<a href="@/assets/5.3/base-node-stdlib.blend" download>.blend for 5.3</a>, '
+            '<a href="@/assets/5.2/base-node-stdlib.blend" download>.blend for 5.2 LTS</a>.</p>'
             '<h2 id="modules">The modules</h2>'
             f"<p>A module's graph is built again for the caller's kind of tree when that tree has its nodes: the third column counts, for each kind, "
             f"the graphs that build there (checked in Blender {esc(backend['blender'])}).</p>"
@@ -1115,7 +1137,7 @@ def stdlib_hub(manifest, backend, thumbs, site, tutorials):
     return Page(path="reference/stdlib/index.html", title="Standard library of node groups for Blender | Base Node",
                 h1="Standard library", lead=f"Version {esc(manifest.get('stdlib_version', ''))}, edition {esc(manifest.get('edition', ''))}: "
                 "ready-made graphs for Geometry Nodes, shaders and the compositor.",
-                description=f"{total} ready-made node groups for Blender in {len(manifest['modules'])} modules: as assets for Blender 5.2 and 5.3, or in .bn texts.",
+                description=f"{total} ready-made node groups for Blender in {len(manifest['modules'])} modules: as assets for Blender 5.2 and 5.3, or in .bn code.",
                 body=body, crumbs=(("Reference", "@/reference/"),), image=next(iter(thumbs.values()), ""),
                 aside=reference_aside("@/reference/stdlib/", list(manifest["modules"])))
 
