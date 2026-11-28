@@ -1,5 +1,6 @@
 """The reference pages of the site: `base-node docs`."""
 
+import posixpath
 import re
 from html.parser import HTMLParser
 from pathlib import Path
@@ -27,53 +28,81 @@ class Anchors(HTMLParser):
                 self.links.append(attrs[name])
 
 
-def test_every_page_is_written_and_every_link_lands(tmp_path):
-    assert main(["docs", "--root", str(ROOT), "--out", str(tmp_path)]) == 0
-    pages = {p.name: p for p in tmp_path.glob("*.html")}
-    expected = {"index.html", "language.html", "versioning.html", "blender.html", "idioms.html", "targets.html", "stdlib.html",
-                "nodes-geometry.html", "nodes-shader.html", "nodes-compositor.html"}
-    assert expected <= set(pages)
-    modules = manifest(ROOT / "stdlib")["modules"]
-    assert {f"stdlib-{m}.html" for m in modules} <= set(pages)
-
-    parsed = {}
-    for name, path in pages.items():
+def build_site(tmp_path):
+    """The reference written into tmp_path/reference: {path under the site: Anchors}."""
+    out = tmp_path / "reference"
+    assert main(["docs", "--root", str(ROOT), "--out", str(out)]) == 0
+    pages = {}
+    for path in out.rglob("*.html"):
         a = Anchors()
         a.feed(path.read_text(encoding="utf-8"))
-        parsed[name] = a
+        pages[path.relative_to(tmp_path).as_posix()] = a
+    return out, pages
+
+
+def test_every_page_is_written_and_every_link_lands(tmp_path):
+    out, pages = build_site(tmp_path)
+    for path in ("reference/index.html", "reference/language/index.html", "reference/versioning/index.html",
+                 "reference/blender/index.html", "reference/idioms/index.html", "reference/targets/index.html",
+                 "reference/stdlib/index.html", "reference/nodes/geometry/index.html",
+                 "reference/nodes/shader/Math/index.html", "reference/stdlib/math/fbm/index.html"):
+        assert path in pages, path
+    modules = manifest(ROOT / "stdlib")["modules"]
+    assert {f"reference/stdlib/{m}/index.html" for m in modules} <= set(pages)
     broken = []
-    for name, a in parsed.items():
+    for name, a in pages.items():
         for link in a.links:
-            if re.match(r"[a-z]+:", link):
+            if re.match(r"[a-z]+:", link) or link.startswith("//"):
                 continue
             target, _, anchor = link.partition("#")
-            if target.startswith("../"):
-                # The site around the reference: the home page and its images
-                if not (ROOT / "site" / target[3:]).exists():
+            path = posixpath.normpath(posixpath.join(posixpath.dirname(name), target)) if target else name
+            if target.endswith("/") or target == "" and not name.endswith(".html"):
+                path = posixpath.join(path, "index.html")
+            if path.startswith("reference/") and not path.endswith(".html"):
+                if not (tmp_path / path).exists():
                     broken.append(f"{name}: {link}")
-                continue
-            page = target or name
-            if page not in parsed or anchor and anchor not in parsed[page].ids:
+            elif path.startswith("reference/"):
+                if path not in pages or anchor and anchor not in pages[path].ids:
+                    broken.append(f"{name}: {link}")
+            elif not (ROOT / "site" / path).exists():
                 broken.append(f"{name}: {link}")
     assert not broken, "\n".join(broken[:20])
 
 
-def test_a_stdlib_page_says_where_each_graph_builds(tmp_path):
-    main(["docs", "--root", str(ROOT), "--out", str(tmp_path)])
-    math = (tmp_path / "stdlib-math.html").read_text(encoding="utf-8")
-    assert 'id="gain"' in math
+def test_one_object_one_page_with_what_a_search_engine_reads(tmp_path):
+    out, _pages = build_site(tmp_path)
+    fbm = (out / "stdlib/math/fbm/index.html").read_text(encoding="utf-8")
+    assert fbm.count("<h1>") == 1 and "<h1><code>fbm</code></h1>" in fbm
+    assert '<link rel="canonical" href="https://blender.basenode.ludopant.com/reference/stdlib/math/fbm/">' in fbm
+    assert '<meta name="description" content="fbm: ' in fbm
+    assert '"@type": "TechArticle"' in fbm and '"@type": "BreadcrumbList"' in fbm
+    assert "use math (fbm)" in fbm
+    sitemap = (out / "sitemap.xml").read_text(encoding="utf-8")
+    assert "<loc>https://blender.basenode.ludopant.com/reference/stdlib/math/fbm/</loc>" in sitemap
+    assert "<loc>https://blender.basenode.ludopant.com/reference/nodes/geometry/SetPosition/</loc>" in sitemap
+    # An old address sends to where its objects went, and is not indexed
+    old = (out / "stdlib-math.html").read_text(encoding="utf-8")
+    assert '<meta name="robots" content="noindex">' in old and '"fbm": "stdlib/math/fbm/"' in old
+    assert "stdlib-math.html" not in sitemap
+
+
+def test_a_graph_page_says_where_it_builds(tmp_path):
+    out, _pages = build_site(tmp_path)
+    math = out / "stdlib" / "math"
+    assert (math / "gain" / "index.html").is_file()
     # A comparison builds in every tree; a node a tree lacks does not
-    assert "no Compare in a shader tree" not in math
-    assert "not in a shader tree: unknown node &#x27;RandomValue&#x27; in a shader tree" in math
+    assert not any("no Compare in a shader tree" in p.read_text(encoding="utf-8") for p in math.glob("*/index.html"))
+    assert any("not in a shader tree: unknown node &#x27;RandomValue&#x27; in a shader tree" in p.read_text(encoding="utf-8")
+               for p in math.glob("*/index.html"))
 
 
 def test_the_idioms_show_their_nodes(tmp_path):
-    main(["docs", "--root", str(ROOT), "--out", str(tmp_path)])
-    idioms = (tmp_path / "idioms.html").read_text(encoding="utf-8")
-    assert '<script type="module" src="../view/bn-view.js"></script>' in idioms
-    assert idioms.count("<bn-view") >= 10
+    out, _pages = build_site(tmp_path)
+    idioms = [p.read_text(encoding="utf-8") for p in (out / "idioms").glob("*/index.html")]
+    assert len(idioms) >= 10
+    assert all('<script type="module" src="../../../view/bn-view.js"></script>' in t for t in idioms)
     # The language's fragments stay highlighted code: they are not whole texts
-    assert "<bn-view" not in (tmp_path / "language.html").read_text(encoding="utf-8")
+    assert not any("<bn-view" in p.read_text(encoding="utf-8") for p in (out / "language").rglob("*.html"))
 
 
 def test_markdown_tables_keep_a_pipe_in_code():

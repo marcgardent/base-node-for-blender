@@ -24,6 +24,18 @@ def test_pages_are_those_site_tutorials_has():
 
 
 def test_a_tutorial_named_is_written_alone():
-    assert list(page.pages(["toon_lights"])) == [page.SITE / "toon-lights.html"]
+    written = list(page.pages(["toon_lights"]))
+    assert written[0] == page.SITE / "toon-lights.html"
+    assert written[1:] == [page.SITE / "toon-lights" / str(n) / "index.html" for n in range(1, len(written))]
     with pytest.raises(SystemExit, match="no tutorial nowhere"):
         page.pages(["nowhere"])
+
+
+def test_a_step_is_a_page_and_the_tutorial_lists_them():
+    pages = page.pages(["mini_moon"])
+    glance = pages[page.SITE / "mini-moon.html"]
+    assert '<li id="step-2"><a href="mini-moon/2/">' in glance
+    step = pages[page.SITE / "mini-moon" / "2" / "index.html"]
+    assert step.count("<h1>") == 1 and 'id="step-1"' not in step
+    assert '<link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/mini-moon/2/">' in step
+    assert 'href="../../tutorials.css"' in step and 'href="../3/"' in step

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A plain that rolls a little — Lunar ground, step 1 | Base Node tutorials</title>
+  <meta name="description" content="Start with a flat square and lift each vertex by a noise. Grid makes 800 × 800 vertices over 4 m, one every 5 mm: enough for the small craters of step 5.">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/lunar-ground/1/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/lunar_ground/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Get the library</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../lunar-ground.html">Lunar ground</a> / Step 1</nav>
+    <h1><span class="n">1.</span> A plain that rolls a little</h1>
+    <ol class="step-nav">
+      <li><a href="../1/" aria-current="step"><span class="n">1.</span> A plain that rolls a little</a></li>
+      <li><a href="../2/"><span class="n">2.</span> One crater, from three curves</a></li>
+      <li><a href="../3/"><span class="n">3.</span> A crater in every cell</a></li>
+      <li><a href="../4/"><span class="n">4.</span> Fade out before the border</a></li>
+      <li><a href="../5/"><span class="n">5.</span> Craters of every size</a></li>
+      <li><a href="../6/"><span class="n">6.</span> A slab under the ground</a></li>
+      <li><a href="../7/"><span class="n">7.</span> Dust: the material</a></li>
+      <li><a href="../8/"><span class="n">8.</span> Details</a></li>
+    </ol>
+    <p>
+      Start with a flat square and lift each vertex by a noise. <code>Grid</code> makes 800 × 800 vertices over 4 m, one every 5 mm: enough for the small craters of step 5.
+    </p>
+    <p class="file">step1_plain.bn: <code>lunar_ground</code></p>
+    <bn-view graph="lunar_ground" height="480"><script type="text/bn">
+// @module lunar_ground_step1
+// @title Lunar ground, step 1: a plain that rolls a little
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example lunar_ground
+
+geometry graph lunar_ground(size: Float = 4.0 in 0.1.., resolution: Int = 800 in 2..) -> Geometry {
+  "A square of ground, its heights from a noise"
+  p = Position()
+  plain = (NoiseTexture(vector: p, scale: 0.4, detail: 3.0).factor - 0.5) * 0.3
+  return Grid(size_x: size, size_y: size, vertices_x: resolution, vertices_y: resolution)
+    |> SetPosition(offset: CombineXYZ(z: plain))
+}
+</script></bn-view>
+    <p>
+      <code>NoiseTexture(…).factor</code> gives a value between 0 and 1 that wanders around 0.5. Subtracting 0.5 centres it on zero, so the ground goes down as much as up.
+      Multiplied by 0.3, it moves a few centimetres. A <code>scale</code> of 0.4 makes about two hills across the square.
+      <code>SetPosition(offset: …)</code> adds the height to each vertex's position; <code>CombineXYZ(z: …)</code> puts it on the Z axis only.
+    </p>
+    <figure>
+      <img src="../../../images/tutorials/lunar-ground-step1.png" width="1200" height="560" loading="lazy" alt="A grey surface with gentle swells">
+      <figcaption>Step 1. A soft plain. The surface is lit by a sun 14° above the horizon, as in every picture of this page.</figcaption>
+    </figure>
+    <p class="try"><strong>Try:</strong> set the noise <code>scale</code> to 3.0. The hills get smaller and more numerous, at the same height.</p>
+
+    <nav class="next"><a href="../../lunar-ground.html"><small>Back to</small>Lunar ground</a><a class="after" href="../2/"><small>Next</small><span class="n">2.</span> One crater, from three curves</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+
+</body>
+</html>

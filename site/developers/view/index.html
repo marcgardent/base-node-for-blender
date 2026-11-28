@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web component — bn-view: a .bn text beside its nodes | Base Node for developers</title>
+<meta name="description" content="bn-view, Base Node compiled to WebAssembly: shows a .bn text read-only, its code beside its node graph, in any web page.">
+<link rel="canonical" href="https://blender.basenode.ludopant.com/developers/view/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Base Node for Blender">
+<meta property="og:title" content="Web component — bn-view: a .bn text beside its nodes | Base Node for developers">
+<meta property="og:description" content="bn-view, Base Node compiled to WebAssembly: shows a .bn text read-only, its code beside its node graph, in any web page.">
+<meta property="og:url" content="https://blender.basenode.ludopant.com/developers/view/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="../../site.css">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Web component — bn-view: a .bn text beside its nodes",
+  "description": "bn-view, Base Node compiled to WebAssembly: shows a .bn text read-only, its code beside its node graph, in any web page.",
+  "url": "https://blender.basenode.ludopant.com/developers/view/",
+  "inLanguage": "en",
+  "isPartOf": {
+   "@type": "WebSite",
+   "name": "Base Node for Blender",
+   "url": "https://blender.basenode.ludopant.com/"
+  }
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Home",
+    "item": "https://blender.basenode.ludopant.com/index.html"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Developers",
+    "item": "https://blender.basenode.ludopant.com/developers.html"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "Web component",
+    "item": "https://blender.basenode.ludopant.com/developers/view/"
+   }
+  ]
+ }
+]
+</script>
+</head>
+<body>
+<!-- Hand-written page of the site: edit it here. Its style is site.css, shared with the pages base-node docs writes. -->
+<header class="top"><div class="in"><a class="logo" href="../../index.html"><i></i>Base Node</a>
+<nav><a href="../../start/">Install</a><a href="../../tutorials/">Tutorials</a><a href="../../reference/">Reference</a><a href="../../developers.html" aria-current="page">Developers</a><a href="../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav><a class="cta" href="../../start/">Get the library</a></div></header>
+<div class="shell"><aside><h4>Developers</h4>
+<a href="../../developers.html">Overview</a>
+<a class="sub" href="../examples/">Examples</a>
+<a class="sub" href="../targets/">Targets</a>
+<a class="sub" href="../view/" aria-current="page">Web component</a>
+<a class="sub" href="../python/">Python package</a>
+<a class="sub" href="../rust/">Rust and WASM</a>
+<a class="sub" href="../stdlib/">Standard library sources</a></aside><main>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../../index.html">Home</a><span><a href="../../developers.html">Developers</a></span></nav>
+<h1>Web component</h1>
+<p class="lead">&lt;bn-view&gt;: a .bn text beside its nodes.</p>
+
+    <p>
+      The examples above are drawn by <code>&lt;bn-view&gt;</code>: base-node compiled to wasm
+      (<code>web/</code>) shows a <code>.bn</code> text read-only, its code beside its node graph, with
+      a copy button, an enlarge button, and a tag per backend that runs it (Blender Geometry Nodes, Shader,
+      Compositor) and the targets it fits. <a href="../../view/">Demo</a>.
+    </p>
+    <pre><code>&lt;script type="module" src="view/bn-view.js"&gt;&lt;/script&gt;
+
+&lt;bn-view src="relief.bn"&gt;&lt;/bn-view&gt;
+&lt;bn-view view="nodes" height="480"&gt;&lt;script type="text/bn"&gt;
+  geometry graph g() -&gt; Geometry { return MeshCube() }
+&lt;/script&gt;&lt;/bn-view&gt;</code></pre>
+
+    
+<nav class="next"><a href="../targets/"><small>Previous</small>Targets</a><a class="after" href="../python/"><small>Next</small>Python package</a></nav>
+</main></div>
+<footer class="site"><div class="in"><nav><a href="../../index.html">Home</a><a href="../../start/">Install</a><a href="../../tutorials/">Tutorials</a><a href="../../reference/">Reference</a>
+<a href="../../reference/stdlib/">Standard library</a><a href="../../developers.html">Developers</a><a href="../../state-of-the-art-autumn-2026.html">Compare</a>
+<a href="https://ludopant.com/basenode-packs/">Packs by the author</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+<span>Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a></span></div></footer>
+
+</body>
+</html>

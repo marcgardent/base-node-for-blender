@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dust, and an order to keep — Mini moon, step 5 | Base Node tutorials</title>
+  <meta name="description" content="Two things are left for the material: the colour, and relief smaller than the vertices. It needs one value from the geometry. Fresh craters on the Moon are…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/mini-moon/5/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/mini_moon/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Get the library</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../mini-moon.html">Mini moon</a> / Step 5</nav>
+    <h1><span class="n">5.</span> Dust, and an order to keep</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> A sphere of even triangles</a></li>
+      <li><a href="../2/"><span class="n">2.</span> Where the craters go</a></li>
+      <li><a href="../3/"><span class="n">3.</span> A crater in the plane of its normal</a></li>
+      <li><a href="../4/"><span class="n">4.</span> Craters of every size</a></li>
+      <li><a href="../5/" aria-current="step"><span class="n">5.</span> Dust, and an order to keep</a></li>
+    </ol>
+    <p>
+      Two things are left for the material: the colour, and relief smaller than the vertices. It needs one value from the geometry.
+      Fresh craters on the Moon are brighter: the dust they threw out has not yet been darkened by the solar wind and micrometeorites. So <code>crater_layer</code> now also returns <code>young</code>, <code>(1 − age)²</code>, full within half a radius of the centre and gone at 1.5 radii, and the repeat zone keeps the youngest crater of all layers with <code>max</code>.
+    </p>
+    <p class="file">step5_dust.bn: <code>mini_moon</code></p>
+    <bn-view graph="mini_moon" height="480"><script type="text/bn">
+// @module mini_moon_step5
+// @title Mini moon, step 5: dust, and an order to keep
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example mini_moon
+
+geometry graph crater_profile(
+    x: Float,
+    floor_depth: Float = -0.6 in -1.0..0.0,
+    rim_width: Float = 0.5 in 0.0..,
+    rim_steepness: Float = 0.8 in 0.0..,
+    smoothness: Float = 0.25 in 0.0..
+) -> (height: Float) {
+  "Height of a crater at x radii from its centre: -1 at the bottom of the bowl, 0 far away"
+  bowl = x * x - 1.0
+  floored = smooth_max(bowl, floor_depth, smoothness)
+  outside = min(x - 1.0 - rim_width, 0.0)
+  rim = rim_steepness * outside * outside
+  return (height: smooth_min(floored, rim, smoothness))
+}
+
+geometry graph crater_sites(surface: Geometry, size: Float = 0.3 in 0.0.., seed: Int) -> Geometry {
+  "Crater centres on a surface, at least three radii apart: the craters of one layer never touch"
+  apart = size * 3.0
+  sites = surface
+    |> DistributePointsOnFaces[POISSON](
+      distance_min: apart,
+      density_max: 4.0 / (apart * apart),
+      seed: seed)
+  return sites.points
+    |> StoreNamedAttribute[FLOAT_VECTOR](name: "normal", value: sites.normal)
+    |> StoreNamedAttribute(
+      name: "radius",
+      value: RandomValue(min: size * 0.5, max: size, seed: seed))
+    |> StoreNamedAttribute(name: "age", value: RandomValue(seed: seed + 1))
+}
+
+geometry graph crater_layer(
+    p: Vector,
+    sites: Geometry,
+    depth: Float = 0.5 in 0.0..
+) -> (height: Float, young: Float) {
+  "The height a layer of craters gives a point: from the nearest site, in the plane of its normal"
+  i = SampleNearest(sites, sample_position: p).index
+  centre = SampleIndex[FLOAT_VECTOR](sites, value: Position(), index: i)
+  n = SampleIndex[FLOAT_VECTOR](
+    sites,
+    value: NamedAttribute[FLOAT_VECTOR](name: "normal"),
+    index: i)
+  radius = SampleIndex(sites, value: NamedAttribute(name: "radius"), index: i)
+  age = SampleIndex(sites, value: NamedAttribute(name: "age"), index: i)
+  v = p - centre
+  across = v - n * (v ⋅ n)
+  wobble = NoiseTexture(vector: p / radius, scale: 1.5).factor
+  x = length(across) / radius * (1.0 + wobble * 0.3)
+  height = crater_profile(x: x).height * radius * depth * (1.0 - age * 0.7)
+  return (height: height, young: (1.0 - age) * (1.0 - age) * Clamp(value: 1.5 - x))
+}
+
+shader graph pits(p: Vector, scale: Float = 40.0 in 0.0..) -> (height: Float) {
+  "Small bowls, one in half of the Voronoi cells, scale cells per metre"
+  cell = VoronoiTexture(vector: p, scale: scale, randomness: 0.8)
+  radius = 0.15 + cell.color.x * 0.2
+  x = cell.distance / radius
+  // In a shader tree a comparison is Math's Less Than: 1 or 0
+  here = cell.color.y < 0.5
+  return (height: min(x * x - 1.0, 0.0) * radius / scale * 0.5 * here)
+}
+
+shader(material: true) graph Regolith() -> (surface: Shader) {
+  "Grey dust, lighter around young craters, grainy and pitted"
+  young = Attribute[attribute_name: "young"]().factor
+  p = TextureCoordinate().object
+  patches = NoiseTexture(vector: p, scale: 0.6, detail: 4.0).factor
+  grain = NoiseTexture(vector: p, scale: 80.0, detail: 6.0, roughness: 0.7).factor
+  // Heights in metres, as the geometry's: Bump at distance 1.0 and strength 1.0 lights them as relief
+  relief = (grain - 0.5) * 0.004
+    + pits(p: p, scale: 40.0).height
+    + pits(p: p + (7.1, 3.3, 0.0), scale: 110.0).height
+  grey = 0.07 + patches * 0.08 + young * 0.2
+  dust = PrincipledBSDF(
+    base_color: CombineColor(red: grey, green: grey, blue: grey * 0.94),
+    roughness: 1.0,
+    normal: Bump(strength: 1.0, distance: 1.0, height: relief))
+  return (surface: dust)
+}
+
+geometry graph mini_moon(
+    radius: Float = 1.0 in 0.0..,
+    subdivisions: Int = 8 in 1..9,
+    largest: Float = 0.3 in 0.0..,
+    layers: Int = 5 in 1..8
+) -> Geometry {
+  "A small moon: a sphere, craters of every size dug along its normals, grey dust"
+  sphere = IcoSphere(radius: radius, subdivisions: subdivisions).mesh
+  p = Position()
+  field = repeat(layers, height: 0.0, young: 0.0, size: largest) -> {
+    c = crater_layer(p: p, sites: crater_sites(sphere, size: size, seed: iteration))
+    return (height: height + c.height, young: max(young, c.young), size: size * 0.5)
+  }
+  return sphere
+    |> StoreNamedAttribute(name: "height", value: field.height)
+    |> StoreNamedAttribute(name: "young", value: field.young)
+    |> SetPosition(offset: Normal() * NamedAttribute(name: "height"))
+    |> SetShadeSmooth()
+    |> SetMaterial(material: Regolith)
+}
+</script></bn-view>
+    <p>
+      Look at the order at the end. A vertex moves along its normal, in all three axes: computed after the move, its nearest site and its distance to it would change, and <code>young</code> would no longer match the crater dug there.
+      So both values are computed on the sphere as it was and stored on its vertices first, under a name; <code>SetPosition</code> then reads the stored <code>height</code> by name.
+      It also computes the craters once: the stored value is read, the repeat zone does not run a second time.
+    </p>
+
+    <h3>The dust</h3>
+    <p class="file">step5_dust.bn: <code>Regolith</code></p>
+    <bn-view graph="Regolith" height="480"><script type="text/bn">
+// @module mini_moon_step5
+// @title Mini moon, step 5: dust, and an order to keep
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example mini_moon
+
+geometry graph crater_profile(
+    x: Float,
+    floor_depth: Float = -0.6 in -1.0..0.0,
+    rim_width: Float = 0.5 in 0.0..,
+    rim_steepness: Float = 0.8 in 0.0..,
+    smoothness: Float = 0.25 in 0.0..
+) -> (height: Float) {
+  "Height of a crater at x radii from its centre: -1 at the bottom of the bowl, 0 far away"
+  bowl = x * x - 1.0
+  floored = smooth_max(bowl, floor_depth, smoothness)
+  outside = min(x - 1.0 - rim_width, 0.0)
+  rim = rim_steepness * outside * outside
+  return (height: smooth_min(floored, rim, smoothness))
+}
+
+geometry graph crater_sites(surface: Geometry, size: Float = 0.3 in 0.0.., seed: Int) -> Geometry {
+  "Crater centres on a surface, at least three radii apart: the craters of one layer never touch"
+  apart = size * 3.0
+  sites = surface
+    |> DistributePointsOnFaces[POISSON](
+      distance_min: apart,
+      density_max: 4.0 / (apart * apart),
+      seed: seed)
+  return sites.points
+    |> StoreNamedAttribute[FLOAT_VECTOR](name: "normal", value: sites.normal)
+    |> StoreNamedAttribute(
+      name: "radius",
+      value: RandomValue(min: size * 0.5, max: size, seed: seed))
+    |> StoreNamedAttribute(name: "age", value: RandomValue(seed: seed + 1))
+}
+
+geometry graph crater_layer(
+    p: Vector,
+    sites: Geometry,
+    depth: Float = 0.5 in 0.0..
+) -> (height: Float, young: Float) {
+  "The height a layer of craters gives a point: from the nearest site, in the plane of its normal"
+  i = SampleNearest(sites, sample_position: p).index
+  centre = SampleIndex[FLOAT_VECTOR](sites, value: Position(), index: i)
+  n = SampleIndex[FLOAT_VECTOR](
+    sites,
+    value: NamedAttribute[FLOAT_VECTOR](name: "normal"),
+    index: i)
+  radius = SampleIndex(sites, value: NamedAttribute(name: "radius"), index: i)
+  age = SampleIndex(sites, value: NamedAttribute(name: "age"), index: i)
+  v = p - centre
+  across = v - n * (v ⋅ n)
+  wobble = NoiseTexture(vector: p / radius, scale: 1.5).factor
+  x = length(across) / radius * (1.0 + wobble * 0.3)
+  height = crater_profile(x: x).height * radius * depth * (1.0 - age * 0.7)
+  return (height: height, young: (1.0 - age) * (1.0 - age) * Clamp(value: 1.5 - x))
+}
+
+shader graph pits(p: Vector, scale: Float = 40.0 in 0.0..) -> (height: Float) {
+  "Small bowls, one in half of the Voronoi cells, scale cells per metre"
+  cell = VoronoiTexture(vector: p, scale: scale, randomness: 0.8)
+  radius = 0.15 + cell.color.x * 0.2
+  x = cell.distance / radius
+  // In a shader tree a comparison is Math's Less Than: 1 or 0
+  here = cell.color.y < 0.5
+  return (height: min(x * x - 1.0, 0.0) * radius / scale * 0.5 * here)
+}
+
+shader(material: true) graph Regolith() -> (surface: Shader) {
+  "Grey dust, lighter around young craters, grainy and pitted"
+  young = Attribute[attribute_name: "young"]().factor
+  p = TextureCoordinate().object
+  patches = NoiseTexture(vector: p, scale: 0.6, detail: 4.0).factor
+  grain = NoiseTexture(vector: p, scale: 80.0, detail: 6.0, roughness: 0.7).factor
+  // Heights in metres, as the geometry's: Bump at distance 1.0 and strength 1.0 lights them as relief
+  relief = (grain - 0.5) * 0.004
+    + pits(p: p, scale: 40.0).height
+    + pits(p: p + (7.1, 3.3, 0.0), scale: 110.0).height
+  grey = 0.07 + patches * 0.08 + young * 0.2
+  dust = PrincipledBSDF(
+    base_color: CombineColor(red: grey, green: grey, blue: grey * 0.94),
+    roughness: 1.0,
+    normal: Bump(strength: 1.0, distance: 1.0, height: relief))
+  return (surface: dust)
+}
+
+geometry graph mini_moon(
+    radius: Float = 1.0 in 0.0..,
+    subdivisions: Int = 8 in 1..9,
+    largest: Float = 0.3 in 0.0..,
+    layers: Int = 5 in 1..8
+) -> Geometry {
+  "A small moon: a sphere, craters of every size dug along its normals, grey dust"
+  sphere = IcoSphere(radius: radius, subdivisions: subdivisions).mesh
+  p = Position()
+  field = repeat(layers, height: 0.0, young: 0.0, size: largest) -> {
+    c = crater_layer(p: p, sites: crater_sites(sphere, size: size, seed: iteration))
+    return (height: height + c.height, young: max(young, c.young), size: size * 0.5)
+  }
+  return sphere
+    |> StoreNamedAttribute(name: "height", value: field.height)
+    |> StoreNamedAttribute(name: "young", value: field.young)
+    |> SetPosition(offset: Normal() * NamedAttribute(name: "height"))
+    |> SetShadeSmooth()
+    |> SetMaterial(material: Regolith)
+}
+</script></bn-view>
+    <ul>
+      <li><code>shader(material: true) graph Regolith</code> is the node tree of a material named <em>Regolith</em>; <code>SetMaterial(material: Regolith)</code> gives it to the moon.</li>
+      <li><code>Attribute[attribute_name: "young"]()</code> reads, at each point of the surface, the value stored on the vertices around it.</li>
+      <li><code>TextureCoordinate().object</code>: the noises are pinned to the object, in 3D. They need no UV map, so they work on the sphere, or on any mesh, as they are.</li>
+      <li><code>patches</code>, a large noise, makes darker and lighter areas. The grey is 0.07 to 0.15, up to 0.2 more around young craters: the Moon reflects about an eighth of the light it receives.</li>
+      <li><code>relief</code> sums a grain of noise and two layers of <code>pits</code>, all as heights in metres. <code>Bump</code>, at <code>distance</code> 1.0 and <code>strength</code> 1.0, reads them in those units and turns them into a normal: the sun lights each pit and grain as relief, and no vertex moves.</li>
+      <li><code>roughness: 1.0</code>: dust has no shine.</li>
+    </ul>
+    <p class="file">step5_dust.bn: <code>pits</code></p>
+    <bn-view graph="pits" height="480"><script type="text/bn">
+// @module mini_moon_step5
+// @title Mini moon, step 5: dust, and an order to keep
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example mini_moon
+
+geometry graph crater_profile(
+    x: Float,
+    floor_depth: Float = -0.6 in -1.0..0.0,
+    rim_width: Float = 0.5 in 0.0..,
+    rim_steepness: Float = 0.8 in 0.0..,
+    smoothness: Float = 0.25 in 0.0..
+) -> (height: Float) {
+  "Height of a crater at x radii from its centre: -1 at the bottom of the bowl, 0 far away"
+  bowl = x * x - 1.0
+  floored = smooth_max(bowl, floor_depth, smoothness)
+  outside = min(x - 1.0 - rim_width, 0.0)
+  rim = rim_steepness * outside * outside
+  return (height: smooth_min(floored, rim, smoothness))
+}
+
+geometry graph crater_sites(surface: Geometry, size: Float = 0.3 in 0.0.., seed: Int) -> Geometry {
+  "Crater centres on a surface, at least three radii apart: the craters of one layer never touch"
+  apart = size * 3.0
+  sites = surface
+    |> DistributePointsOnFaces[POISSON](
+      distance_min: apart,
+      density_max: 4.0 / (apart * apart),
+      seed: seed)
+  return sites.points
+    |> StoreNamedAttribute[FLOAT_VECTOR](name: "normal", value: sites.normal)
+    |> StoreNamedAttribute(
+      name: "radius",
+      value: RandomValue(min: size * 0.5, max: size, seed: seed))
+    |> StoreNamedAttribute(name: "age", value: RandomValue(seed: seed + 1))
+}
+
+geometry graph crater_layer(
+    p: Vector,
+    sites: Geometry,
+    depth: Float = 0.5 in 0.0..
+) -> (height: Float, young: Float) {
+  "The height a layer of craters gives a point: from the nearest site, in the plane of its normal"
+  i = SampleNearest(sites, sample_position: p).index
+  centre = SampleIndex[FLOAT_VECTOR](sites, value: Position(), index: i)
+  n = SampleIndex[FLOAT_VECTOR](
+    sites,
+    value: NamedAttribute[FLOAT_VECTOR](name: "normal"),
+    index: i)
+  radius = SampleIndex(sites, value: NamedAttribute(name: "radius"), index: i)
+  age = SampleIndex(sites, value: NamedAttribute(name: "age"), index: i)
+  v = p - centre
+  across = v - n * (v ⋅ n)
+  wobble = NoiseTexture(vector: p / radius, scale: 1.5).factor
+  x = length(across) / radius * (1.0 + wobble * 0.3)
+  height = crater_profile(x: x).height * radius * depth * (1.0 - age * 0.7)
+  return (height: height, young: (1.0 - age) * (1.0 - age) * Clamp(value: 1.5 - x))
+}
+
+shader graph pits(p: Vector, scale: Float = 40.0 in 0.0..) -> (height: Float) {
+  "Small bowls, one in half of the Voronoi cells, scale cells per metre"
+  cell = VoronoiTexture(vector: p, scale: scale, randomness: 0.8)
+  radius = 0.15 + cell.color.x * 0.2
+  x = cell.distance / radius
+  // In a shader tree a comparison is Math's Less Than: 1 or 0
+  here = cell.color.y < 0.5
+  return (height: min(x * x - 1.0, 0.0) * radius / scale * 0.5 * here)
+}
+
+shader(material: true) graph Regolith() -> (surface: Shader) {
+  "Grey dust, lighter around young craters, grainy and pitted"
+  young = Attribute[attribute_name: "young"]().factor
+  p = TextureCoordinate().object
+  patches = NoiseTexture(vector: p, scale: 0.6, detail: 4.0).factor
+  grain = NoiseTexture(vector: p, scale: 80.0, detail: 6.0, roughness: 0.7).factor
+  // Heights in metres, as the geometry's: Bump at distance 1.0 and strength 1.0 lights them as relief
+  relief = (grain - 0.5) * 0.004
+    + pits(p: p, scale: 40.0).height
+    + pits(p: p + (7.1, 3.3, 0.0), scale: 110.0).height
+  grey = 0.07 + patches * 0.08 + young * 0.2
+  dust = PrincipledBSDF(
+    base_color: CombineColor(red: grey, green: grey, blue: grey * 0.94),
+    roughness: 1.0,
+    normal: Bump(strength: 1.0, distance: 1.0, height: relief))
+  return (surface: dust)
+}
+
+geometry graph mini_moon(
+    radius: Float = 1.0 in 0.0..,
+    subdivisions: Int = 8 in 1..9,
+    largest: Float = 0.3 in 0.0..,
+    layers: Int = 5 in 1..8
+) -> Geometry {
+  "A small moon: a sphere, craters of every size dug along its normals, grey dust"
+  sphere = IcoSphere(radius: radius, subdivisions: subdivisions).mesh
+  p = Position()
+  field = repeat(layers, height: 0.0, young: 0.0, size: largest) -> {
+    c = crater_layer(p: p, sites: crater_sites(sphere, size: size, seed: iteration))
+    return (height: height + c.height, young: max(young, c.young), size: size * 0.5)
+  }
+  return sphere
+    |> StoreNamedAttribute(name: "height", value: field.height)
+    |> StoreNamedAttribute(name: "young", value: field.young)
+    |> SetPosition(offset: Normal() * NamedAttribute(name: "height"))
+    |> SetShadeSmooth()
+    |> SetMaterial(material: Regolith)
+}
+</script></bn-view>
+    <p>
+      <code>pits</code> is a crater for the shader: a Voronoi texture gives each point its distance to the centre of its cell, and the bowl alone, <code>min(x * x - 1.0, 0.0)</code>, is dug in half of the cells. At 40 and 110 cells per metre, the pits are 4 to 9 mm, then 1.4 to 3.2 mm, in radius: smaller than the vertices, which are 7 mm apart.
+      A shader tree has no Compare node, so the comparison <code>cell.color.y &lt; 0.5</code> is a <code>Math</code> node there, Less Than, which gives the 1 or 0 that picks the cells. On the sphere, the 3D cells are cut by the surface at every depth, which makes the pits more varied still.
+    </p>
+    <figure class="square">
+      <img src="../../../images/tutorials/mini-moon-step5.png" width="800" height="800" loading="lazy" alt="The finished moon, grey and grainy, half lit">
+      <figcaption>Step 5. The finished moon: grey dust, lighter around the young craters, grainy and pitted close up.</figcaption>
+    </figure>
+
+    <nav class="next"><a href="../4/"><small>Previous</small><span class="n">4.</span> Craters of every size</a><a class="after" href="../../mini-moon.html#phases"><small>Next</small>Phases</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

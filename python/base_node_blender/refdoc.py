@@ -15,6 +15,7 @@ from __future__ import annotations
 import dataclasses
 import html
 import json
+import posixpath
 import re
 from pathlib import Path
 
@@ -34,74 +35,6 @@ KINDS = ("geometry", "shader", "compositor")
 # (this library's spec/)
 PAGES = {"reference.md": "language.html", "versioning.md": "versioning.html", "blender.md": "blender.html",
          "idioms.md": "idioms.html", "targets.md": "targets.html"}
-
-NAV = (("index.html", "Reference"), ("language.html", "Language"), ("blender.html", "Blender"),
-       ("targets.html", "Targets"), ("nodes-geometry.html", "Nodes"), ("stdlib.html", "Stdlib"),
-       ("idioms.html", "Idioms"))
-
-CSS = """
-:root { color-scheme: dark light; --bg: #0f1115; --panel: #161920; --border: #262b36; --text: #e6e9ef;
-  --muted: #939ab0; --accent: #4f9cf9; --kw: #ff7b72; --ty: #79c0ff; --fn: #d2a8ff; --str: #a5d6ff;
-  --num: #f2cc60; --cmt: #6e7681; --ok: #3fb950; --ko: #f85149;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-@media (prefers-color-scheme: light) { :root { --bg: #ffffff; --panel: #f6f8fa; --border: #d0d7de;
-  --text: #1f2328; --muted: #59636e; --accent: #0969da; --kw: #cf222e; --ty: #0550ae; --fn: #8250df;
-  --str: #0a3069; --num: #953800; --cmt: #6e7781; --ok: #1a7f37; --ko: #cf222e; } }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px;
-  line-height: 1.55; }
-.wrap { max-width: 1040px; margin: 0 auto; padding: 2rem 1rem 4rem; }
-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.75rem;
-  border-bottom: 1px solid var(--border); padding-bottom: 0.75rem; }
-header .home { font-family: var(--mono); font-size: 1.2rem; font-weight: 700; color: var(--text); }
-header .home span { color: var(--muted); font-weight: 400; }
-nav { display: flex; flex-wrap: wrap; gap: 1rem; font-family: var(--mono); font-size: 0.85rem; }
-nav a[aria-current] { color: var(--text); font-weight: 700; }
-a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
-h1 { font-family: var(--mono); font-size: 1.5rem; margin: 1.5rem 0 0.75rem; }
-h2 { margin: 2.25rem 0 0.75rem; font-size: 1.15rem; font-family: var(--mono);
-  border-bottom: 1px solid var(--border); padding-bottom: 0.35rem; }
-h3 { font-family: var(--mono); font-size: 1rem; margin: 1.75rem 0 0.4rem; }
-h4 { font-size: 0.95rem; margin: 1.25rem 0 0.4rem; }
-h2 a.anchor, h3 a.anchor { color: var(--muted); margin-left: 0.4rem; font-weight: 400; visibility: hidden; }
-h2:hover a.anchor, h3:hover a.anchor { visibility: visible; }
-code, pre { font-family: var(--mono); font-size: 0.86rem; }
-p code, td code, li code, dd code { background: var(--panel); border: 1px solid var(--border);
-  border-radius: 4px; padding: 0.05rem 0.3rem; }
-pre { margin: 0.75rem 0; padding: 0.9rem 1rem; background: var(--panel); border: 1px solid var(--border);
-  border-radius: 6px; overflow-x: auto; line-height: 1.45; }
-.kw { color: var(--kw); } .ty { color: var(--ty); } .fn { color: var(--fn); } .str { color: var(--str); }
-.num { color: var(--num); } .cmt { color: var(--cmt); font-style: italic; }
-table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.88rem; display: block;
-  overflow-x: auto; }
-th, td { text-align: left; padding: 0.4rem 0.6rem; border: 1px solid var(--border); vertical-align: top; }
-th { background: var(--panel); font-family: var(--mono); font-weight: 600; font-size: 0.8rem; }
-.muted { color: var(--muted); }
-details.node { border-bottom: 1px solid var(--border); padding: 0.35rem 0; }
-details.node summary { cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-details.node[open] summary { white-space: normal; }
-details.node summary code { font-weight: 700; }
-input[type=search] { font: inherit; font-size: 0.9rem; padding: 0.4rem 0.6rem; width: min(26rem, 100%);
-  background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
-pre.sig { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 2.2rem; text-indent: -1.2rem; }
-.lead { font-size: 1.05rem; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin: 1rem 0; }
-.box { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 0.9rem 1rem; }
-.box h3 { margin: 0 0 0.4rem; }
-.tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.4rem 0; }
-.tag { white-space: nowrap; font-family: var(--mono); font-size: 0.75rem; border: 1px solid var(--border); border-radius: 999px;
-  padding: 0.05rem 0.55rem; background: var(--panel); }
-.tag.ok { border-color: var(--ok); color: var(--ok); } .tag.ko { border-color: var(--ko); color: var(--ko); }
-.index { columns: 4 12rem; font-family: var(--mono); font-size: 0.82rem; margin: 1rem 0; }
-.index a { display: block; }
-.kinds { display: flex; gap: 0.75rem; font-family: var(--mono); font-size: 0.85rem; margin: 0.5rem 0 1rem; }
-img.figure { max-width: 100%; border: 1px solid var(--border); border-radius: 6px; margin: 0.5rem 0; }
-.toc { font-size: 0.88rem; } .toc ul { margin: 0.2rem 0; }
-footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted);
-  font-size: 0.8rem; font-family: var(--mono); }
-"""
-
 
 def chip(text):
     """`text` as code, nothing when it is empty."""
@@ -181,22 +114,25 @@ def spec_dirs(root, core):
 
 
 class Links:
-    """Rewrites the links of a Markdown file: a spec page to its HTML page, a file of the repository to GitHub."""
+    """Rewrites the links of a Markdown file: a spec page to its page of the reference (`@spec:`, whose
+    chapter is known once every page is cut), a file of the repository to GitHub."""
 
-    def __init__(self, root, source, core):
-        self.root, self.source, self.core = root, source, core
+    def __init__(self, root, source, core, page=None):
+        self.root, self.source, self.core, self.page = root, source, core, page
 
     def __call__(self, url):
         path, _, anchor = url.partition("#")
         # A page of the core's spec, linked on GitHub, is a page of the reference too
         name = path.removeprefix(f"{CORE_REPO}/blob/main/spec/")
         if name != path and name in PAGES:
-            return PAGES[name] + (f"#{anchor}" if anchor else "")
+            return f"@spec:{PAGES[name]}#{anchor}"
+        if url.startswith("#") and self.page:
+            return f"@spec:{self.page}#{anchor}"
         if re.match(r"[a-z]+:|#", url):
             return url
         target = (self.source.parent / path).resolve()
         if target.name in PAGES and target.parent in spec_dirs(self.root, self.core):
-            return PAGES[target.name] + (f"#{anchor}" if anchor else "")
+            return f"@spec:{PAGES[target.name]}#{anchor}"
         address = github(target, self.root, self.core)
         if address is None:
             return url
@@ -345,56 +281,299 @@ def markdown(text, link=lambda u: u, toc=None, views=False):
 
 
 # ---- Pages ----
+#
+# One object, one page, one address: each graph of the stdlib, each node of Blender, each chapter of the
+# spec, each idiom. The modules, the kinds of tree and the spec's documents are hubs that list them.
+# A page's links are written `@/<path under the site>` (a folder ends with `/`) and `@spec:<page>#<id>`
+# while it is built, then made relative to the page once every page is known.
 
-# The web component of site/view: the code of a .bn beside its node graph
-VIEW_SCRIPT = '\n<script type="module" src="../view/bn-view.js"></script>'
+@dataclasses.dataclass
+class Page:
+    path: str  # under the site: reference/stdlib/math/fbm/index.html
+    title: str  # its <title>
+    h1: str  # HTML
+    body: str
+    description: str = ""
+    lead: str = ""  # HTML, under the h1
+    crumbs: tuple = ()  # (label, @/ link) of the pages above it
+    aside: str = ""
+    image: str = ""  # path under the site of its picture, for Open Graph
+    hero: str = ""  # HTML beside the h1
+    index: bool = True  # in reference/sitemap.xml
+    redirect: str = ""  # an old address: the page it moved to
 
 
-def page(title, body, current, version):
+def url_of(path):
+    """The address under the site of the page at `path`: a folder's index.html is the folder."""
+    return path[: -len("index.html")] if path.endswith("index.html") else path
+
+
+def relative(target, page_path):
+    """The link from the page at `page_path` to `target`, a path under the site (a folder ends with /)."""
+    to, _, anchor = target.partition("#")
+    tail = f"#{anchor}" if anchor else ""
+    if to == url_of(page_path) and tail:
+        return tail
+    here = posixpath.dirname(page_path) or "."
+    rel = posixpath.relpath(to or ".", here)
+    if (to == "" or to.endswith("/")) and not rel.endswith("/"):
+        rel += "/"
+    return rel + tail
+
+
+def plain(html_text, limit=160):
+    """The text of HTML, on one line, cut at a word under `limit` characters."""
+    text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", html_text))).strip()
+    if len(text) <= limit:
+        return text
+    return text[: text.rfind(" ", 0, limit - 1)].rstrip(",;:") + "…"
+
+
+def site_url(root):
+    """The address of the site, from site/site.toml (one line: no TOML reader needed)."""
+    text = (Path(root) / "site" / "site.toml").read_text(encoding="utf-8")
+    return re.search(r'^url\s*=\s*"([^"]+)"', text, re.M).group(1)
+
+
+NAV = (("@/start/", "Install"), ("@/tutorials/", "Tutorials"), ("@/reference/", "Reference"),
+       ("@/developers.html", "Developers"), ("@/state-of-the-art-autumn-2026.html", "Compare"))
+
+FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600'
+         '&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">')
+
+# The copy buttons: <button data-copy="text">
+COPY_SCRIPT = """<script>
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("button[data-copy]");
+  if (!b) return;
+  navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function () {
+    var t = b.textContent; b.textContent = "Copied"; setTimeout(function () { b.textContent = t; }, 1200);
+  });
+});
+</script>"""
+
+
+def copy_line(text):
+    return f'<div class="copy"><code>{esc(text)}</code><button type="button" data-copy="{esc(text)}">Copy</button></div>'
+
+
+def json_ld(p, site):
+    url = site + url_of(p.path)
+    article = {"@context": "https://schema.org", "@type": "TechArticle", "headline": plain(p.h1, 110),
+               "description": p.description, "url": url, "inLanguage": "en",
+               "isPartOf": {"@type": "WebSite", "name": "Base Node for Blender", "url": site}}
+    if p.image:
+        article["image"] = site + p.image
+    items = [{"@type": "ListItem", "position": i + 1, "name": label, "item": site + link.removeprefix("@/")}
+             for i, (label, link) in enumerate(p.crumbs)]
+    items.append({"@type": "ListItem", "position": len(items) + 1, "name": plain(p.h1, 110), "item": url})
+    crumbs = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": items}
+    data = json.dumps([article, crumbs], ensure_ascii=False, indent=1).replace("</", "<\\/")
+    return f'<script type="application/ld+json">\n{data}\n</script>'
+
+
+def render(p, site, version, section):
+    """The HTML of a page, its links still logical."""
+    url = site + url_of(p.path)
     here = ' aria-current="page"'
-    nav = "".join(f'<a href="{href}"{here if href == current else ""}>{label}</a>'
-                  for href, label in NAV)
+    nav = "".join(f'<a href="{h}"{here if label == section else ""}>{label}</a>' for h, label in NAV)
+    crumbs = ""
+    if p.crumbs:
+        crumbs = '<nav class="crumbs" aria-label="Breadcrumb">' + "".join(
+            f'<span><a href="{link}">{esc(label)}</a></span>' if i else f'<a href="{link}">{esc(label)}</a>'
+            for i, (label, link) in enumerate(p.crumbs)) + "</nav>"
+    title_block = f"<h1>{p.h1}</h1>" + (f'<p class="lead">{p.lead}</p>' if p.lead else "")
+    if p.hero:
+        title_block = f'<div class="hero"><div>{title_block}</div>{p.hero}</div>'
+    image = f'\n<meta property="og:image" content="{esc(site + p.image)}">' if p.image else ""
+    body = p.body
+    scripts = (VIEW_SCRIPT if "<bn-view" in body else "") + ("\n" + COPY_SCRIPT if "data-copy" in body + p.hero else "")
+    aside = f"<aside>{p.aside}</aside>" if p.aside else ""
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{esc(title)} — base-node reference</title>
-<style>{CSS}</style>{VIEW_SCRIPT if "<bn-view" in body else ""}
+<title>{esc(p.title)}</title>
+<meta name="description" content="{esc(p.description)}">
+<link rel="canonical" href="{esc(url)}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Base Node for Blender">
+<meta property="og:title" content="{esc(p.title)}">
+<meta property="og:description" content="{esc(p.description)}">
+<meta property="og:url" content="{esc(url)}">{image}
+<meta name="twitter:card" content="{'summary' if p.image else 'summary_large_image'}">
+{FONTS}
+<link rel="stylesheet" href="@/site.css">
+{json_ld(p, site)}{scripts}
 </head>
 <body>
-<div class="wrap">
-<header><a class="home" href="../index.html">base-node <span>(.bn) v{esc(version)}</span></a>
-<nav>{nav}<a href="{REPO}">GitHub</a></nav></header>
-<main>
+<header class="top"><div class="in"><a class="logo" href="@/"><i></i>Base Node</a>
+<nav>{nav}<a href="{REPO}">GitHub</a></nav><a class="cta" href="@/start/">Get the library</a></div></header>
+<div class="shell{'' if aside else ' wide'}">
+{aside}<main>
+{crumbs}
+{title_block}
 {body}
 </main>
-<footer>Generated from the repository by <code>base-node docs</code>. MIT OR Apache-2.0.</footer>
 </div>
+<footer class="site"><div class="in"><nav><a href="@/">Home</a><a href="@/tutorials/">Tutorials</a><a href="@/reference/">Reference</a>
+<a href="@/reference/stdlib/">Standard library</a><a href="@/reference/nodes/geometry/">Nodes</a><a href="@/developers.html">Developers</a>
+<a href="@/state-of-the-art-autumn-2026.html">Compare</a><a href="{REPO}">GitHub</a></nav><span>Generated from the repository by <code>base-node docs</code> · v{esc(version)} · MIT OR Apache-2.0</span></div></footer>
 </body>
 </html>
 """
 
 
-def toc_html(toc):
-    items = [f'<li><a href="#{ident}">{inline(title)}</a></li>' for level, ident, title in toc if level == 2]
-    return f'<nav class="toc box"><strong>Contents</strong><ul>{"".join(items)}</ul></nav>' if items else ""
+def redirect_page(p, site, moves):
+    """An old address, kept so links to it land: it sends to the page it moved to, by anchor when it
+    held several objects (`moves`, {anchor: @/ link})."""
+    to = relative(p.redirect.removeprefix("@/"), p.path)
+    table = json.dumps({k: relative(v.removeprefix("@/"), p.path) for k, v in moves.items()}, ensure_ascii=False)
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{esc(p.title)}</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="{esc(site + p.redirect.removeprefix('@/'))}">
+<noscript><meta http-equiv="refresh" content="0; url={esc(to)}"></noscript>
+<script>
+var moves = {table.replace("</", "<\\/")};
+location.replace(moves[decodeURIComponent(location.hash.slice(1))] || {json.dumps(to)});
+</script>
+</head>
+<body><p>This page moved: <a href="{esc(to)}">{esc(p.h1)}</a>.</p></body>
+</html>
+"""
 
+
+# The web component of site/view: the code of a .bn beside its node graph
+VIEW_SCRIPT = '\n<script type="module" src="@/view/bn-view.js"></script>'
+
+
+def side(groups, current):
+    """An aside: (heading, [(label, @/ link, css class)]) groups, the current page marked."""
+    out = []
+    for head, links in groups:
+        if head:
+            out.append(f"<h4>{esc(head)}</h4>")
+        for label, link, cls in links:
+            mark = ' aria-current="page"' if link == current else ""
+            out.append(f'<a{f" class={chr(34)}{cls}{chr(34)}" if cls else ""} href="{link}"{mark}>{label}</a>')
+    return "\n".join(out)
+
+
+def next_links(before, after):
+    """The pages before and after this one: (label, @/ link) or None."""
+    if not before and not after:
+        return ""
+    out = ['<nav class="next">']
+    if before:
+        out.append(f'<a href="{before[1]}"><small>Previous</small>{before[0]}</a>')
+    if after:
+        out.append(f'<a class="after" href="{after[1]}"><small>Next</small>{after[0]}</a>')
+    return "".join(out) + "</nav>"
+
+
+# ---- The spec, a page by chapter ----
+
+# The spec pages cut into a page by chapter (their `##`), and where each lives
+SPLIT = {"reference.md": "language", "blender.md": "blender", "idioms.md": "idioms"}
+WHOLE = {"versioning.md": "versioning", "targets.md": "targets"}
+SPEC_LABEL = {"language": "Language", "blender": "Blender", "idioms": "Idioms", "versioning": "Versioning", "targets": "Targets"}
 
 # The spec pages whose .bn examples are whole texts, shown with their nodes
 VIEWS = {"idioms.md"}
 
 
-def spec_page(root, name, core):
-    source = next((d / name for d in spec_dirs(root, core) if (d / name).is_file()), Path(core) / "spec" / name)
-    text = source.read_text(encoding="utf-8")
+def spec_source(root, name, core):
+    return next((d / name for d in spec_dirs(root, core) if (d / name).is_file()), Path(core) / "spec" / name)
+
+
+def demote(chunk):
+    """A chapter's HTML, its `h2` the page's `h1`: each heading one level up."""
+    return re.sub(r"<(/?)h([2-6])\b", lambda m: f"<{m.group(1)}h{int(m.group(2)) - 1}", chunk)
+
+
+def spec_pages(root, name, core, folder):
+    """The hub and the chapters of a spec page: [Page], and {anchor: @/ link} of its headings."""
+    source = spec_source(root, name, core)
     toc = []
-    body = markdown(text, Links(root, source, core), toc, views=name in VIEWS)
-    title = next((t for level, _i, t in toc if level == 1), name)
-    # The contents after the title
+    body = markdown(source.read_text(encoding="utf-8"), Links(root, source, core, PAGES[name]), toc, views=name in VIEWS)
+    title = re.sub(r"[`*]", "", next((t for level, _i, t in toc if level == 1), name))
+    label = SPEC_LABEL[folder]
+    base = f"reference/{folder}/"
     first = body.find("</h1>")
-    body = body[:first + 5] + toc_html(toc) + body[first + 5:] if first >= 0 else toc_html(toc) + body
-    return re.sub(r"[`*]", "", title), body
+    body = body[first + 5:] if first >= 0 else body
+    cuts = [m.start() for m in re.finditer(r"<h2 id=", body)]
+    intro, chapters = (body[: cuts[0]], [body[a:b] for a, b in zip(cuts, cuts[1:] + [len(body)])]) if cuts else (body, [])
+    anchors = {}
+    crumbs = (("Reference", "@/reference/"),)
+    found = []
+    for chunk in chapters:
+        ident = re.match(r'<h2 id="([^"]*)"', chunk).group(1)
+        head = re.match(r"<h2[^>]*>(.*?)</h2>", chunk, re.S).group(1)
+        head = re.sub(r'<a class="anchor".*?</a>', "", head)
+        slug_ = re.sub(r"^\d+-", "", ident) or ident
+        link = f"@/{base}{slug_}/"
+        found.append((ident, head, link, chunk))
+        for a in re.findall(r'id="([^"]+)"', chunk):
+            anchors[a] = link if a == ident else f"{link}#{a}"
+    toc_links = [(plain(head, 80), link, "") for _i, head, link, _c in found]
+    hub_link = f"@/{base}"
+    pages = []
+    cards = "".join(f'<a class="card" href="{link}"><b>{esc(plain(head, 80))}</b><span>{esc(plain(first_paragraph(chunk), 140))}</span></a>'
+                    for _i, head, link, chunk in found)
+    hub_body = intro + (f'<h2 id="chapters">Chapters</h2><div class="grid two">{cards}</div>' if found else "")
+    lead = ""
+    hub_desc = plain(first_paragraph(intro) or title)
+    pages.append(Page(path=f"{base}index.html", title=f"{title} | Base Node", h1=esc(title), body=hub_body,
+                      description=hub_desc, lead=lead, crumbs=crumbs,
+                      aside=side([(label, [(label, hub_link, "")] + [(esc(t), l, "sub") for t, l, _c in toc_links])], hub_link)))
+    for i, (ident, head, link, chunk) in enumerate(found):
+        inner = demote(chunk)
+        inner = re.sub(r"^<h1[^>]*>.*?</h1>", "", inner, flags=re.S)
+        before = (esc(plain(found[i - 1][1], 80)), found[i - 1][2]) if i else (esc(title), hub_link)
+        after = (esc(plain(found[i + 1][1], 80)), found[i + 1][2]) if i + 1 < len(found) else None
+        bare = re.sub(r"^\d+\.\s*", "", head)
+        pages.append(Page(path=url_to_path(link), title=f"{plain(bare, 80)} — {title} | Base Node", h1=bare,
+                          body=inner + next_links(before, after), description=plain(first_paragraph(chunk) or head),
+                          crumbs=crumbs + ((title, hub_link),),
+                          aside=side([(label, [(label, hub_link, "")] + [(esc(t), l, "sub") for t, l, _c in toc_links])], link)))
+    anchors[""] = hub_link
+    return pages, anchors
+
+
+def first_paragraph(chunk):
+    m = re.search(r"<p>(.*?)</p>", chunk, re.S)
+    return m.group(1) if m else ""
+
+
+def url_to_path(link):
+    path = link.removeprefix("@/")
+    return path + "index.html" if path.endswith("/") or not path else path
+
+
+def whole_spec_page(root, name, core, folder, extra=""):
+    """A spec page kept whole (versioning, targets), with its contents."""
+    source = spec_source(root, name, core)
+    toc = []
+    body = markdown(source.read_text(encoding="utf-8"), Links(root, source, core, PAGES[name]), toc, views=name in VIEWS)
+    title = re.sub(r"[`*]", "", next((t for level, _i, t in toc if level == 1), name))
+    first = body.find("</h1>")
+    body = body[first + 5:] if first >= 0 else body
+    body += extra
+    toc = toc + [(2, i, t) for i, t in re.findall(r'<h2 id="([^"]+)">(.*?)<a class="anchor"', extra)]
+    link = f"@/reference/{folder}/"
+    contents = [(esc(plain(inline(t), 80)), f"{link}#{i}", "sub") for level, i, t in toc if level == 2]
+    anchors = {a: f"{link}#{a}" for a in re.findall(r'id="([^"]+)"', body)}
+    anchors[""] = link
+    page = Page(path=f"reference/{folder}/index.html", title=f"{title} | Base Node", h1=esc(title), body=body,
+                description=plain(first_paragraph(body) or title), crumbs=(("Reference", "@/reference/"),),
+                aside=side([(SPEC_LABEL[folder], [(SPEC_LABEL[folder], link, "")] + contents)], link))
+    return page, anchors
 
 
 # ---- Targets ----
@@ -423,17 +602,10 @@ def anchor_of(name):
     return re.sub(r"[^a-z0-9.]+", "-", name)
 
 
-def node_link(name, backend):
-    for kind in KINDS:
-        if any(n["name"] == name for n in backend["kinds"][kind]):
-            return f'<a href="nodes-{kind}.html#{esc(name)}"><code>{esc(name)}</code></a>'
-    return f"<code>{esc(name)}</code>"
-
-
-def targets_page(root, targets, backend, core):
+def targets_extra(root, targets, backend):
+    """The targets, each with what it accepts: the part of the page of targets.md the spec does not write."""
     targets, b = targets
-    title, spec = spec_page(root, "targets.md", core)
-    body = [spec, '<h2 id="every-target">Every target<a class="anchor" href="#every-target">#</a></h2>']
+    body = ['<h2 id="every-target">Every target<a class="anchor" href="#every-target">#</a></h2>']
     codes = lambda xs: ", ".join(f"<code>{esc(x)}</code>" for x in xs) or "—"
     link = lambda name: f'<a href="#{anchor_of(name)}">{esc(name)}</a>'
     for name, t in targets.items():
@@ -449,9 +621,9 @@ def targets_page(root, targets, backend, core):
         elif t.trees:
             for kind, tree in t.trees.items():
                 left = [n for n in t.without if n not in tree["nodes"]]
-                nodes = f'every node of a <a href="nodes-{kind}.html">{kind} tree</a> ({len(tree["nodes"])})'
+                nodes = f'every node of a <a href="@/reference/nodes/{kind}/">{kind} tree</a> ({len(tree["nodes"])})'
                 if left:
-                    nodes = (f'every node of a <a href="nodes-{kind}.html">{kind} tree</a> but {len(left)} '
+                    nodes = (f'every node of a <a href="@/reference/nodes/{kind}/">{kind} tree</a> but {len(left)} '
                              f'({len(tree["nodes"])}):<ul>'
                              + "".join(f"<li>{node_link(n, backend)}: {esc(t.without[n])}</li>" for n in left) + "</ul>")
                 rows.append((f"<code>{kind} graph</code>",
@@ -473,7 +645,7 @@ def targets_page(root, targets, backend, core):
         body.append(f'<h3 id="{anchor_of(name)}">{esc(name)}{note}<a class="anchor" href="#{anchor_of(name)}">#</a></h3>'
                     f'<p>{esc(t.description)}</p><table><tbody>'
                     + "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in rows) + "</tbody></table>")
-    return title, "\n".join(body)
+    return "\n".join(body)
 
 
 def nodes_taken(t, kind):
@@ -484,7 +656,7 @@ def nodes_taken(t, kind):
 
 
 def target_links(names):
-    return ", ".join(f'<a href="targets.html#{anchor_of(t)}">{esc(t)}</a>' for t in names) or "—"
+    return ", ".join(f'<a href="@/reference/targets/#{anchor_of(t)}">{esc(t)}</a>' for t in names) or "—"
 
 
 def value_text(v):
@@ -510,78 +682,6 @@ def node_signature(node):
     # Its settings in brackets, what a wire can feed in parentheses
     head = node["name"] + (listed(sets, "[", "]") if sets else "") + listed(ins, "(", ")")
     return head + (" -> (" + ", ".join(outs) + ")" if outs else "")
-
-
-def nodes_page(kind, backend, targets):
-    nodes = backend["kinds"][kind]
-    # The targets a graph of this kind may promise that take the node: of `blender`, every version
-    # promised, whole and by variant
-    allowed = {}
-    for name, t in targets[0].items():
-        if "@" in name or kind not in t.kinds:
-            continue
-        listed = nodes_taken(t, kind)
-        for n in nodes:
-            if n["name"] in listed:
-                allowed.setdefault(n["name"], []).append(name)
-    body = [f"<h1>Nodes of a {kind} tree</h1>",
-            f'<p class="lead">The {len(nodes)} nodes a <code>{kind} graph</code> can write in Blender {esc(backend["blender"])}, '
-            "by the name the text calls them. The signature is a new node's: a setting may show or hide inputs "
-            "(<code>Math[SINE]()</code> has one). Keys repeat as Blender's identifiers (<code>Value_001</code>).</p>",
-            '<div class="kinds">' + " ".join(f'<a href="nodes-{k}.html"{" aria-current=page" if k == kind else ""}>{k}</a>' for k in KINDS) + "</div>",
-            '<p><input id="filter" type="search" placeholder="Filter by name, label or bl_idname" '
-            'aria-label="Filter nodes"> <span class="muted" id="count"></span></p>']
-    for n in nodes:
-        words = f'{n["name"]} {n["label"]} {n["bl_idname"]}'.lower()
-        part = [f'<details class="node" id="{esc(n["name"])}" data-words="{esc(words)}"><summary><code>{esc(n["name"])}</code> '
-                f'<span class="muted">{esc(n.get("description") or n["label"])}</span></summary>',
-                f'<p><span class="muted">{esc(n["label"])} · <code>{esc(n["bl_idname"])}</code> · '
-                f'<a href="#{esc(n["name"])}">link</a></span></p>',
-                code_block(node_signature(n), wrap=True)]
-        if n["settings"]:
-            rows = []
-            for p in n["settings"]:
-                values = ", ".join(f"<code>{esc(i['value'])}</code>" for i in p.get("items", [])) or esc(p["kind"].lower())
-                if p.get("datablock"):
-                    values = f"a {esc(p['datablock'])}, by name"
-                rows.append(f"<tr><td><code>{esc(p['name'])}</code></td><td>{values}</td>"
-                            f"<td>{esc(value_text(p['default'])) if 'default' in p else ''}</td><td>{esc(p.get('description', ''))}</td></tr>")
-            part.append("<table><thead><tr><th>Setting</th><th>Values</th><th>Default</th><th></th></tr></thead><tbody>"
-                        + "".join(rows) + "</tbody></table>")
-        if n.get("data"):
-            part.append("<p>Data: " + ", ".join(f"<code>{esc(d['name'])}</code> ({esc(d['kind'].lower())})" for d in n["data"]) + "</p>")
-        part.append('<div class="tags">' + "".join(f'<a class="tag" href="targets.html#{anchor_of(t)}">{esc(t)}</a>'
-                                                   for t in allowed.get(n["name"], [])) + "</div>")
-        body.append("\n".join(part) + "</details>")
-    body.append(NODES_SCRIPT)
-    return "\n".join(body)
-
-
-# Opens the node the address names, and filters the list as one types
-NODES_SCRIPT = """<script>
-(function () {
-  function open() {
-    var id = decodeURIComponent(location.hash.slice(1));
-    var el = id && document.getElementById(id);
-    if (el && el.tagName === "DETAILS") { el.open = true; el.scrollIntoView(); }
-  }
-  window.addEventListener("hashchange", open);
-  open();
-  var input = document.getElementById("filter"), count = document.getElementById("count");
-  var nodes = Array.prototype.slice.call(document.querySelectorAll("details.node"));
-  function filter() {
-    var q = input.value.trim().toLowerCase(), shown = 0;
-    nodes.forEach(function (d) {
-      var hit = !q || d.getAttribute("data-words").indexOf(q) >= 0;
-      d.hidden = !hit;
-      if (hit) shown++;
-    });
-    count.textContent = shown + " / " + nodes.length;
-  }
-  input.addEventListener("input", filter);
-  filter();
-})();
-</script>"""
 
 
 # ---- Stdlib ----
@@ -664,15 +764,245 @@ def default_text(p):
     return value_text(v)
 
 
-def module_page(root, module, info, manifest, backend, core):
+# ---- Nodes: a hub by kind of tree, a page by node ----
+
+def node_path(kind, name):
+    return f"@/reference/nodes/{kind}/{name}/"
+
+
+def node_link(name, backend):
+    for kind in KINDS:
+        if any(n["name"] == name for n in backend["kinds"][kind]):
+            return f'<a href="{node_path(kind, esc(name))}"><code>{esc(name)}</code></a>'
+    return f"<code>{esc(name)}</code>"
+
+
+def allowed_targets(kind, backend, targets):
+    """{node: [target]} the targets a graph of this kind may promise that take the node: of `blender`,
+    every version promised, whole and by variant."""
+    allowed = {}
+    for name, t in targets[0].items():
+        if "@" in name or kind not in t.kinds:
+            continue
+        listed = nodes_taken(t, kind)
+        for n in backend["kinds"][kind]:
+            if n["name"] in listed:
+                allowed.setdefault(n["name"], []).append(name)
+    return allowed
+
+
+def kinds_switch(current, link=lambda k: f"@/reference/nodes/{k}/"):
+    here = ' aria-current="page"'
+    return '<div class="switch">' + "".join(f'<a href="{link(k)}"{here if k == current else ""}>{k}</a>' for k in KINDS) + "</div>"
+
+
+def nodes_hub(kind, backend):
+    nodes = backend["kinds"][kind]
+    rows = "".join(f'<a href="{node_path(kind, esc(n["name"]))}" data-words="{esc((n["name"] + " " + n["label"] + " " + n["bl_idname"]).lower())}">'
+                   f'<b>{esc(n["name"])}</b><span>{esc(n.get("description") or n["label"])}</span></a>' for n in nodes)
+    body = (kinds_switch(kind)
+            + '<p><input id="filter" type="search" placeholder="Filter by name, label or bl_idname" aria-label="Filter nodes"> '
+            f'<span class="muted" id="count"></span></p><div class="list" id="nodes">{rows}</div>' + FILTER_SCRIPT)
+    return Page(path=f"reference/nodes/{kind}/index.html", title=f"Every node of a {kind} tree in Blender {backend['blender']} | Base Node",
+                h1=f"Nodes of a {kind} tree",
+                lead=f"The {len(nodes)} nodes a <code>{kind} graph</code> can write in Blender {esc(backend['blender'])}, by the name the text calls them. "
+                     "Each has its page: its signature, its settings, the targets that take it.",
+                description=f"The {len(nodes)} {kind} nodes of Blender {backend['blender']} as .bn calls: signature, settings and targets of each.",
+                body=body, crumbs=(("Reference", "@/reference/"),), aside=reference_aside(f"@/reference/nodes/{kind}/"))
+
+
+# Filters a list of links as one types
+FILTER_SCRIPT = """<script>
+(function () {
+  var input = document.getElementById("filter"), count = document.getElementById("count");
+  var rows = Array.prototype.slice.call(document.querySelectorAll("[data-words]"));
+  function filter() {
+    var q = input.value.trim().toLowerCase(), shown = 0;
+    rows.forEach(function (r) { var hit = !q || r.getAttribute("data-words").indexOf(q) >= 0; r.hidden = !hit; if (hit) shown++; });
+    count.textContent = shown + " / " + rows.length;
+  }
+  input.addEventListener("input", filter);
+  filter();
+})();
+</script>"""
+
+
+def node_page(kind, i, backend, allowed):
+    nodes = backend["kinds"][kind]
+    n = nodes[i]
+    name = n["name"]
+    description = n.get("description") or ""
+    body = [f'<p class="muted">{esc(n["label"])} · <code>{esc(n["bl_idname"])}</code> · a node of a {kind} tree in Blender {esc(backend["blender"])}</p>',
+            '<h2 id="signature">Signature</h2>', code_block(node_signature(n), wrap=True)]
+    if n["inputs"]:
+        body.append('<h2 id="inputs">Inputs</h2><table><thead><tr><th>Input</th><th>Type</th><th>Default</th></tr></thead><tbody>'
+                    + "".join(f"<tr><td><code>{esc(s['key'])}</code></td><td><code>{esc(s['type'])}</code></td>"
+                              f"<td>{chip(value_text(s['default'])) if 'default' in s else ''}</td></tr>" for s in n["inputs"])
+                    + "</tbody></table>")
+    if n["outputs"]:
+        body.append('<h2 id="outputs">Outputs</h2><table><thead><tr><th>Output</th><th>Type</th></tr></thead><tbody>'
+                    + "".join(f"<tr><td><code>{esc(s['key'])}</code></td><td><code>{esc(s['type'])}</code></td></tr>" for s in n["outputs"])
+                    + "</tbody></table>")
+    if n["settings"]:
+        rows = []
+        for p in n["settings"]:
+            values = ", ".join(f"<code>{esc(i['value'])}</code>" for i in p.get("items", [])) or esc(p["kind"].lower())
+            if p.get("datablock"):
+                values = f"a {esc(p['datablock'])}, by name"
+            rows.append(f"<tr><td><code>{esc(p['name'])}</code></td><td>{values}</td>"
+                        f"<td>{esc(value_text(p['default'])) if 'default' in p else ''}</td><td>{esc(p.get('description', ''))}</td></tr>")
+        body.append('<h2 id="settings">Settings</h2><p class="muted">In brackets after the name: <code>'
+                    f'{esc(name)}[…]()</code>. A setting may show or hide inputs.</p>'
+                    "<table><thead><tr><th>Setting</th><th>Values</th><th>Default</th><th></th></tr></thead><tbody>"
+                    + "".join(rows) + "</tbody></table>")
+    if n.get("data"):
+        body.append("<p>Data: " + ", ".join(f"<code>{esc(d['name'])}</code> ({esc(d['kind'].lower())})" for d in n["data"]) + "</p>")
+    takes = allowed.get(name, [])
+    body.append('<h2 id="targets">Targets that take it</h2><div class="tags">'
+                + ("".join(f'<a class="tag" href="@/reference/targets/#{anchor_of(t)}">{esc(t)}</a>' for t in takes) or '<span class="muted">none</span>')
+                + "</div>")
+    others = [k for k in KINDS if k != kind and any(m["name"] == name for m in backend["kinds"][k])]
+    if others:
+        body.append('<p>The same node in ' + ", ".join(f'<a href="{node_path(k, esc(name))}">a {k} tree</a>' for k in others) + ".</p>")
+    before = (f"<code>{esc(nodes[i - 1]['name'])}</code>", node_path(kind, esc(nodes[i - 1]["name"]))) if i else None
+    after = (f"<code>{esc(nodes[i + 1]['name'])}</code>", node_path(kind, esc(nodes[i + 1]["name"]))) if i + 1 < len(nodes) else None
+    body.append(next_links(before, after))
+    lead = esc(description) if description else ""
+    meta = (f"{name}, the {n['label']} node of Blender's {kind} trees, in .bn: " + (description or "its signature, settings and targets."))
+    return Page(path=f"reference/nodes/{kind}/{name}/index.html",
+                title=f"{name} — {kind} node ({n['label']}) in .bn for Blender | Base Node",
+                h1=f"<code>{esc(name)}</code>", lead=lead, description=plain(esc(meta)), body="\n".join(body),
+                crumbs=(("Reference", "@/reference/"), ("Nodes", "@/reference/nodes/"), (kind, f"@/reference/nodes/{kind}/")),
+                aside=reference_aside(f"@/reference/nodes/{kind}/"))
+
+
+def nodes_root(backend):
+    cards = "".join(f'<a class="card" href="@/reference/nodes/{k}/"><b>{k}</b><span>{len(backend["kinds"][k])} nodes of a {k} tree</span></a>'
+                    for k in KINDS)
+    return Page(path="reference/nodes/index.html", title=f"Blender's nodes in .bn, by kind of tree | Base Node", h1="Nodes",
+                lead=f"Every node of Blender {esc(backend['blender'])} a graph can call, by kind of tree. One page per node.",
+                description=f"Every node of Blender {backend['blender']} as a .bn call, by kind of tree: geometry, shader, compositor.",
+                body=f'<div class="grid">{cards}</div>', crumbs=(("Reference", "@/reference/"),), aside=reference_aside("@/reference/nodes/"))
+
+
+# ---- The aside of the reference ----
+
+# The stdlib's modules, for the aside of every page of the reference (build sets them)
+MODULES = []
+
+
+def reference_aside(current, modules=(), graphs=()):
+    """The reference's sections; the stdlib's modules, and the graphs of the current module."""
+    modules = modules or MODULES
+    links = [("Overview", "@/reference/", ""), ("Language", "@/reference/language/", ""), ("Blender", "@/reference/blender/", ""),
+             ("Targets", "@/reference/targets/", ""), ("Versioning", "@/reference/versioning/", ""), ("Idioms", "@/reference/idioms/", "")]
+    nodes = [("Every kind", "@/reference/nodes/", "")] + [(k, f"@/reference/nodes/{k}/", "sub") for k in KINDS]
+    stdlib = [("Every module", "@/reference/stdlib/", "")]
+    for m in modules:
+        stdlib.append((m, f"@/reference/stdlib/{m}/", "sub"))
+    groups = [("Reference", links), ("Nodes", nodes), ("Standard library", stdlib)]
+    if graphs:
+        groups.append(graphs)
+    return side(groups, current)
+
+
+# ---- Stdlib: a hub by module, a page by graph ----
+
+def graph_slug(name):
+    return key(name).replace("_", "-")
+
+
+def graph_path(module, name):
+    return f"@/reference/stdlib/{module}/{graph_slug(name)}/"
+
+
+def thumbnails(root):
+    """{slug: path under the site} of the stdlib's thumbnails: Blender 5.3's, else 5.2's."""
+    out = {}
+    assets = root / "site" / "assets"
+    for version in sorted((p for p in assets.iterdir() if p.is_dir()) if assets.is_dir() else [], reverse=True):
+        folder = version / "base-node-stdlib_thumbnails" / "Nodetree"
+        for f in sorted(folder.glob("*.webp")):
+            # A Git LFS pointer is no picture: the files are fetched where the site is built
+            if f.stat().st_size > 200:
+                out.setdefault(f.stem, f.relative_to(root / "site").as_posix())
+    return out
+
+
+def tutorial_uses(root, manifest, modules_graphs):
+    """{(module, graph): [(title, @/ link)]} the tutorials of the site whose files call the graph."""
+    out = {}
+    tutorials = root / "examples" / "tutorials"
+    for folder in sorted(p for p in tutorials.glob("*/") if p.is_dir()):
+        page_ = root / "site" / "tutorials" / f"{folder.name.replace('_', '-')}.html"
+        if not page_.is_file():
+            continue
+        text = "\n".join(f.read_text(encoding="utf-8") for f in sorted(folder.glob("*.bn")))
+        m = re.search(r"<title>(.*?)</title>", page_.read_text(encoding="utf-8"), re.S)
+        title = plain(m.group(1), 90) if m else folder.name
+        for module, graphs in modules_graphs.items():
+            if not re.search(rf"^\s*use\s+{re.escape(module)}\b", text, re.M):
+                continue
+            for g in graphs:
+                called = (rf'(?<![\w."]){re.escape(key(g.name))}\s*\(', rf'"{re.escape(g.name)}"\s*\(')
+                if any(re.search(c, text) for c in called):
+                    out.setdefault((module, g.name), []).append((title, f"@/tutorials/{page_.name}"))
+    return out
+
+
+def module_graphs(root, module, info):
     source = (root / "stdlib" / info["file"]).read_text(encoding="utf-8")
     tree = parse(source, info["file"])
-    builds = backend["stdlib"].get(module, {})
-    images, examples = module_files(root, module)
     heads = sections(source)
-    body = [f"<h1>{esc(module)}</h1>", f'<p class="lead">{esc(info.get("description", ""))}</p>']
-    deps = ", ".join(f'<a href="stdlib-{d}.html">{d}</a>' for d in info.get("dependencies", [])) or "—"
-    body.append("<table><tbody>"
+    marks = sorted(heads)
+    parts = []
+    for g in tree.graphs:
+        title = next((heads[m] for m in reversed(marks) if m < g.line), None)
+        if not parts or parts[-1][0] != title:
+            parts.append((title, []))
+        parts[-1][1].append(g)
+    return source, tree, parts
+
+
+def build_tags(where, kind):
+    tags = []
+    for k in KINDS:
+        v = where.get(k)
+        if v is None:
+            continue
+        ok = v == "ok"
+        tip = "" if ok else f' title="{esc(v)}"'
+        tags.append(f'<span class="tag {"ok" if ok else "ko"}"{tip}>{k} {"✓" if ok else "✗"}</span>')
+    return '<div class="tags">' + "".join(tags) + "</div>" if tags else ""
+
+
+def module_hub(root, module, info, backend, core, parts, source, thumbs, modules):
+    images, examples = module_files(root, module)
+    builds = backend["stdlib"].get(module, {})
+    deps = ", ".join(f'<a href="@/reference/stdlib/{d}/">{d}</a>' for d in info.get("dependencies", [])) or "—"
+    count = sum(len(gs) for _t, gs in parts)
+    body = ['<div class="box short"><p class="k">IN SHORT</p>'
+            f'<p>{count} graphs. Write <code>use {esc(module)}</code> at the head of a text, or drag them from the Asset Browser: '
+            f'<b>Base Node › {esc(module)}</b>.</p>{copy_line(f"use {module}")}</div>']
+    for p in module_intro(source):
+        body.append(f"<p>{inline(p)}</p>")
+    for img in images:
+        body.append(f'<img class="figure" alt="{esc(img.stem)}" src="@/images/{img.name}">')
+    graphs_aside = []
+    for title, graphs in parts:
+        if title:
+            ident = slug(title)
+            body.append(f'<h2 id="{ident}">{esc(title)}<a class="anchor" href="#{ident}">#</a></h2>')
+        cards = []
+        for g in graphs:
+            s = graph_slug(g.name)
+            thumb = thumbs.get(s)
+            img = f'<img src="@/{thumb}" alt="" loading="lazy" width="64" height="64">' if thumb else ""
+            cards.append(f'<a class="card{" thumb" if img else ""}" href="{graph_path(module, g.name)}">{img}<div>'
+                         f'<b>{esc(g.name)}</b><br><span>{esc(plain(inline(g.description or ""), 120))}</span></div></a>')
+            graphs_aside.append((esc(g.name), graph_path(module, g.name), "sub"))
+        body.append(f'<div class="grid two">{"".join(cards)}</div>')
+    body.append('<h2 id="about">About the module</h2><table><tbody>'
                 f'<tr><th>Targets</th><td>{target_links(info.get("targets", []))}</td></tr>'
                 f'<tr><th>Version</th><td>{esc(info.get("version", ""))} (edition {esc(info.get("edition", ""))})</td></tr>'
                 f"<tr><th>Depends on</th><td>{deps}</td></tr>"
@@ -680,112 +1010,207 @@ def module_page(root, module, info, manifest, backend, core):
                 f'<tr><th>Source</th><td><a href="{github(root / "stdlib" / info["file"], root, core)}"><code>stdlib/{info["file"]}</code></a>'
                 + "".join(f' · example <a href="{github(e, root, core)}"><code>{e.relative_to(root).as_posix()}</code></a>' for e in examples)
                 + "</td></tr></tbody></table>")
-    for p in module_intro(source):
-        body.append(f"<p>{inline(p)}</p>")
-    for img in images:
-        body.append(f'<img class="figure" alt="{esc(img.stem)}" src="../images/{img.name}">')
-    # The graphs, under the sections of the module
-    index, parts = [], []
-    marks = sorted(heads)
-    for g in tree.graphs:
-        title = next((heads[m] for m in reversed(marks) if m < g.line), None)
-        if title and (not parts or parts[-1][0] != title):
-            parts.append((title, []))
-        elif not parts:
-            parts.append((None, []))
-        parts[-1][1].append(g)
-    for title, graphs in parts:
-        if title:
-            ident = slug(title)
-            body.append(f'<h2 id="{ident}">{esc(title)}<a class="anchor" href="#{ident}">#</a></h2>')
-            index.append(f'<li><a href="#{ident}">{esc(title)}</a></li>')
-        for g in graphs:
-            k = key(g.name)
-            part = [f'<h3 id="{k}">{esc(g.name)}<a class="anchor" href="#{k}">#</a></h3>']
-            if g.description:
-                part.append(f"<p>{inline(g.description)}</p>")
-            part.append(code_block(graph_header(source, g), wrap=True))
-            params = flatten(g.params)
-            if params:
-                part.append("<table><thead><tr><th>Input</th><th>Type</th><th>Default</th><th>Range</th></tr></thead><tbody>"
-                            + "".join(f"<tr><td><code>{esc(p.key)}</code></td><td><code>{esc(p.type)}</code></td>"
-                                      f"<td>{chip(default_text(p))}</td><td>{chip(range_text(p.range))}</td></tr>"
-                                      for p in params) + "</tbody></table>")
-            where = builds.get(g.name, {})
-            if where:
-                tags = []
-                for kind in KINDS:
-                    v = where.get(kind)
-                    ok = v == "ok"
-                    tip = "" if ok else f' title="{esc(v)}"'
-                    tags.append(f'<span class="tag {"ok" if ok else "ko"}"{tip}>{kind} {"✓" if ok else "✗"}</span>')
-                part.append('<div class="tags">' + "".join(tags) + "</div>")
-                refused = [(kind, where[kind]) for kind in KINDS if where.get(kind) not in (None, "ok")]
-                if refused and any(where.get(kind) == "ok" for kind in KINDS if kind != g.kind):
-                    part.append("<p class=\"muted\">" + "; ".join(f"not in a {k} tree: {esc(v)}" for k, v in refused) + "</p>")
-            body.append("\n".join(part))
-    if index:
-        first = 3 + len(module_intro(source)) + len(images)
-        body.insert(first, f'<nav class="toc box"><strong>Sections</strong><ul>{"".join(index)}</ul></nav>')
-    return "\n".join(body)
+    link = f"@/reference/stdlib/{module}/"
+    first = next((graph_slug(g.name) for _t, gs in parts for g in gs), None)
+    return Page(path=f"reference/stdlib/{module}/index.html", title=f"{module} — standard library module for Blender's nodes | Base Node",
+                h1=f"<code>{esc(module)}</code>", lead=esc(info.get("description", "")),
+                description=plain(esc(f"{module}, a module of Base Node's standard library: {info.get('description', '')}. {count} node groups for Blender.")),
+                body="\n".join(body), crumbs=(("Reference", "@/reference/"), ("Standard library", "@/reference/stdlib/")),
+                image=thumbs.get(first, ""), aside=reference_aside(link, modules, (module, graphs_aside)))
 
 
-def stdlib_page(manifest, backend):
+def graph_page(root, module, info, backend, core, source, parts, index, thumbs, uses, modules):
+    flat = [(t, g) for t, gs in parts for g in gs]
+    title, g = flat[index]
+    s = graph_slug(g.name)
+    thumb = thumbs.get(s, "")
+    where = backend["stdlib"].get(module, {}).get(g.name, {})
+    catalog_ = "Base Node › " + module + (f" › {title}" if title else "")
+    hero = f'<img src="@/{thumb}" alt="The {esc(g.name)} node group" width="192" height="192">' if thumb else ""
+    use = f"use {module} ({key(g.name)})"
+    body = [f'<div class="tags"><span class="tag">{esc(g.kind)} graph</span><a class="tag" href="@/reference/stdlib/{module}/">module {esc(module)}</a>'
+            + (f'<span class="tag">{esc(title)}</span>' if title else "") + "</div>",
+            build_tags(where, g.kind),
+            '<div class="use">'
+            f'<div class="box"><p class="k">IN BLENDER</p><p>In the Asset Browser: <b>{esc(catalog_)}</b>. Drag it into a node tree.</p>'
+            '<p class="muted">Blender 5.3: the extension <i>Base Node Standard Library</i>. Blender 5.2: a remote asset library. '
+            '<a href="@/start/#assets">How to add it</a>.</p></div>'
+            f'<div class="box"><p class="k">IN A .BN TEXT</p><p>Import it at the head of the text, then call it.</p>{copy_line(use)}</div>'
+            "</div>",
+            '<h2 id="signature">Signature</h2>', code_block(graph_header(source, g), wrap=True)]
+    params = flatten(g.params)
+    if params:
+        body.append('<h2 id="inputs">Inputs</h2><table><thead><tr><th>Input</th><th>Type</th><th>Default</th><th>Range</th></tr></thead><tbody>'
+                    + "".join(f"<tr><td><code>{esc(p.key)}</code></td><td><code>{esc(p.type)}</code></td>"
+                              f"<td>{chip(default_text(p))}</td><td>{chip(range_text(p.range))}</td></tr>" for p in params)
+                    + "</tbody></table>")
+    refused = [(k, where[k]) for k in KINDS if where.get(k) not in (None, "ok")]
+    if where:
+        body.append('<h2 id="trees">Where it builds</h2><p>A graph of a module is built again for the caller\'s kind of tree when that tree has its nodes '
+                    f"(checked in Blender {esc(backend['blender'])}).</p>" + build_tags(where, g.kind))
+        if refused and any(where.get(k) == "ok" for k in KINDS if k != g.kind):
+            body.append('<p class="muted">' + "; ".join(f"not in a {k} tree: {esc(v)}" for k, v in refused) + "</p>")
+    used = uses.get((module, g.name), [])
+    if used:
+        body.append('<h2 id="tutorials">Tutorials that use it</h2><div class="grid two">'
+                    + "".join(f'<a class="card" href="{l}"><b>{esc(t)}</b><span>A tutorial whose files call {esc(g.name)}</span></a>' for t, l in used)
+                    + "</div>")
+    near = [(t, h) for t, h in flat if t == title and h is not g]
+    if near:
+        body.append(f'<h2 id="near">Next to it in {esc(module)}</h2><div class="grid two">'
+                    + "".join(f'<a class="card" href="{graph_path(module, h.name)}"><b>{esc(h.name)}</b><span>{esc(plain(inline(h.description or ""), 110))}</span></a>'
+                              for _t, h in near[:6]) + "</div>")
+    before = (f"<code>{esc(flat[index - 1][1].name)}</code>", graph_path(module, flat[index - 1][1].name)) if index else None
+    after = (f"<code>{esc(flat[index + 1][1].name)}</code>", graph_path(module, flat[index + 1][1].name)) if index + 1 < len(flat) else None
+    body.append(next_links(before, after))
+    body.append(f'<p class="muted">From <a href="{github(root / "stdlib" / info["file"], root, core)}"><code>stdlib/{esc(info["file"])}</code></a>, line {g.line}.</p>')
+    doc = plain(inline(g.description or ""), 400)
+    what = doc.rstrip(".") if doc else f"a graph of the {module} module"
+    crumbs = (("Reference", "@/reference/"), ("Standard library", "@/reference/stdlib/"), (module, f"@/reference/stdlib/{module}/"))
+    graphs_aside = [(esc(h.name), graph_path(module, h.name), "sub") for _t, h in flat]
+    return Page(path=f"reference/stdlib/{module}/{s}/index.html",
+                title=f"{g.name} — {plain(what, 58)} | Blender node group, Base Node",
+                h1=f"<code>{esc(g.name)}</code>", lead=inline(g.description) if g.description else "",
+                description=plain(esc(f"{g.name}: {what}. A {g.kind} node group of Base Node's standard library ({module}), as an asset or in .bn.")),
+                body="\n".join(b for b in body if b), crumbs=crumbs, image=thumb, hero=hero,
+                aside=reference_aside(graph_path(module, g.name), modules, (module, graphs_aside)))
+
+
+def stdlib_hub(manifest, backend, thumbs, site):
     rows = []
     for module, info in manifest["modules"].items():
         graphs = backend["stdlib"].get(module, {})
         counts = " ".join(f'<span class="tag">{k} {sum(1 for g in graphs.values() if g.get(k) == "ok")}</span>' for k in KINDS)
-        rows.append(f'<tr><td><a href="stdlib-{module}.html"><code>{module}</code></a></td>'
-                    f'<td>{target_links(info.get("targets", []))}</td>'
+        rows.append(f'<tr><td><a href="@/reference/stdlib/{module}/"><code>{module}</code></a></td>'
                     f"<td>{len(graphs)}</td><td>{counts}</td><td>{esc(info.get('description', ''))}</td></tr>")
-    return ("<h1>Standard library</h1>"
-            f'<p class="lead">Version {esc(manifest.get("stdlib_version", ""))}, edition {esc(manifest.get("edition", ""))}. '
-            "A module's graph is built again for the caller's kind of tree when that tree has its nodes: "
-            "the last column counts, for each kind, the graphs that build there "
-            f"(checked in Blender {esc(backend['blender'])}).</p>"
-            "<table><thead><tr><th>Module</th><th>Targets</th><th>Graphs</th><th>Builds in</th><th></th></tr></thead><tbody>"
-            + "".join(rows) + "</tbody></table>")
+    total = sum(len(backend["stdlib"].get(m, {})) for m in manifest["modules"])
+    body = (f'<div class="box short"><p class="k">IN SHORT</p><p>{len(manifest["modules"])} modules, {total} graphs. Each is a Blender asset '
+            "to drag into a node tree, and a module to <code>use</code> in a .bn text. Each graph has its page.</p></div>"
+            '<h2 id="assets">In the Asset Browser</h2><div class="use">'
+            '<div class="box"><p class="k">BLENDER 5.3 · LATEST</p><p>Add the repository below in <b>Preferences › Get Extensions › Repositories</b>, '
+            "then install the extension <i>Base Node Standard Library</i>. Nothing to copy by hand.</p>"
+            f'{copy_line(site + "extensions/index.json")}</div>'
+            '<div class="box"><p class="k">BLENDER 5.2 · LTS</p><p>Add this address as a remote library in <b>Preferences › File Paths › Asset Libraries</b>.</p>'
+            f'{copy_line(site + "assets/5.2/")}</div></div>'
+            '<h2 id="modules">The modules</h2>'
+            f"<p>A module's graph is built again for the caller's kind of tree when that tree has its nodes: the third column counts, for each kind, "
+            f"the graphs that build there (checked in Blender {esc(backend['blender'])}).</p>"
+            "<table><thead><tr><th>Module</th><th>Graphs</th><th>Builds in</th><th></th></tr></thead><tbody>" + "".join(rows) + "</tbody></table>")
+    return Page(path="reference/stdlib/index.html", title="Standard library of node groups for Blender | Base Node",
+                h1="Standard library", lead=f"Version {esc(manifest.get('stdlib_version', ''))}, edition {esc(manifest.get('edition', ''))}: "
+                "ready-made graphs for Geometry Nodes, shaders and the compositor.",
+                description=f"{total} ready-made node groups for Blender in {len(manifest['modules'])} modules: as assets for Blender 5.2 and 5.3, or in .bn texts.",
+                body=body, crumbs=(("Reference", "@/reference/"),), image=next(iter(thumbs.values()), ""),
+                aside=reference_aside("@/reference/stdlib/", list(manifest["modules"])))
 
 
-def index_page(manifest, backend, targets):
+def index_page(manifest, backend, targets, total):
     boxes = [
-        ("language.html", "Language", "The <code>.bn</code> grammar and semantics: graphs, types, statements, expressions, zones, limits. "
-         '<a href="versioning.html">Versioning</a>: editions, stdlib and lifecycle.'),
-        ("targets.html", "Targets", f"{len([t for t in targets[0] if '@' not in t and ' ' not in t])} targets, what each destination accepts, and the nodes of each kind of tree in "
-         f"Blender {esc(backend['blender'])}: "
-         + ", ".join(f'<a href="nodes-{k}.html">{k}</a>' for k in KINDS) + "."),
-        ("stdlib.html", "Standard library", f"{len(manifest['modules'])} modules, each graph with its signature, inputs and the kinds of tree it builds in."),
-        ("idioms.html", "Idioms", "Ways of writing a graph that come back in most libraries, each with an example."),
+        ("@/reference/stdlib/", "Standard library", f"{len(manifest['modules'])} modules, {total} graphs, each on its page: signature, inputs, the trees it builds in."),
+        ("@/reference/language/", "Language", "The <code>.bn</code> grammar and semantics, a page by chapter: file, graphs, statements, expressions, limits."),
+        ("@/reference/nodes/", "Nodes", f"Every node of Blender {esc(backend['blender'])}, a page each: "
+         + ", ".join(f'{len(backend["kinds"][k])} {k}' for k in KINDS) + "."),
+        ("@/reference/blender/", "Blender", "What the language means in Blender: trees, types, zones, what the text does not carry."),
+        ("@/reference/targets/", "Targets", f"{len([t for t in targets[0] if '@' not in t and ' ' not in t])} targets: what each destination accepts."),
+        ("@/reference/idioms/", "Idioms", "Ways of writing a graph that come back in most libraries, a page each, with its nodes."),
+        ("@/reference/versioning/", "Versioning", "Editions, the stdlib's versions and the lifecycle."),
     ]
-    return ("<h1>Reference</h1><div class=\"grid\">"
-            + "".join(f'<div class="box"><h3><a href="{h}">{t}</a></h3><p>{d}</p></div>' for h, t, d in boxes)
-            + "</div>")
+    cards = "".join(f'<a class="card" href="{h}"><b>{t}</b><span>{d}</span></a>' for h, t, d in boxes)
+    return Page(path="reference/index.html", title="Reference of .bn, Blender's nodes and the standard library | Base Node", h1="Reference",
+                lead="Everything a graph can say, one object per page: the language, Blender's nodes, the standard library.",
+                description="The reference of Base Node: the .bn language, every node of Blender, the standard library of node groups, targets and idioms.",
+                body=f'<div class="grid two">{cards}</div>', aside=reference_aside("@/reference/", list(manifest["modules"])))
+
+
+# ---- Build ----
+
+def resolve(text, page_path, spec):
+    """The links of a page made relative to it: `@/x` and `@spec:page.html#id` (`spec`, {(page, id): @/ link})."""
+    def spec_link(m):
+        page_, _, anchor = m.group(2).partition("#")
+        link = spec.get((page_, anchor)) or spec.get((page_, ""), "@/reference/")
+        return f'{m.group(1)}="{relative(link.removeprefix("@/"), page_path)}"'
+    text = re.sub(r'(href|src)="@spec:([^"]*)"', spec_link, text)
+    return re.sub(r'(href|src)="@/([^"]*)"', lambda m: f'{m.group(1)}="{relative(m.group(2), page_path)}"', text)
+
+
+def section_of(path):
+    return "Reference"
+
+
+def sitemap(pages, site):
+    urls = "".join(f"  <url><loc>{esc(site + url_of(p.path))}</loc></url>\n" for p in pages if p.index and not p.redirect)
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<!-- Written by base-node docs -->\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
 
 
 def build(root, out, core):
-    """Write the reference pages of this library's checkout at `root` into `out`, the language's from
-    the checkout of the core at `core`. Returns the paths written."""
+    """Write the reference pages of this library's checkout at `root` into `out` (the site's reference/
+    folder), the language's from the checkout of the core at `core`. Returns the paths written."""
     root, out, core = Path(root), Path(out), Path(core)
+    site = site_url(root)
     manifest = stdlib_manifest(root / "stdlib")
     backend = catalog(root)
     targets = read_targets(root)
     version = manifest.get("stdlib_version", "")
-    pages = {"index.html": ("Reference", index_page(manifest, backend, targets)),
-             "targets.html": targets_page(root, targets, backend, core),
-             "stdlib.html": ("Standard library", stdlib_page(manifest, backend))}
-    for name, target in PAGES.items():
-        if target not in pages:  # targets.html is its spec and the targets
-            pages[target] = spec_page(root, name, core)
+    thumbs = thumbnails(root)
+    modules = list(manifest["modules"])
+    MODULES[:] = modules
+    pages, spec, old = [], {}, []
+
+    # The spec
+    for name, folder in SPLIT.items():
+        ps, anchors = spec_pages(root, name, core, folder)
+        pages += ps
+        spec.update({(PAGES[name], a): l for a, l in anchors.items()})
+        old.append((PAGES[name], f"@/reference/{folder}/", anchors, SPEC_LABEL[folder]))
+    for name, folder in WHOLE.items():
+        extra = targets_extra(root, targets, backend) if folder == "targets" else ""
+        p, anchors = whole_spec_page(root, name, core, folder, extra)
+        pages.append(p)
+        spec.update({(PAGES[name], a): l for a, l in anchors.items()})
+        old.append((PAGES[name], f"@/reference/{folder}/", anchors, SPEC_LABEL[folder]))
+
+    # The nodes
+    pages.append(nodes_root(backend))
     for kind in KINDS:
-        pages[f"nodes-{kind}.html"] = (f"{kind} nodes", nodes_page(kind, backend, targets))
+        pages.append(nodes_hub(kind, backend))
+        allowed = allowed_targets(kind, backend, targets)
+        for i in range(len(backend["kinds"][kind])):
+            pages.append(node_page(kind, i, backend, allowed))
+        old.append((f"nodes-{kind}.html", f"@/reference/nodes/{kind}/",
+                    {n["name"]: node_path(kind, n["name"]) for n in backend["kinds"][kind]}, f"{kind} nodes"))
+
+    # The stdlib
+    read = {m: module_graphs(root, m, info) for m, info in manifest["modules"].items()}
+    uses = tutorial_uses(root, manifest, {m: [g for _t, gs in parts for g in gs] for m, (_s, _t, parts) in read.items()})
+    pages.append(stdlib_hub(manifest, backend, thumbs, site))
+    old.append(("stdlib.html", "@/reference/stdlib/", {}, "Standard library"))
+    total = 0
     for module, info in manifest["modules"].items():
-        pages[f"stdlib-{module}.html"] = (module, module_page(root, module, info, manifest, backend, core))
+        source, _tree, parts = read[module]
+        pages.append(module_hub(root, module, info, backend, core, parts, source, thumbs, modules))
+        flat = [g for _t, gs in parts for g in gs]
+        total += len(flat)
+        for i in range(len(flat)):
+            pages.append(graph_page(root, module, info, backend, core, source, parts, i, thumbs, uses, modules))
+        moves = {key(g.name): graph_path(module, g.name) for g in flat}
+        moves.update({slug(t): f"@/reference/stdlib/{module}/#{slug(t)}" for t, _gs in parts if t})
+        old.append((f"stdlib-{module}.html", f"@/reference/stdlib/{module}/", moves, module))
+    pages.insert(0, index_page(manifest, backend, targets, total))
+
     out.mkdir(parents=True, exist_ok=True)
     written = []
-    for name, (title, body) in pages.items():
-        current = "nodes-geometry.html" if name.startswith("nodes-") else "stdlib.html" if name.startswith("stdlib") else \
-            "language.html" if name == "versioning.html" else name
-        path = out / name
-        path.write_text(page(title, body, current, version), encoding="utf-8")
+    for p in pages:
+        path = out / p.path.removeprefix("reference/")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(resolve(render(p, site, version, section_of(p.path)), p.path, spec), encoding="utf-8")
         written.append(path)
+    # The old addresses, a page each that sends to where its objects moved
+    for name, to, moves, label in old:
+        p = Page(path=f"reference/{name}", title=f"{label} | Base Node", h1=esc(label), body="", redirect=to, index=False)
+        path = out / name
+        path.write_text(redirect_page(p, site, {a: l for a, l in moves.items() if a}), encoding="utf-8")
+        written.append(path)
+    (out / "sitemap.xml").write_text(sitemap(pages, site), encoding="utf-8")
+    written.append(out / "sitemap.xml")
     return written

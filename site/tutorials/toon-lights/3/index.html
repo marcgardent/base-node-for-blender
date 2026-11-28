@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The light sets its band — Toon lights, step 3 | Base Node tutorials</title>
+  <meta name="description" content="Add a second sun, from the left, blue, and give it a custom property: select the light, Object Properties, Custom Properties, New, name it toon_threshold, a…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/toon-lights/3/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/toon_lights/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Get the library</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../toon-lights.html">Toon lights</a> / Step 3</nav>
+    <h1><span class="n">3.</span> The light sets its band</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> One band per light</a></li>
+      <li><a href="../2/"><span class="n">2.</span> A shadow of a colour</a></li>
+      <li><a href="../3/" aria-current="step"><span class="n">3.</span> The light sets its band</a></li>
+      <li><a href="../4/"><span class="n">4.</span> A rim light</a></li>
+      <li><a href="../5/"><span class="n">5.</span> The module toon</a></li>
+    </ol>
+    <p>
+      Add a second sun, from the left, blue, and give it a <strong>custom property</strong>: select the light, <em>Object Properties</em>, <em>Custom Properties</em>, <em>New</em>, name it <code>toon_threshold</code>, a Float, value <code>0.6</code>. Leave the first sun as it is.
+    </p>
+    <p class="file">step3_threshold.bn: <code>light_threshold</code>, <code>shading</code>, <code>band</code>, <code>Toon</code>, <code>still_life</code></p>
+    <bn-view graph="light_threshold" height="480"><script type="text/bn">
+// @module toon_lights_step3
+// @title Toon lights, step 3: the light sets its band
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @target blender@5.3
+// @offer groups, example
+// @example still_life
+
+shader graph band(threshold: Float = 0.45) -> Float {
+  "1 where this light reaches the surface past the threshold and nothing casts a shadow on it, 0 elsewhere"
+  g = Geometry()
+  evaluation = LightEvaluation(position: g.position, normal: g.normal)
+  shadow = RGBToBW(color: ShadowRaycast(position: g.position))
+  return MapRange(
+    value: evaluation.factor * evaluation.mask * shadow,
+    from_min: threshold,
+    from_max: threshold + 0.02)
+}
+
+shader graph light_threshold(fallback: Float = 0.45) -> Float {
+  "The custom property toon_threshold of the light, or the fallback for a light without one"
+  a = Attribute[LIGHT, attribute_name: "toon_threshold"]()
+  // A property the light does not have reads with an alpha of 0
+  return Mix(factor: a.alpha, a: fallback, b: a.factor)
+}
+
+shader graph shading(shadow: Color = (0.22, 0.26, 0.42, 1.0)) -> Shader {
+  "Each light cuts its band where its own toon_threshold says"
+  color = Attribute[attribute_name: "color"]().color
+  lights = LightAccumulation(
+    diffuse_light: LightInfo().color * band(light_threshold()),
+    diffuse_color: color)
+  return AddShader(a: lights, b: Emission(color: color * shadow))
+}
+
+shader(material: true) graph Toon() -> (surface: Shader) {
+  "The material of the still life: shading, whose inputs on its node tune it"
+  return (surface: shading())
+}
+
+geometry graph painted(geometry: Geometry, color: Color) -> Geometry {
+  "The geometry, its colour stored on its points as the attribute color, for the material to read"
+  return StoreNamedAttribute[FLOAT_COLOR](geometry, name: "color", value: color)
+}
+
+geometry graph still_life() -> Geometry {
+  "A ball, a cone and a ring on a floor, each of its own colour, all of one material: Toon"
+  ball = UVSphere(segments: 64, rings: 32, radius: 0.5).mesh
+    |> TransformGeometry(translation: (-0.75, 0.15, 0.5))
+    |> painted(color: (0.9, 0.35, 0.15, 1.0))
+  cone = Cone(vertices: 64, radius_bottom: 0.42, depth: 1.1).mesh
+    |> TransformGeometry(translation: (0.55, 0.45, 0.55))
+    |> painted(color: (0.2, 0.55, 0.85, 1.0))
+  ring = CurveToMesh(
+      CurveCircle(resolution: 96, radius: 0.36).curve,
+      profile_curve: CurveCircle(resolution: 32, radius: 0.12).curve)
+    |> TransformGeometry(translation: (0.15, -0.45, 0.48), rotation: (1.45, 0.0, 0.5))
+    |> painted(color: (0.95, 0.8, 0.25, 1.0))
+  floor = Grid(size_x: 8.0, size_y: 8.0, vertices_x: 2, vertices_y: 2).mesh
+    |> painted(color: (0.42, 0.4, 0.38, 1.0))
+  return JoinGeometry(ball, cone, ring)
+    |> SetShadeSmooth()
+    |> JoinGeometry(floor)
+    |> SetMaterial(material: Toon)
+}
+</script></bn-view>
+    <ol class="steps">
+      <li><strong>Read on the light.</strong> <code>Attribute[LIGHT]</code> reads <code>toon_threshold</code> on the light being evaluated: the blue sun cuts its band at 0.6, a narrower band than the warm sun's.</li>
+      <li><strong>A light without it.</strong> A property the light does not have reads with an <code>alpha</code> of 0. <code>Mix</code> by that alpha takes the <code>fallback</code>, 0.45, for the warm sun.</li>
+    </ol>
+    <figure>
+      <img src="../../../images/tutorials/toon-lights-step3.png" width="1000" height="750" loading="lazy" alt="The objects with a second, smaller blue lit band on their left sides">
+      <figcaption>Step 3. Two lights, two bands, each cut where its own light says. With <code>ShaderToRGB</code> they would melt into one.</figcaption>
+    </figure>
+
+    <nav class="next"><a href="../2/"><small>Previous</small><span class="n">2.</span> A shadow of a colour</a><a class="after" href="../4/"><small>Next</small><span class="n">4.</span> A rim light</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later)
+    </footer>
+  </div>
+</body>
+</html>

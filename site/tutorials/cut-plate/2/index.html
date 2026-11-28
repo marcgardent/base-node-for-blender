@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Round corners, a radius per corner — Cut plate, step 2 | Base Node tutorials</title>
+  <meta name="description" content="Sharp corners look unfinished on metal, and catch. fillet2d&#x27;s fillet_polygon rounds them: it replaces each corner by an arc of the radius it is given, tangent…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/cut-plate/2/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/cut_plate/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Get the library</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../cut-plate.html">Cut plate</a> / Step 2</nav>
+    <h1><span class="n">2.</span> Round corners, a radius per corner</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> A closed line, its face, a plate</a></li>
+      <li><a href="../2/" aria-current="step"><span class="n">2.</span> Round corners, a radius per corner</a></li>
+      <li><a href="../3/"><span class="n">3.</span> Two screw holes, centred on the round tips</a></li>
+      <li><a href="../4/"><span class="n">4.</span> Letters cut through: a stencil</a></li>
+      <li><a href="../5/"><span class="n">5.</span> A sunken panel, raised letters, by parity</a></li>
+      <li><a href="../6/"><span class="n">6.</span> Brass and enamel</a></li>
+    </ol>
+    <p>
+      Sharp corners look unfinished on metal, and catch. <code>fillet2d</code>'s <code>fillet_polygon</code> rounds them: it replaces each corner by an arc of the <code>radius</code> it is given, tangent to both sides.
+    </p>
+    <p class="file">step2_corners.bn: <code>rounded</code>, <code>corner_radius</code>, <code>cut_plate</code></p>
+    <bn-view graph="rounded" height="480"><script type="text/bn">
+// @module cut_plate_step2
+// @title Cut plate, step 2: round corners, a radius per corner
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example cut_plate
+
+use fillet2d (fillet_polygon)
+use planar2d (planar_faces)
+
+geometry graph outline(length: Float = 4.4 in 0.0.., width: Float = 1.3 in 0.0..) -> Geometry {
+  "A long hexagon, pointed at both ends: the six points of a circle, stretched"
+  return CurveCircle(resolution: 6, radius: 1.0).curve
+    |> TransformGeometry(scale: CombineXYZ(x: length * 0.5, y: width / 1.732, z: 1.0))
+}
+
+geometry graph layer(faces: Geometry, bottom: Float, top: Float = 0.1) -> Geometry {
+  "Flat faces lifted to bottom and pushed up to top: a top, its walls, open underneath"
+  return faces
+    |> SetPosition(offset: CombineXYZ(z: bottom))
+    |> ExtrudeMesh(offset: (0.0, 0.0, 1.0), offset_scale: top - bottom, individual: false).mesh
+}
+
+geometry graph corner_radius(tip: Float = 0.3 in 0.0.., side: Float = 0.1 in 0.0..) -> Float {
+  "The radius of each corner of the outline: tip at the two points on the x axis, side elsewhere"
+  return abs(Position().y) < 0.001 ? tip : side
+}
+
+geometry graph rounded(
+    polygon: Geometry,
+    tip: Float = 0.3 in 0.0..,
+    side: Float = 0.1 in 0.0..
+) -> Geometry {
+  "The polygon, its corners rounded into arcs of 12 segments"
+  return polygon
+    |> fillet_polygon(radius: corner_radius(tip: tip, side: side), segments: 12)
+}
+
+geometry graph cut_plate(thickness: Float = 0.08 in 0.0..) -> Geometry {
+  "A plate with round corners: large at the tips, small on the sides"
+  face = planar_faces(rounded(outline()))
+  return JoinGeometry(layer(face, top: thickness), FlipFaces(face))
+}
+</script></bn-view>
+    <ul>
+      <li><strong>A radius per corner.</strong> The radius is a field: it is read at each point of the curve. <code>corner_radius</code> gives 0.3 to the two tips, the points on the x axis, and 0.1 to the four others. Large arcs make the ends soft, small ones keep the long edges straight.</li>
+      <li><strong>Its points.</strong> <code>fillet_polygon</code> draws each arc as <code>segments</code> straight segments, here 12: the outline stays a poly curve, its corners replaced by points along the arcs. Fewer segments show facets on the round tips; more make the arcs smoother and the mesh heavier.</li>
+    </ul>
+    <p>
+      The tips are corners of 61.2°. The centre of an arc of radius 0.3 tangent to both sides is 0.59 in from the tip, at x = 1.61, so the rounded tip now ends at x = 1.91 instead of 2.2.
+    </p>
+    <figure>
+      <img src="../../../images/tutorials/cut-plate-step2.png" width="1000" height="500" loading="lazy" alt="The same grey plate, its pointed ends now rounded and its four other corners slightly rounded">
+      <figcaption>Step 2. Round tips of radius 0.3, small corners of 0.1.</figcaption>
+    </figure>
+    <p class="try"><strong>Try:</strong> set <code>segments</code> to 1 in <code>rounded</code>: every corner is cut by one straight segment, a chamfer. Step 5 cuts its panel's corners with <code>chamfer_polygon</code>, made for that.</p>
+
+    <nav class="next"><a href="../1/"><small>Previous</small><span class="n">1.</span> A closed line, its face, a plate</a><a class="after" href="../3/"><small>Next</small><span class="n">3.</span> Two screw holes, centred on the round tips</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

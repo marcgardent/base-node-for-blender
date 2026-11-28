@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rust and WASM — Crates that build for wasm32 | Base Node for developers</title>
+<meta name="description" content="The Rust crates of Base Node, wasm32 compatible: parse, format byte for byte like Python, check targets and infer what a text fits.">
+<link rel="canonical" href="https://blender.basenode.ludopant.com/developers/rust/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Base Node for Blender">
+<meta property="og:title" content="Rust and WASM — Crates that build for wasm32 | Base Node for developers">
+<meta property="og:description" content="The Rust crates of Base Node, wasm32 compatible: parse, format byte for byte like Python, check targets and infer what a text fits.">
+<meta property="og:url" content="https://blender.basenode.ludopant.com/developers/rust/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="../../site.css">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Rust and WASM — Crates that build for wasm32",
+  "description": "The Rust crates of Base Node, wasm32 compatible: parse, format byte for byte like Python, check targets and infer what a text fits.",
+  "url": "https://blender.basenode.ludopant.com/developers/rust/",
+  "inLanguage": "en",
+  "isPartOf": {
+   "@type": "WebSite",
+   "name": "Base Node for Blender",
+   "url": "https://blender.basenode.ludopant.com/"
+  }
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Home",
+    "item": "https://blender.basenode.ludopant.com/index.html"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Developers",
+    "item": "https://blender.basenode.ludopant.com/developers.html"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "Rust and WASM",
+    "item": "https://blender.basenode.ludopant.com/developers/rust/"
+   }
+  ]
+ }
+]
+</script>
+</head>
+<body>
+<!-- Hand-written page of the site: edit it here. Its style is site.css, shared with the pages base-node docs writes. -->
+<header class="top"><div class="in"><a class="logo" href="../../index.html"><i></i>Base Node</a>
+<nav><a href="../../start/">Install</a><a href="../../tutorials/">Tutorials</a><a href="../../reference/">Reference</a><a href="../../developers.html" aria-current="page">Developers</a><a href="../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav><a class="cta" href="../../start/">Get the library</a></div></header>
+<div class="shell"><aside><h4>Developers</h4>
+<a href="../../developers.html">Overview</a>
+<a class="sub" href="../examples/">Examples</a>
+<a class="sub" href="../targets/">Targets</a>
+<a class="sub" href="../view/">Web component</a>
+<a class="sub" href="../python/">Python package</a>
+<a class="sub" href="../rust/" aria-current="page">Rust and WASM</a>
+<a class="sub" href="../stdlib/">Standard library sources</a></aside><main>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../../index.html">Home</a><span><a href="../../developers.html">Developers</a></span></nav>
+<h1>Rust and WASM</h1>
+<p class="lead">Crates that build for wasm32.</p>
+
+        <p><code>wasm32-unknown-unknown</code> compatible crates: <code>base-node</code>, the core, from <a href="https://github.com/marcgardent/base-node-language">base-node-language</a>, with byte-for-byte identical canonical formatting, and <code>base-node-blender</code>, with the embedded JSON targets.</p>
+        <pre><code># Cargo.toml
+[dependencies]
+base-node = { git = "https://github.com/marcgardent/base-node-language.git" }
+base-node-blender = { git = "https://github.com/marcgardent/base-node-for-blender.git" }</code></pre>
+        <pre><code>use base_node::{parse, format_source};
+use base_node_blender::{check_target, infer};
+let f = parse(src, "a.bn")?;
+let code = format_source(src, "a.bn")?;
+let issues = check_target(&amp;f, "blender gltf");
+let fits = infer(&amp;f).fits;</code></pre>
+        <p>License: <code>MIT OR Apache-2.0</code></p>
+      
+<nav class="next"><a href="../python/"><small>Previous</small>Python package</a><a class="after" href="../stdlib/"><small>Next</small>Standard library sources</a></nav>
+</main></div>
+<footer class="site"><div class="in"><nav><a href="../../index.html">Home</a><a href="../../start/">Install</a><a href="../../tutorials/">Tutorials</a><a href="../../reference/">Reference</a>
+<a href="../../reference/stdlib/">Standard library</a><a href="../../developers.html">Developers</a><a href="../../state-of-the-art-autumn-2026.html">Compare</a>
+<a href="https://ludopant.com/basenode-packs/">Packs by the author</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+<span>Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a></span></div></footer>
+
+</body>
+</html>

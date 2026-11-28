@@ -43,7 +43,7 @@ def test_sitemap_pages_exist():
         path = loc.removeprefix(compare_page.site()["url"]) or "index.html"
         if path.startswith("reference/"):
             continue  # written when the site is deployed
-        assert (ROOT / "site" / path).is_file(), path
+        assert (ROOT / "site" / path / ("index.html" if path.endswith("/") else "")).is_file(), path
 
 
 def test_page_is_not_commercial():

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grade the plate — Check and grade a shot, step 4 | Base Node tutorials</title>
+  <meta name="description" content="Step 2 said the plate is under, and step 3 shows it is cold next to the backdrop. So the grade goes on the plate alone, before the over: the backdrop is right…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/check-and-grade/4/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/check_and_grade/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Get the library</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../check-and-grade.html">Check and grade a shot</a> / Step 4</nav>
+    <h1><span class="n">4.</span> Grade the plate</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> Test patterns</a></li>
+      <li><a href="../2/"><span class="n">2.</span> Read the plate</a></li>
+      <li><a href="../3/"><span class="n">3.</span> Over a background</a></li>
+      <li><a href="../4/" aria-current="step"><span class="n">4.</span> Grade the plate</a></li>
+      <li><a href="../5/"><span class="n">5.</span> Reformat and letterbox</a></li>
+      <li><a href="../6/"><span class="n">6.</span> Vignette and soft clip</a></li>
+      <li><a href="../7/"><span class="n">7.</span> The final check</a></li>
+    </ol>
+    <p>
+      Step 2 said the plate is under, and step 3 shows it is cold next to the backdrop. So the grade goes on the plate alone, before the over: the backdrop is right as it is.
+    </p>
+    <p class="file">step4_grade.bn: <code>matched</code>, <code>shot</code>, <code>check_and_grade</code></p>
+    <bn-view graph="matched" height="480"><script type="text/bn">
+// @module check_and_grade_step4
+// @title Check and grade a shot, step 4: grade the plate
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @target blender
+// @offer groups
+
+use grade (exposure_stops, grade, saturation)
+use merge (keymix, over, screen)
+use qc (ramp, radial, clip_check)
+
+compositor graph wipe(a: Color, b: Color, at: Float = 0.5 in 0.0..1.0) -> Color {
+  "a left of at, b right of it, a thin white line between them: a viewer's wipe"
+  x = ImageCoordinates(a).normalized.x
+  split = keymix(b, a, x > at)
+  return keymix((1.0, 1.0, 1.0, 1.0), split, abs(x - at) < 0.0012)
+}
+
+compositor graph plate() -> Color {
+  "The render as Cycles gives it: premultiplied, transparent where no object is"
+  return RenderLayers().image
+}
+
+compositor graph background(image: Color) -> Color {
+  "A studio backdrop of the image's size: warm at the bottom, dark at the top, a pool of light behind the middle"
+  wall = ramp(image, from: (0.3, 0.22, 0.15, 1.0), to: (0.05, 0.06, 0.08, 1.0), angle: 1.5708)
+  pool = radial(image, center: (0.0, 0.1), radius: 0.9, softness: 1.0)
+  return screen(pool * (0.15, 0.11, 0.07, 1.0), wall)
+}
+
+compositor graph matched(fg: Color) -> Color {
+  "The plate brought to the backdrop: a stop and a half up, warmer, its blacks lifted a little, a little less saturated"
+  return fg
+    |> exposure_stops(1.5)
+    |> grade(lift: (0.012, 0.008, 0.004), gain: (1.12, 1.0, 0.8))
+    |> saturation(0.85)
+}
+
+compositor graph shot() -> Color {
+  "The graded plate over the backdrop"
+  fg = plate()
+  return over(matched(fg), background(fg))
+}
+
+compositor graph check_and_grade() -> Color {
+  "The shot on the left; on the right, its clip check: red where a channel is above 1"
+  s = shot()
+  return wipe(s, clip_check(s))
+}
+</script></bn-view>
+    <ol class="steps">
+      <li><strong>Exposure</strong> first: <code>exposure_stops(1.5)</code> multiplies the colours by 2<sup>1.5</sup>, about 2.83, as opening the lens a stop and a half would. Fixing the level first leaves the grade a smaller job.</li>
+      <li><strong>The grade.</strong> <code>gain</code> of 1.12, 1.0, 0.8 on red, green and blue warms the plate toward the backdrop; <code>lift</code> raises its blacks by about one hundredth, warm too, so its shadows are not deeper than the room's.</li>
+      <li><strong>Saturation</strong> at 0.85 takes back the extra colour the gain gave the terracotta.</li>
+      <li><strong>Premultiplied.</strong> A lift added to a premultiplied image would light its transparent pixels, and the whole frame would get a veil. <code>grade</code> divides the colours by the alpha, grades them, multiplies them back: a transparent pixel stays 0 and an edge keeps its colour.</li>
+    </ol>
+    <p>
+      The right half of the picture is <code>clip_check</code> of the shot: grey for the luminance, red where a channel is above 1, blue where one is below 0. The grade pushed the bulb, the top of the crate it lights and the glints of the ring above 1. The screen shows all of them as flat white.
+    </p>
+    <figure>
+      <img src="../../../images/tutorials/check-and-grade-step4.png" width="960" height="720" loading="lazy" alt="Left half: the warm, brighter ball and ring on the backdrop. Right half: the shot in grey, with the bulb, the top of the crate and two glints of the ring in red">
+      <figcaption>Step 4. Left, the graded shot; right, its clip check: red is above 1.</figcaption>
+    </figure>
+
+    <nav class="next"><a href="../3/"><small>Previous</small><span class="n">3.</span> Over a background</a><a class="after" href="../5/"><small>Next</small><span class="n">5.</span> Reformat and letterbox</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

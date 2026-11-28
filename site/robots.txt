@@ -3,3 +3,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://blender.basenode.ludopant.com/sitemap.xml
+Sitemap: https://blender.basenode.ludopant.com/reference/sitemap.xml

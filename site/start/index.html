@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add the free standard library of node groups to Blender 5.2 and 5.3 | Base Node</title>
+<meta name="description" content="Add 186 free node groups to Blender&#x27;s Asset Browser, in Blender 5.3 or 5.2 LTS, in three steps. Bonus: the Base Node add-on shows any node tree as text.">
+<link rel="canonical" href="https://blender.basenode.ludopant.com/start/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Base Node for Blender">
+<meta property="og:title" content="Add the free standard library of node groups to Blender 5.2 and 5.3 | Base Node">
+<meta property="og:description" content="Add 186 free node groups to Blender&#x27;s Asset Browser, in Blender 5.3 or 5.2 LTS, in three steps. Bonus: the Base Node add-on shows any node tree as text.">
+<meta property="og:url" content="https://blender.basenode.ludopant.com/start/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="../site.css">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Add the free standard library of node groups to Blender 5.2 and 5.3",
+  "description": "Add 186 free node groups to Blender's Asset Browser, in Blender 5.3 or 5.2 LTS, in three steps. Bonus: the Base Node add-on shows any node tree as text.",
+  "url": "https://blender.basenode.ludopant.com/start/",
+  "inLanguage": "en",
+  "isPartOf": {
+   "@type": "WebSite",
+   "name": "Base Node for Blender",
+   "url": "https://blender.basenode.ludopant.com/"
+  }
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Home",
+    "item": "https://blender.basenode.ludopant.com/index.html"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Add the free standard library of node groups to Blender 5.2 and 5.3",
+    "item": "https://blender.basenode.ludopant.com/start/"
+   }
+  ]
+ }
+]
+</script>
+</head>
+<body>
+<!-- Hand-written page of the site: edit it here. Its style is site.css, shared with the pages base-node docs writes. -->
+<header class="top"><div class="in"><a class="logo" href="../index.html"><i></i>Base Node</a>
+<nav><a href="../start/" aria-current="page">Install</a><a href="../tutorials/">Tutorials</a><a href="../reference/">Reference</a><a href="../developers.html">Developers</a><a href="../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav><a class="cta" href="../start/">Get the library</a></div></header>
+<div class="shell"><aside><h4>Get started</h4>
+<a href="#assets" aria-current="page">The standard library</a>
+<a class="sub" href="#latest">Blender 5.3</a>
+<a class="sub" href="#lts">Blender 5.2 LTS</a>
+<a class="sub" href="#use">Use a group</a>
+<h4>Bonus</h4>
+<a href="#addon">The add-on: trees as text</a>
+<a class="sub" href="#shortcuts">Shortcuts</a>
+<a class="sub" href="#copy-paste">Copy and paste as text</a>
+<a class="sub" href="#modules">Modules and the Module Folder</a>
+<a class="sub" href="#trees">Shader and compositor trees</a>
+<h4>Then</h4>
+<a href="../reference/stdlib/">Every node group</a>
+<a href="../tutorials/">Tutorials</a></aside><main>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a></nav>
+<h1 id="assets">Add the standard library to Blender</h1>
+<p class="lead">186 free node groups in Blender's Asset Browser, for Geometry Nodes, shaders and the compositor. Add the library once, then drag.</p>
+<div class="box short"><p class="k">IN SHORT</p><p>Blender 5.3: add the Base Node repository and install the extension <i>Base Node Standard Library</i>.
+Blender 5.2 LTS: add one address as a remote asset library. Then drag a group from the Asset Browser into a node tree.</p></div>
+
+<h2 id="latest">Blender 5.3 · Latest</h2>
+<div class="steps3">
+<div class="box"><b>Add the repository</b><p>In <em>Edit › Preferences › Get Extensions › Repositories › <code>+</code> › Add Remote Repository</em>, paste:</p><div class="copy"><code>https://blender.basenode.ludopant.com/extensions/index.json</code><button type="button" data-copy="https://blender.basenode.ludopant.com/extensions/index.json">Copy</button></div></div>
+<div class="box"><b>Install the library</b><p>Search for <i>Base Node Standard Library</i> in <em>Get Extensions</em> and press <em>Install</em>. It adds the remote asset library.</p></div>
+<div class="box"><b>Drag a group</b><p>Open the Asset Browser, pick <b>Base Node</b>, and drag a group into a node tree.</p></div>
+</div>
+
+<h2 id="lts">Blender 5.2 · LTS</h2>
+<div class="steps3">
+<div class="box"><b>Copy the address</b><p>Blender 5.2 has no extension of this type: the library is added by its address.</p><div class="copy"><code>https://blender.basenode.ludopant.com/assets/5.2/</code><button type="button" data-copy="https://blender.basenode.ludopant.com/assets/5.2/">Copy</button></div></div>
+<div class="box"><b>Add a remote library</b><p>In <em>Edit › Preferences › File Paths › Asset Libraries</em>, add a remote library with this address.</p></div>
+<div class="box"><b>Drag a group</b><p>Open the Asset Browser, pick the library, and drag a group into a node tree.</p></div>
+</div>
+
+<h2 id="use">Use a group</h2>
+<p>The groups are sorted by catalog, <b>Base Node › module › family</b>, each with its thumbnail. A group works in each kind of tree that has its nodes: its page says where.</p>
+<div class="thumbs"><a href="../reference/stdlib/math/fbm/"><img src="../assets/5.3/base-node-stdlib_thumbnails/Nodetree/fbm.webp" alt="The fbm node group" loading="lazy" width="128" height="128">fbm</a><a href="../reference/stdlib/sdf2d/sdf-star-2d/"><img src="../assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-star-2d.webp" alt="The sdf star 2d node group" loading="lazy" width="128" height="128">sdf star 2d</a><a href="../reference/stdlib/patterns2d/hexagonal-grid-2d/"><img src="../assets/5.3/base-node-stdlib_thumbnails/Nodetree/hexagonal-grid-2d.webp" alt="The hexagonal grid 2d node group" loading="lazy" width="128" height="128">hexagonal grid 2d</a><a href="../reference/stdlib/curves2d/ring-2d/"><img src="../assets/5.3/base-node-stdlib_thumbnails/Nodetree/ring-2d.webp" alt="The ring 2d node group" loading="lazy" width="128" height="128">ring 2d</a><a href="../reference/stdlib/sdf2d/sdf-rounded-box-2d/"><img src="../assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-rounded-box-2d.webp" alt="The sdf rounded box 2d node group" loading="lazy" width="128" height="128">sdf rounded box 2d</a><a href="../reference/stdlib/curves2d/ribbon-2d/"><img src="../assets/5.3/base-node-stdlib_thumbnails/Nodetree/ribbon-2d.webp" alt="The ribbon 2d node group" loading="lazy" width="128" height="128">ribbon 2d</a><a href="../reference/stdlib/sdf2d/sdf-hexagon-2d/"><img src="../assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-hexagon-2d.webp" alt="The sdf hexagon 2d node group" loading="lazy" width="128" height="128">sdf hexagon 2d</a><a href="../reference/stdlib/sdf2d/sdf-cross-2d/"><img src="../assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-cross-2d.webp" alt="The sdf cross 2d node group" loading="lazy" width="128" height="128">sdf cross 2d</a><a href="../reference/stdlib/curves2d/wave-curve-2d/"><img src="../assets/5.3/base-node-stdlib_thumbnails/Nodetree/wave-curve-2d.webp" alt="The wave curve 2d node group" loading="lazy" width="128" height="128">wave curve 2d</a><a href="../reference/stdlib/sdf2d/sdf-arc-2d/"><img src="../assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-arc-2d.webp" alt="The sdf arc 2d node group" loading="lazy" width="128" height="128">sdf arc 2d</a><a href="../reference/stdlib/math/ease-in-out/"><img src="../assets/5.3/base-node-stdlib_thumbnails/Nodetree/ease-in-out.webp" alt="The ease in out node group" loading="lazy" width="128" height="128">ease in out</a><a href="../reference/stdlib/qc/alpha-check/"><img src="../assets/5.3/base-node-stdlib_thumbnails/Nodetree/alpha-check.webp" alt="The alpha check node group" loading="lazy" width="128" height="128">alpha check</a></div>
+<p><a href="../reference/stdlib/">Every module and every group, a page each →</a></p>
+
+<h2 id="addon">Bonus: every node tree as a text</h2>
+<p>The free <b>Base Node</b> add-on reads a node tree as <code>.bn</code>, a language dedicated to Blender's nodes, and builds the nodes back while you type. For those who want to diff, review, paste or write their trees.
+The library comes with it, so a text can <code>use</code> its modules.</p>
+<div class="steps3">
+<div class="box"><b>Add the repository</b><p>The same as above, in <em>Get Extensions › Repositories</em> (Blender 5.2 and later):</p><div class="copy"><code>https://blender.basenode.ludopant.com/extensions/index.json</code><button type="button" data-copy="https://blender.basenode.ludopant.com/extensions/index.json">Copy</button></div></div>
+<div class="box"><b>Install Base Node</b><p>Search for <b>Base Node</b> in <em>Get Extensions</em> and press <em>Install</em>.</p></div>
+<div class="box"><b>Press <kbd>Alt</kbd>+<kbd>Z</kbd></b><p>In a node editor: the tree shows as <code>.bn</code> text in the same area. <kbd>Alt</kbd>+<kbd>Z</kbd> again writes it back into the tree.</p></div>
+</div>
+<p class="muted">Blender 5.2+ extension (<code>id = "base_node"</code>). The node tree is the only data: its <code>.bn</code> text is a temporary view of it.</p>
+<h2 id="shortcuts">Shortcuts</h2>
+<div class="keys">
+<div class="box"><b><kbd>Alt</kbd>+<kbd>Z</kbd></b><p>In the Node Editor, the edited tree as <code>.bn</code> text in the same area; in the Text Editor, writes the text back into the tree and returns to the nodes.</p></div>
+<div class="box"><b><kbd>Alt</kbd>+<kbd>P</kbd></b><p>Applies the text without leaving it. Once the text is valid, the tree follows it by itself (<em>Apply while typing</em>, in the preferences or the sidebar).</p></div>
+<div class="box"><b><kbd>Ctrl</kbd>+<kbd>Space</kbd></b><p>Opens suggestions in the text.</p></div>
+<div class="box"><b><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> / <kbd>V</kbd></b><p>Copies the tree as <code>.bn</code>, pastes a <code>.bn</code> text as nodes. On macOS, <kbd>Cmd</kbd>.</p></div>
+</div>
+<p><em>File › Import › Base Node (.bn)</em> builds the graphs of one or more <code>.bn</code> files.</p>
+
+<h2 id="copy-paste">Copy and paste graphs as text</h2>
+<ul>
+<li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> in the Node Editor (<em>Node › Copy as .bn</em>, sidebar <em>Text</em>) puts the edited tree on the clipboard as <code>.bn</code> text, with the groups it calls: it builds on its own in another file. Only the standard library stays a <code>use</code>, since every file finds it. <em>Copy Selected as .bn</em> copies only the selected nodes, as a graph of their own.</li>
+<li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> (<em>Node › Paste .bn</em>) builds the <code>.bn</code> text of the clipboard into the current file and shows it. A text with an error changes nothing, and the status bar gives its line; a graph of the name of an existing group rebuilds it in place (<kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it).</li>
+<li><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd> still copy and paste nodes.</li>
+</ul>
+<p>To try it: <a href="../index.html#copy-paste">the ripples graph on the home page</a>.</p>
+
+<h2 id="modules">Modules and the Module Folder</h2>
+<p>A <code>use math</code> finds <code>math.bn</code> in the .blend's texts, next to the imported file, in the <em>Module Folder</em> of the preferences, then in the standard library bundled with the add-on.
+To write your own: the tutorial <a href="../tutorials/own-module.html">Your own module</a>.</p>
+
+<h2 id="trees">Shader and compositor trees</h2>
+<p>Shader and compositor trees are written as <code>shader graph</code> and <code>compositor graph</code>. They can call a module's graphs: <code>use math (gain)</code> in a compositor graph builds <code>gain</code> again in a compositor group, <code>gain (Compositor)</code>.</p>
+
+<nav class="next"><a class="after" href="../tutorials/shaping-motion.html"><small>Next</small>A first tutorial: Shaping motion</a></nav>
+
+</main></div>
+<footer class="site"><div class="in"><nav><a href="../index.html">Home</a><a href="../start/">Install</a><a href="../tutorials/">Tutorials</a><a href="../reference/">Reference</a>
+<a href="../reference/stdlib/">Standard library</a><a href="../developers.html">Developers</a><a href="../state-of-the-art-autumn-2026.html">Compare</a>
+<a href="https://ludopant.com/basenode-packs/">Packs by the author</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+<span>Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a></span></div></footer>
+<script>
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("button[data-copy]");
+  if (!b) return;
+  navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function () {
+    var t = b.textContent; b.textContent = "Copied"; setTimeout(function () { b.textContent = t; }, 1200);
+  });
+});
+</script>
+</body>
+</html>

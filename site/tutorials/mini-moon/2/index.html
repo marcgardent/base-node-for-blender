@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Where the craters go — Mini moon, step 2 | Base Node tutorials</title>
+  <meta name="description" content="A quick way to scatter craters on a flat ground is a Voronoi texture: one crater per cell. On a curved surface, a Voronoi in 3D would cut its cells through…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/mini-moon/2/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/mini_moon/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Get the library</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../mini-moon.html">Mini moon</a> / Step 2</nav>
+    <h1><span class="n">2.</span> Where the craters go</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> A sphere of even triangles</a></li>
+      <li><a href="../2/" aria-current="step"><span class="n">2.</span> Where the craters go</a></li>
+      <li><a href="../3/"><span class="n">3.</span> A crater in the plane of its normal</a></li>
+      <li><a href="../4/"><span class="n">4.</span> Craters of every size</a></li>
+      <li><a href="../5/"><span class="n">5.</span> Dust, and an order to keep</a></li>
+    </ol>
+    <p>
+      A quick way to scatter craters on a flat ground is a Voronoi texture: one crater per cell. On a curved surface, a Voronoi in 3D would cut its cells through the sphere at random depths, and give partial craters.
+      Here we place the crater centres, the <em>sites</em>, on the surface itself, as points.
+    </p>
+    <p class="file">step2_sites.bn: <code>crater_sites</code>, <code>mini_moon</code></p>
+    <bn-view graph="crater_sites" height="480"><script type="text/bn">
+// @module mini_moon_step2
+// @title Mini moon, step 2: where the craters go
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example mini_moon
+
+geometry graph crater_sites(surface: Geometry, size: Float = 0.3 in 0.0.., seed: Int) -> Geometry {
+  "Crater centres on a surface, at least three radii apart: the craters of one layer never touch"
+  apart = size * 3.0
+  sites = surface
+    |> DistributePointsOnFaces[POISSON](
+      distance_min: apart,
+      density_max: 4.0 / (apart * apart),
+      seed: seed)
+  return sites.points
+    |> StoreNamedAttribute[FLOAT_VECTOR](name: "normal", value: sites.normal)
+    |> StoreNamedAttribute(
+      name: "radius",
+      value: RandomValue(min: size * 0.5, max: size, seed: seed))
+    |> StoreNamedAttribute(name: "age", value: RandomValue(seed: seed + 1))
+}
+
+shader(material: true) graph Marker() -> (surface: Shader) {
+  "An orange that shows in the dark"
+  return (surface: Emission(color: (1.0, 0.45, 0.1), strength: 1.5))
+}
+
+geometry graph mini_moon(
+    radius: Float = 1.0 in 0.0..,
+    subdivisions: Int = 8 in 1..9,
+    largest: Float = 0.3 in 0.0..
+) -> Geometry {
+  "A sphere and the sites of one layer of craters, each drawn as the disc its crater will cover"
+  sphere = IcoSphere(radius: radius, subdivisions: subdivisions).mesh
+  normal = NamedAttribute[FLOAT_VECTOR](name: "normal")
+  discs = crater_sites(sphere, size: largest, seed: 0)
+    |> InstanceOnPoints(
+      instance: MeshCircle[NGON](vertices: 48).mesh,
+      rotation: AlignRotationToVector(vector: normal),
+      scale: NamedAttribute(name: "radius") * 1.5)
+    |> SetMaterial(material: Marker)
+  return (sphere |> SetShadeSmooth()) + discs
+}
+</script></bn-view>
+    <ul>
+      <li><strong>Poisson disk.</strong> <code>DistributePointsOnFaces</code> with <code>distribute_method: POISSON</code> scatters points at least <code>distance_min</code> apart. <code>density_max</code> is how many candidates it tries per square metre before it drops those too close: four per <code>apart</code> squared fills the surface.</li>
+      <li><strong>Three radii apart.</strong> A crater reaches 1.5 radii with its rim, and its radius is at most <code>size</code>. Two sites <code>3 × size</code> apart can never have overlapping craters, so a crater never has to be cut or faded where it meets another.</li>
+      <li><strong>Stored on the points.</strong> Each site keeps the normal of the surface where it fell, a radius between half <code>size</code> and <code>size</code>, and an age. A point cloud has no normal of its own, so the one Distribute gives must be stored now, under a name.</li>
+    </ul>
+    <p>
+      To see them, this step's <code>mini_moon</code> draws each site as a disc of 1.5 radii, the ground its crater will cover. <code>AlignRotationToVector</code> turns each disc to the stored normal, and the scale gives it its size. <code>Marker</code> is a material that glows, so the discs show on the night side too.
+    </p>
+    <figure class="square">
+      <img src="../../../images/tutorials/mini-moon-step2.png" width="800" height="800" loading="lazy" alt="The sphere with nine orange discs lying on it, none touching another">
+      <figcaption>Step 2. The 9 sites of the largest layer, each disc as wide as its crater. No two discs touch.</figcaption>
+    </figure>
+
+    <nav class="next"><a href="../1/"><small>Previous</small><span class="n">1.</span> A sphere of even triangles</a><a class="after" href="../3/"><small>Next</small><span class="n">3.</span> A crater in the plane of its normal</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

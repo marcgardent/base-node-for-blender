@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A block of facets — Stylized rock, step 1 | Base Node tutorials</title>
+  <meta name="description" content="A facet is a plane that touches a sphere. Take 50 points on the unit sphere, cut along the plane tangent at each: what is left is a convex block of 50 flat…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/stylized-rock/1/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/stylized_rock/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Get the library</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../stylized-rock.html">Stylized rock</a> / Step 1</nav>
+    <h1><span class="n">1.</span> A block of facets</h1>
+    <ol class="step-nav">
+      <li><a href="../1/" aria-current="step"><span class="n">1.</span> A block of facets</a></li>
+      <li><a href="../2/"><span class="n">2.</span> Clay</a></li>
+      <li><a href="../3/"><span class="n">3.</span> The edges, from the mesh maps</a></li>
+      <li><a href="../4/"><span class="n">4.</span> Cracks</a></li>
+      <li><a href="../5/"><span class="n">5.</span> Pits and chips</a></li>
+      <li><a href="../6/"><span class="n">6.</span> A mini planet of rocks, a seed each</a></li>
+    </ol>
+    <p>
+      A facet is a plane that touches a sphere. Take 50 points on the unit sphere, cut along the plane tangent at each: what is left is a convex block of 50 flat facets. Geometry Nodes has no node that cuts by planes, but it has the two that give the same block:
+    </p>
+    <p class="file">step1_block.bn: <code>rock_block</code>, <code>stylized_rock</code></p>
+    <bn-view graph="rock_block" height="480"><script type="text/bn">
+// @module stylized_rock_step1
+// @title Stylized rock, step 1: a block of facets
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example stylized_rock
+
+use math (fibonacci_point, random_direction)
+
+shader graph rock_stone(stone: Color = (0.26, 0.26, 0.27)) -> Shader {
+  "Grey stone, and nothing else"
+  return PrincipledBSDF(base_color: stone, roughness: 0.35)
+}
+
+shader(material: true) graph RockStone() -> (surface: Shader) {
+  "The rock's material: rock_stone, whose inputs on its node in the material tune it"
+  return (surface: rock_stone())
+}
+
+geometry graph rock_block(
+    facets: Int = 50 in 4..,
+    jitter: Float = 0.8 in 0.0..1.0,
+    size: Vector = (0.8, 0.7, 1.0),
+    taper: Float = 0.25 in 0.0..0.8,
+    seed: Int
+) -> Geometry {
+  "A convex block of flat facets, size wide, narrower toward its top by taper: an egg cut by facets planes, each where it touches the unit sphere"
+  "Planes" #blue {
+    // A point of the unit sphere a facet: spread evenly, then pushed about by the seed
+    around = Points(
+      count: facets,
+      position: normalize(fibonacci_point(count: facets) + random_direction(seed: seed) * jitter))
+    hull = ConvexHull(around)
+  }
+  "Corners" #teal {
+    // Three planes meet at a corner of the block: the three points of a face of the hull. The
+    // corner lies along that face's normal, at 1 over the distance of the face from the centre
+    n = Normal().normal
+    corners = StoreNamedAttribute[FLOAT_VECTOR, FACE](
+      hull,
+      name: "corner",
+      value: n / (n ⋅ Position()))
+    // The dual mesh has a point a face of the hull, and a face a point: the facets
+    block = DualMesh(corners)
+      |> SetPosition(position: NamedAttribute[FLOAT_VECTOR](name: "corner").attribute)
+      |> RemoveNamedAttribute(name: "corner")
+  }
+  // Seen in perspective from above, the block is an egg and its facets are still flat: dividing
+  // by a distance along an axis keeps a plane a plane
+  return block
+    |> SetPosition(
+      // Brought back to its height and its middle, which the division moved
+      position: Position() / (1.0 + Position().z * taper) * (1.0 - taper * taper)
+        + CombineXYZ(z: taper))
+    |> TransformGeometry(scale: size * 0.5)
+}
+
+geometry graph stylized_rock(seed: Int) -> Geometry {
+  "A block of flat facets"
+  return rock_block(seed: seed)
+    |> SetShadeSmooth(shade_smooth: false)
+    |> SetMaterial(material: RockStone)
+}
+</script></bn-view>
+    <ol class="steps">
+      <li><strong>Planes.</strong> <code>fibonacci_point</code> spreads the points evenly, <code>random_direction</code> pushes each one about: <code>jitter</code> 0 gives facets of one size, 1 large ones beside slivers. <code>ConvexHull</code> joins the points in triangles.</li>
+      <li><strong>Corners.</strong> Each triangle of the hull is three planes that meet: one corner of the block. That corner lies along the triangle's normal <code>n</code>, at <code>n / (n ⋅ Position())</code>. <code>DualMesh</code> turns the hull inside out, a point a triangle and a face a point: its faces are the facets.</li>
+      <li><strong>An egg.</strong> Dividing by <code>1 + z * taper</code> is a perspective: the top shrinks, the bottom grows, and a plane stays a plane. Then <code>size</code> scales it.</li>
+    </ol>
+    <figure>
+      <img src="../../../images/tutorials/stylized-rock-step1.png" width="1000" height="750" loading="lazy" alt="A grey egg-shaped block made of flat facets with sharp edges">
+      <figcaption>Step 1. Fifty planes: 50 faces, 96 points.</figcaption>
+    </figure>
+    <p class="try"><strong>Try:</strong> <code>facets</code> at 12, then 200; <code>jitter</code> at 0; <code>taper</code> at 0 and 0.6.</p>
+
+    <nav class="next"><a href="../../stylized-rock.html"><small>Back to</small>Stylized rock</a><a class="after" href="../2/"><small>Next</small><span class="n">2.</span> Clay</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later)
+    </footer>
+  </div>
+</body>
+</html>

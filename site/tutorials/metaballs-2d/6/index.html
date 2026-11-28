@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rhythm — 2D metaballs, step 6 | Base Node tutorials</title>
+  <meta name="description" content="Moving a ball changes the field, and the field does the rest: the necks form and break by themselves. What is left to choose is how each ball moves. A…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/metaballs-2d/6/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/metaballs_2d/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Get the library</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../metaballs-2d.html">2D metaballs</a> / Step 6</nav>
+    <h1><span class="n">6.</span> Rhythm</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> The distance to a circle</a></li>
+      <li><a href="../2/"><span class="n">2.</span> Two balls: the nearest wins</a></li>
+      <li><a href="../3/"><span class="n">3.</span> The blob</a></li>
+      <li><a href="../4/"><span class="n">4.</span> A crowd, in colours</a></li>
+      <li><a href="../5/"><span class="n">5.</span> Contours</a></li>
+      <li><a href="../6/" aria-current="step"><span class="n">6.</span> Rhythm</a></li>
+    </ol>
+    <p>
+      Moving a ball changes the field, and the field does the rest: the necks form and break by themselves. What is left to choose is <em>how</em> each ball moves. A straight line from A to B at constant speed looks mechanical; the module <code>math</code> has curves that take a time <code>t</code> from 0 to 1 and shape it:
+    </p>
+    <figure>
+      <img src="../../../images/tutorials/metaballs-2d-curves.svg" width="720" height="400" alt="Four plots over t from 0 to 1: bounce rises to 1, then bounces three times, each bounce smaller; elastic shoots up to about 1.37 and wobbles back to 1; recoil dips below 0 before rising to 1; impulse jumps to 1 at 0.125 then decays towards 0">
+      <figcaption>The four curves of <code>math</code> this step uses, as Blender computes them: <code>render.py</code> evaluates the module's graphs to draw them.</figcaption>
+    </figure>
+    <table>
+      <tr><th>Curve</th><th>What it does</th><th>The ball that uses it</th></tr>
+      <tr><td><code>bounce</code></td><td>Reaches 1 and bounces back three times, each bounce smaller.</td><td>Hits the edge of its run and bounces off it.</td></tr>
+      <tr><td><code>elastic</code></td><td>Overshoots, up to 1.37 at <code>t</code> = 0.135, and wobbles back to 1.</td><td>Springs out past its mark, then settles.</td></tr>
+      <tr><td><code>recoil</code></td><td>Goes back first, down to −0.1 at <code>t</code> = 0.42, then forward to 1.</td><td>Sinks into the middle ball before it leaves.</td></tr>
+      <tr><td><code>impulse</code></td><td>Jumps to 1 at <code>t = 1 / stiffness</code>, then decays slowly.</td><td>The middle ball's heartbeat.</td></tr>
+    </table>
+    <p class="file">step6_rhythm.bn: <code>metaballs</code>, <code>satellite</code>, <code>swing</code></p>
+    <bn-view graph="metaballs" height="480"><script type="text/bn">
+// @module metaballs_2d_step6
+// @title 2D metaballs, step 6: rhythm
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example metaballs
+
+use math (bounce, ease_in_out, elastic, impulse, palette, recoil, sdf_circle)
+use sdf2d (sdf_isolines, sdf_ring_2d)
+
+shader(material: true) graph Canvas() -> (surface: Shader) {
+  "The colour each point of the canvas stores, as it is: no light, no shade"
+  return (surface: Emission(color: Attribute[attribute_name: "color"]().color, strength: 1.0))
+}
+
+geometry graph canvas(color: Color) -> Geometry {
+  "A 3 m square of 600 × 600 vertices, each storing the colour given at its position"
+  return Grid(size_x: 3.0, size_y: 3.0, vertices_x: 600, vertices_y: 600).mesh
+    |> StoreNamedAttribute[FLOAT_COLOR](name: "color", value: color)
+    |> SetMaterial(material: Canvas)
+}
+
+geometry graph line(d: Float, width: Float = 0.004) -> Float {
+  "1 on a line where the distance d is 0, fading to 0 over width beyond it: a line drawn without steps"
+  return 1.0 - MapRange(value: d, from_max: width)
+}
+
+geometry graph look(d: Float, color: Color) -> Color {
+  "The blobs lit from within, with their contour lines, and their outlines rippling out on the dark"
+  ground = (0.02, 0.02, 0.04, 1.0)
+  // Inside: brighter towards the core, a contour line every 5 cm
+  core = color * (0.55 + 0.45 * MapRange(value: -d, from_max: 0.3))
+  body = Mix[RGBA](
+    factor: line(sdf_isolines(d, step: 0.05, width: 0.004)) * 0.5,
+    a: core,
+    b: ground)
+  // Outside: a glow of the blob's colour, and an outline every 8 cm, gone at 30 cm
+  glow = ground + color * (0.35 * exp(-d * 8.0))
+  fade = 1.0 - MapRange(value: d, from_max: 0.3)
+  around = Mix[RGBA](
+    factor: line(sdf_isolines(d, step: 0.08, width: 0.004)) * fade,
+    a: glow,
+    b: color)
+  inside = 1.0 - MapRange(value: d, from_min: -0.003, from_max: 0.003)
+  filled = Mix[RGBA](factor: inside, a: around, b: body)
+  return Mix[RGBA](
+    factor: line(sdf_ring_2d(d, thickness: 0.016)),
+    a: filled,
+    b: (1.0, 1.0, 1.0, 1.0))
+}
+
+geometry graph swing(t: Float, kind: Int) -> Float {
+  "Out over the first half of t, back over the second: 0 at both ends, the way out shaped by kind"
+  out = Clamp(value: t * 2.0)
+  back = Clamp(value: t * 2.0 - 1.0)
+  shaped = IndexSwitch(kind, bounce(out), elastic(out), recoil(out)).output
+  return shaped * (1.0 - ease_in_out(back))
+}
+
+geometry graph satellite(i: Int, beat: Float) -> (centre: Vector, radius: Float) {
+  "Ball i of the six around the middle: it leaves and comes back once a beat, a sixth of a beat after the one before"
+  angle = i * 1.047198 + 0.3
+  t = fract(SceneTime().frame / beat + i / 6.0)
+  reach = 0.35 + 0.6 * swing(t, mod(i, 3))
+  return (
+    centre: CombineXYZ(x: cos(angle), y: sin(angle)) * reach,
+    radius: RandomValue(min: 0.14, max: 0.26, id: i, seed: 2))
+}
+
+geometry graph metaballs(melt: Float = 0.3 in 0.0.., beat: Float = 96.0 in 1.0..) -> Geometry {
+  "The crowd of step 5 on the move, the middle ball beating twice a beat; beat is in frames"
+  p = Position()
+  pulse = impulse(fract(SceneTime().frame / beat * 2.0), stiffness: 8.0)
+  crowd = repeat(6, d: sdf_circle(p, radius: 0.42 * (1.0 + 0.12 * pulse)), color: palette(0.0)) -> {
+    ball = satellite(iteration, beat)
+    d_ball = sdf_circle(p - ball.centre, radius: ball.radius)
+    // 1 where the crowd so far is the nearer, 0 where this ball is, between over melt
+    h = Clamp(value: 0.5 + 0.5 * (d_ball - d) / melt)
+    return (
+      d: smooth_min(d, d_ball, melt),
+      color: Mix[RGBA](factor: h, a: palette((iteration + 1) / 7.0), b: color))
+  }
+  return canvas(look(crowd.d, crowd.color))
+}
+</script></bn-view>
+    <ol class="steps">
+      <li><strong>Time.</strong> <code>SceneTime().frame / beat</code> counts beats; <code>fract</code> keeps its part after the point, a <code>t</code> that runs from 0 to 1 once a beat and starts again. <code>beat</code> is 96 frames: 4 seconds at 24 frames a second. Each ball adds <code>i / 6</code> to its <code>t</code>, so the balls leave one after another, 16 frames apart.</li>
+      <li><strong>Out and back.</strong> <code>swing</code> uses the first half of <code>t</code> to go out, shaped by its curve, and the second half to come back with <code>ease_in_out</code>. It is 0 at both ends of the beat, so the loop has no jump. <code>IndexSwitch</code> picks the curve of the way out by <code>kind</code>, and <code>mod(i, 3)</code> gives each curve to two of the six balls.</li>
+      <li><strong>Distance.</strong> A ball's distance from the middle is <code>0.35 + 0.6 × swing</code>: 35 cm, well inside the middle ball, when it is home, and 95 cm at the end of its run. The elastic balls go further, to 1.17 m, and the recoiling ones back to 29 cm, before they leave.</li>
+      <li><strong>The heartbeat.</strong> The middle ball's radius grows by up to 12 %, following <code>impulse</code>, run twice a beat. With <code>stiffness</code> 8 it peaks an eighth of the way into each half-beat, 6 frames in, and relaxes slowly: a pulse, not a sine.</li>
+    </ol>
+    <figure class="square">
+      <img src="../../../images/tutorials/metaballs-2d-step6.png" width="800" height="800" loading="lazy" alt="The blobs at frame 30: three balls are away from the middle one, their outlines still linked to it; two have melted back into it">
+      <figcaption>Step 6, at frame 30. Play the timeline in Blender to see it move, or look at the top of this page.</figcaption>
+    </figure>
+    <p class="try"><strong>Try:</strong> set <code>beat</code> to 48 for twice the tempo. In <code>swing</code>, swap <code>ease_in_out(back)</code> for <code>bounce(back)</code>: the balls come home with a bounce too.</p>
+
+    <nav class="next"><a href="../5/"><small>Previous</small><span class="n">5.</span> Contours</a><a class="after" href="../../metaballs-2d.html#files"><small>Next</small>Take it to Blender</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

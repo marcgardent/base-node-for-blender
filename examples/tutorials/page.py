@@ -1,4 +1,5 @@
-"""Write the page of each tutorial, site/tutorials/<name>.html, from its folder's page.html and step files.
+"""Write the pages of each tutorial from its folder's page.html and step files: site/tutorials/<name>.html,
+the tutorial at a glance, and site/tutorials/<name>/<n>/index.html, a page by step (`<h2 id="step-<n>">`).
 
   python3 examples/tutorials/page.py                   # write the pages
   python3 examples/tutorials/page.py --check           # fail if a page is not up to date
@@ -22,6 +23,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SITE = HERE.parents[1] / "site" / "tutorials"
 HEIGHT = 480  # px, of each <bn-view>
+SITE_URL = re.search(r'^url\s*=\s*"([^"]+)"', (HERE.parents[1] / "site" / "site.toml").read_text(encoding="utf-8"), re.M).group(1)
 
 
 def graph(source, name, filename):
@@ -64,14 +66,111 @@ def page_of(folder):
     return SITE / (folder.name.replace("_", "-") + ".html")
 
 
+H2 = re.compile(r'^[ \t]*<h2 id="([^"]+)">(.*?)</h2>[ \t]*\n', re.M)
+RELATIVE = re.compile(r'(href|src)="(?![a-z]+:|#|/)([^"]*)"')
+
+
+def text_of(fragment, limit=160):
+    """The text of HTML, on one line, cut at a word under `limit` characters."""
+    text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", fragment))).strip()
+    return text if len(text) <= limit else text[: text.rfind(" ", 0, limit - 1)].rstrip(",;:") + "…"
+
+
+def split(page, name):
+    """{name: text} of a tutorial's page: `<name>.html` at a glance, its steps listed, and
+    `<name>/<n>/index.html` for each step. A page without steps stays whole."""
+    found = list(H2.finditer(page))
+    steps = [m for m in found if re.fullmatch(r"step-\d+", m.group(1))]
+    if not steps:
+        return {f"{name}.html": page}
+    end = page.index("<footer>")
+    end = page.rfind("\n", 0, end) + 1
+    after = next((m.start() for m in found if m.start() > steps[-1].start()), end)
+    bounds = [m.start() for m in steps] + [after]
+    sections = [(m, page[bounds[i]:bounds[i + 1]]) for i, m in enumerate(steps)]
+    numbers = {m.group(1): m.group(1).removeprefix("step-") for m in steps}
+    title = text_of(re.search(r"<h1>(.*?)</h1>", page, re.S).group(1))
+    first = page[: steps[0].start()]
+    rest = page[after:]
+
+    # At a glance: what comes before the steps, the steps listed (each keeps its old anchor), what follows
+    items = []
+    for m, body in sections:
+        n = numbers[m.group(1)]
+        para = re.search(r"<p>(.*?)</p>", body, re.S)
+        items.append(f'      <li id="{m.group(1)}"><a href="{name}/{n}/">{m.group(2)}</a>'
+                     f'<span>{text_of(para.group(1), 150) if para else ""}</span></li>\n')
+    listing = ('    <h2 id="steps">Steps</h2>\n    <p class="muted">A page by step: its complete file, its nodes and its picture.</p>\n'
+               f'    <ol class="step-list">\n{"".join(items)}    </ol>\n\n')
+    glance = first + listing + rest
+    glance = re.sub(r'href="#(step-\d+)"', lambda m: f'href="{name}/{numbers[m.group(1)]}/"' if m.group(1) in numbers else m.group(0), glance)
+    out = {f"{name}.html": glance}
+
+    # A page by step, two folders down: the links of the page go up two levels
+    def up(fragment):
+        return RELATIVE.sub(lambda mm: f'{mm.group(1)}="../../{mm.group(2)}"', fragment)
+
+    head = up(page[: page.rfind("\n", 0, page.index("<h1>")) + 1])
+    tail = up(page[end:])
+    for i, (m, body) in enumerate(sections):
+        n = numbers[m.group(1)]
+        heading = m.group(2)
+        bare = text_of(re.sub(r'<span class="n">.*?</span>', "", heading))
+        content = body[m.end() - m.start():]
+        para = re.search(r"<p>(.*?)</p>", content, re.S)
+        description = text_of(para.group(1)) if para else f"{title}, step {n}: {bare}."
+
+        def inner(mm):
+            # A step is a page; an anchor of this step stays; the rest is on the page at a glance
+            ident = mm.group(1)
+            if ident in numbers:
+                return f'href="../{numbers[ident]}/"'
+            return mm.group(0) if f'id="{ident}"' in content else f'href="../../{name}.html#{ident}"'
+
+        content = re.sub(r'href="#([^"]+)"', inner, up(content))
+        nav = "".join(f'      <li><a href="../{numbers[x.group(1)]}/"{" aria-current=" + chr(34) + "step" + chr(34) if x is m else ""}>{x.group(2)}</a></li>\n'
+                      for x, _b in sections)
+        before = (f'<a href="../{numbers[sections[i - 1][0].group(1)]}/"><small>Previous</small>{sections[i - 1][0].group(2)}</a>' if i
+                  else f'<a href="../../{name}.html"><small>Back to</small>{title}</a>')
+        if i + 1 < len(sections):
+            following = f'<a class="after" href="../{numbers[sections[i + 1][0].group(1)]}/"><small>Next</small>{sections[i + 1][0].group(2)}</a>'
+        else:
+            m2 = next((x for x in found if x.start() >= bounds[-1]), None)
+            following = (f'<a class="after" href="../../{name}.html#{m2.group(1)}"><small>Next</small>{m2.group(2)}</a>' if m2
+                         else f'<a class="after" href="../../{name}.html"><small>Back to</small>{title}</a>')
+        text = (head + f'    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../{name}.html">{title}</a> / Step {n}</nav>\n'
+                f"    <h1>{heading}</h1>\n" + f'    <ol class="step-nav">\n{nav}    </ol>\n'
+                + content.rstrip() + f'\n\n    <nav class="next">{before}{following}</nav>\n\n' + tail)
+        # Its title, description and address
+        text = re.sub(r"<title>.*?</title>", lambda _m: f"<title>{html.escape(bare)} — {html.escape(title)}, step {n} | Base Node tutorials</title>", text, count=1)
+        text = re.sub(r'<meta name="description" content="[^"]*">',
+                      lambda _m: f'<meta name="description" content="{html.escape(description)}">\n  '
+                                 f'<link rel="canonical" href="{SITE_URL}tutorials/{name}/{n}/">', text, count=1)
+        out[f"{name}/{n}/index.html"] = text
+    return out
+
+
+def canonical(text, path):
+    """A page with its canonical address, after its description, unless it has one."""
+    if 'rel="canonical"' in text:
+        return text
+    url = SITE_URL + "tutorials/" + path.removesuffix("index.html")
+    return re.sub(r'(<meta name="description" content="[^"]*">)', lambda m: f'{m.group(1)}\n  <link rel="canonical" href="{url}">', text, count=1)
+
+
 def pages(names=()):
-    """{page: its text} of the tutorials named, else of those whose page site/tutorials/ has."""
+    """{page: its text} of the tutorials named, else of those whose page site/tutorials/ has: the page
+    at a glance and a page by step."""
     folders = [HERE / name for name in names] or [
         p.parent for p in HERE.glob("*/page.html") if page_of(p.parent).exists()]
     for folder in folders:
         if not (folder / "page.html").is_file():
             raise SystemExit(f"no tutorial {folder.name}: no {folder / 'page.html'}")
-    return {page_of(folder): render(folder) for folder in sorted(folders)}
+    out = {}
+    for folder in sorted(folders):
+        name = page_of(folder).stem
+        out.update({SITE / path: canonical(text, path) for path, text in split(render(folder), name).items()})
+    return out
 
 
 def main():

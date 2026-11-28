@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Two screw holes, centred on the round tips — Cut plate, step 3 | Base Node tutorials</title>
+  <meta name="description" content="A screw hole in a rounded tip looks right only when it is centred on the arc: the ring of metal around it is then as wide all round. That centre is not on the…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/cut-plate/3/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/cut_plate/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Get the library</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../cut-plate.html">Cut plate</a> / Step 3</nav>
+    <h1><span class="n">3.</span> Two screw holes, centred on the round tips</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> A closed line, its face, a plate</a></li>
+      <li><a href="../2/"><span class="n">2.</span> Round corners, a radius per corner</a></li>
+      <li><a href="../3/" aria-current="step"><span class="n">3.</span> Two screw holes, centred on the round tips</a></li>
+      <li><a href="../4/"><span class="n">4.</span> Letters cut through: a stencil</a></li>
+      <li><a href="../5/"><span class="n">5.</span> A sunken panel, raised letters, by parity</a></li>
+      <li><a href="../6/"><span class="n">6.</span> Brass and enamel</a></li>
+    </ol>
+    <p>
+      A screw hole in a rounded tip looks right only when it is centred on the arc: the ring of metal around it is then as wide all round. That centre is not on the outline, and the curve does not store it. <code>fillet2d</code>'s <code>fillet_corner</code> computes it from three points: the corner and its two neighbours.
+    </p>
+    <p class="file">step3_holes.bn: <code>corner_centres</code>, <code>screw_holes</code>, <code>cut_plate</code></p>
+    <bn-view graph="corner_centres" height="480"><script type="text/bn">
+// @module cut_plate_step3
+// @title Cut plate, step 3: two screw holes, centred on the round tips
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example cut_plate
+
+use fillet2d (fillet_corner, fillet_polygon)
+use planar2d (planar_faces)
+
+geometry graph outline(length: Float = 4.4 in 0.0.., width: Float = 1.3 in 0.0..) -> Geometry {
+  "A long hexagon, pointed at both ends: the six points of a circle, stretched"
+  return CurveCircle(resolution: 6, radius: 1.0).curve
+    |> TransformGeometry(scale: CombineXYZ(x: length * 0.5, y: width / 1.732, z: 1.0))
+}
+
+geometry graph layer(faces: Geometry, bottom: Float, top: Float = 0.1) -> Geometry {
+  "Flat faces lifted to bottom and pushed up to top: a top, its walls, open underneath"
+  return faces
+    |> SetPosition(offset: CombineXYZ(z: bottom))
+    |> ExtrudeMesh(offset: (0.0, 0.0, 1.0), offset_scale: top - bottom, individual: false).mesh
+}
+
+geometry graph corner_radius(tip: Float = 0.3 in 0.0.., side: Float = 0.1 in 0.0..) -> Float {
+  "The radius of each corner of the outline: tip at the two points on the x axis, side elsewhere"
+  return abs(Position().y) < 0.001 ? tip : side
+}
+
+geometry graph rounded(
+    polygon: Geometry,
+    tip: Float = 0.3 in 0.0..,
+    side: Float = 0.1 in 0.0..
+) -> Geometry {
+  "The polygon, its corners rounded into arcs of 12 segments"
+  return polygon
+    |> fillet_polygon(radius: corner_radius(tip: tip, side: side), segments: 12)
+}
+
+geometry graph corner_centres(polygon: Geometry, radius: Float = 0.3 in 0.0..) -> Geometry {
+  "A point per corner of the polygon, at the centre of the arc a fillet of that radius draws there"
+  n = DomainSize[CURVE](polygon).point_count
+  i = Index()
+  arc = fillet_corner(
+    p_prev: SampleIndex[FLOAT_VECTOR](polygon, value: Position(), index: mod(i + n - 1, n)),
+    p: Position(),
+    p_next: SampleIndex[FLOAT_VECTOR](polygon, value: Position(), index: mod(i + 1, n)),
+    radius: radius)
+  return polygon
+    |> CurveToPoints[EVALUATED]().points
+    |> SetPosition(position: arc.center)
+}
+
+geometry graph screw_holes(polygon: Geometry, hole: Float = 0.1 in 0.0..) -> Geometry {
+  "A circle of radius hole around the centre of each tip's arc"
+  return corner_centres(polygon, radius: corner_radius())
+    |> DeleteGeometry(selection: abs(Position().y) > 0.001)
+    |> InstanceOnPoints(instance: CurveCircle(resolution: 32, radius: hole).curve)
+    |> RealizeInstances()
+}
+
+geometry graph cut_plate(thickness: Float = 0.08 in 0.0..) -> Geometry {
+  "A plate with round corners and a screw hole in each tip"
+  polygon = outline()
+  face = planar_faces(rounded(polygon) + screw_holes(polygon))
+  return JoinGeometry(layer(face, top: thickness), FlipFaces(face))
+}
+</script></bn-view>
+    <ol class="steps">
+      <li><strong>The neighbours.</strong> <code>SampleIndex</code> reads the position of the points before and after each point, at <code>i − 1</code> and <code>i + 1</code>. The outline is closed: <code>mod(…, n)</code> wraps the indices, so the point before point 0 is point 5.</li>
+      <li><strong>The centre.</strong> <code>fillet_corner</code> takes the directions to the two neighbours and the angle between them. The centre of a circle of radius <code>r</code> tangent to both sides is on the bisector, at <code>r / sin(angle / 2)</code> from the corner: at the tips, 0.3 / sin 30.6° = 0.59.</li>
+      <li><strong>On points.</strong> <code>CurveToPoints[EVALUATED]</code> of a poly curve gives its own points, in their order, so <code>Index()</code> there is the index of the corner on the curve. <code>SetPosition</code> moves each point to its arc's centre.</li>
+      <li><strong>The holes.</strong> <code>screw_holes</code> keeps the two centres on the x axis, at x = ±1.61, and puts a circle of radius 0.1 on each. It asks <code>corner_radius</code> for the radius, the same function the fillet used: change the tips' radius there, and the holes follow.</li>
+    </ol>
+    <p>
+      Now the rule that does all the cutting. <code>FillCurve</code> fills by <em>even-odd</em>: from any point, count the lines around it. One line, the edge: inside, metal. Two lines, the edge and a hole: outside again, nothing. So the holes are cut by giving <code>planar_faces</code> their circles together with the outline, <code>rounded(polygon) + screw_holes(polygon)</code>. Each closed line added flips what it surrounds.
+    </p>
+    <figure>
+      <img src="../../../images/tutorials/cut-plate-step3.png" width="1000" height="500" loading="lazy" alt="The rounded grey plate with a round hole in each tip, the dark table seen through them">
+      <figcaption>Step 3. A hole of radius 0.1 at the centre of each tip's arc: a ring of metal 0.2 wide around it.</figcaption>
+    </figure>
+
+    <nav class="next"><a href="../2/"><small>Previous</small><span class="n">2.</span> Round corners, a radius per corner</a><a class="after" href="../4/"><small>Next</small><span class="n">4.</span> Letters cut through: a stencil</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

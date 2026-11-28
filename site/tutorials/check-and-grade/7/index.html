@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The final check — Check and grade a shot, step 7 | Base Node tutorials</title>
+  <meta name="description" content="Before it leaves, the delivery is checked as the plate was. Has the soft clip done its job, and only its job?">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/check-and-grade/7/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/check_and_grade/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Get the library</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../check-and-grade.html">Check and grade a shot</a> / Step 7</nav>
+    <h1><span class="n">7.</span> The final check</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> Test patterns</a></li>
+      <li><a href="../2/"><span class="n">2.</span> Read the plate</a></li>
+      <li><a href="../3/"><span class="n">3.</span> Over a background</a></li>
+      <li><a href="../4/"><span class="n">4.</span> Grade the plate</a></li>
+      <li><a href="../5/"><span class="n">5.</span> Reformat and letterbox</a></li>
+      <li><a href="../6/"><span class="n">6.</span> Vignette and soft clip</a></li>
+      <li><a href="../7/" aria-current="step"><span class="n">7.</span> The final check</a></li>
+    </ol>
+    <p>
+      Before it leaves, the delivery is checked as the plate was. Has the soft clip done its job, and only its job?
+    </p>
+    <p class="file">step7_check.bn: <code>check_and_grade</code>, <code>soft_clip_heat</code>, <code>delivery</code></p>
+    <bn-view graph="check_and_grade" height="480"><script type="text/bn">
+// @module check_and_grade_step7
+// @title Check and grade a shot, step 7: the final check
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @target blender
+// @offer groups
+
+use grade (exposure_stops, grade, saturation, soft_clip)
+use mask2d (box_mask, letterbox)
+use merge (keymix, over, screen)
+use qc (ramp, radial, clip_check, diff_view)
+use stmap (reformat)
+
+compositor graph plate() -> Color {
+  "The render as Cycles gives it: premultiplied, transparent where no object is"
+  return RenderLayers().image
+}
+
+compositor graph background(image: Color) -> Color {
+  "A studio backdrop of the image's size: warm at the bottom, dark at the top, a pool of light behind the middle"
+  wall = ramp(image, from: (0.3, 0.22, 0.15, 1.0), to: (0.05, 0.06, 0.08, 1.0), angle: 1.5708)
+  pool = radial(image, center: (0.0, 0.1), radius: 0.9, softness: 1.0)
+  return screen(pool * (0.15, 0.11, 0.07, 1.0), wall)
+}
+
+compositor graph matched(fg: Color) -> Color {
+  "The plate brought to the backdrop: a stop and a half up, warmer, its blacks lifted a little, a little less saturated"
+  return fg
+    |> exposure_stops(1.5)
+    |> grade(lift: (0.012, 0.008, 0.004), gain: (1.12, 1.0, 0.8))
+    |> saturation(0.85)
+}
+
+compositor graph shot() -> Color {
+  "The graded plate over the backdrop"
+  fg = plate()
+  return over(matched(fg), background(fg))
+}
+
+compositor graph vignette(image: Color, stops: Float = -1.0) -> Color {
+  "The image darker by stops toward its edges: a rounded box, feathered wide, keeps its middle as it is"
+  middle = box_mask(image, (0.7, 0.3), 0.3, 0.9).mask
+  return keymix(image, exposure_stops(image, stops), middle)
+}
+
+compositor graph delivery(clip: Float = 1.0 in 0.0..1.0) -> Color {
+  "The shot reformatted to 960 × 540, vignetted, its highlights bent under 1 by a soft clip (faded out by clip), framed to 2.39:1"
+  framed = reformat(shot(), 960, 540, Fill)
+  graded = vignette(framed)
+    |> soft_clip(start: 0.8, limit: 1.0, mix: clip)
+  return letterbox(graded, 2.39).image
+}
+
+compositor graph soft_clip_heat() -> Color {
+  "Where the soft clip changed the delivery, as heat: the delivery with it against the delivery without it, the difference times 4"
+  return diff_view(delivery(), delivery(clip: 0.0), 4.0)
+}
+
+compositor graph check_and_grade() -> Color {
+  "The delivery's clip check: red where a channel is above 1, blue where one is below 0, its luminance in gray elsewhere"
+  return clip_check(delivery())
+}
+</script></bn-view>
+    <ul>
+      <li><strong>The clip check</strong> of the delivery: grey from edge to edge. No red, so no channel above 1; no blue, so none below 0, which a lift could have caused.</li>
+      <li><strong>The difference as heat.</strong> <code>delivery</code> now has a <code>clip</code> input that fades the soft clip out. <code>diff_view</code> compares the delivery with and without it, the difference times 4: black where they are the same, then red, yellow, white. Only the bulb, the top of the crate and the glints of the ring light up. <code>render.py</code> counts the pixels it changed by more than a thousandth: under 2 % of the frame, about 1 % here.</li>
+    </ul>
+    <div class="pair">
+      <figure>
+        <img src="../../../images/tutorials/check-and-grade-step7.png" width="960" height="540" loading="lazy" alt="The letterboxed delivery in grey, with no red and no blue anywhere">
+        <figcaption>Step 7, <code>check_and_grade</code>: the clip check of the delivery. Compare with step 4: the red is gone.</figcaption>
+      </figure>
+      <figure>
+        <img src="../../../images/tutorials/check-and-grade-step7-heat.png" width="960" height="540" loading="lazy" alt="A black frame with the bulb and the top of the crate in white and the glints of the ring in white and yellow">
+        <figcaption><code>soft_clip_heat</code>: where the soft clip changed the delivery.</figcaption>
+      </figure>
+    </div>
+    <p>
+      To see the heat in Blender, have <code>check_and_grade</code> return <code>soft_clip_heat()</code>. <code>qc</code> has one more check worth running on any delivery: <code>nan_inf_check</code>, which paints the pixels that are not numbers, or infinite, before a render farm or a codec finds them.
+    </p>
+
+    <nav class="next"><a href="../6/"><small>Previous</small><span class="n">6.</span> Vignette and soft clip</a><a class="after" href="../../check-and-grade.html#files"><small>Next</small>Take it to Blender</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

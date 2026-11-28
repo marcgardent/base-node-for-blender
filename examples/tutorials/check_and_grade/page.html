@@ -11,15 +11,10 @@
 </head>
 <body>
   <!-- Written by examples/tutorials/page.py from examples/tutorials/check_and_grade/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../index.html"><i></i>Base Node</a>
+    <nav><a href="../start/">Install</a><a href="index.html" aria-current="page">Tutorials</a><a href="../reference/">Reference</a><a href="../developers.html">Developers</a><a href="../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../start/">Get the library</a></div></header>
   <div class="wrap">
-    <header>
-      <a class="home" href="../index.html">base-node (.bn)</a>
-      <nav>
-        <a href="index.html">Tutorials</a>
-        <a href="../reference/index.html">Reference</a>
-        <a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a>
-      </nav>
-    </header>
 
     <h1>Check and grade a shot</h1>
     <p class="lead">
@@ -33,15 +28,15 @@
 
     <h2 id="before">Before you start</h2>
     <p>
-      You need Blender 5 and the <a href="../index.html#blender">Base Node add-on</a>. Everything this tutorial calls is in its free standard library:
+      You need Blender 5 and the <a href="../start/">Base Node add-on</a>. Everything this tutorial calls is in its free standard library:
     </p>
     <table>
       <tr><th>Module</th><th>What it gives here</th></tr>
-      <tr><td><a href="../reference/stdlib-qc.html"><code>qc</code></a></td><td>Test patterns (colour bars, ramp, radial) and the checks of an image: false colour, zebra, clip check, alpha check, difference as heat.</td></tr>
-      <tr><td><a href="../reference/stdlib-grade.html"><code>grade</code></a></td><td>Nuke's Grade, exposure in stops, saturation, soft clip.</td></tr>
-      <tr><td><a href="../reference/stdlib-merge.html"><code>merge</code></a></td><td>Nuke's Merge operations: over, screen, keymix.</td></tr>
-      <tr><td><a href="../reference/stdlib-mask2d.html"><code>mask2d</code></a></td><td>Masks drawn by signed distances: a rounded box for the vignette, the letterbox.</td></tr>
-      <tr><td><a href="../reference/stdlib-stmap.html"><code>stmap</code></a></td><td>Reformat (and Tile, Mirror) by STMaps, as Nuke's STMap does.</td></tr>
+      <tr><td><a href="../reference/stdlib/qc/"><code>qc</code></a></td><td>Test patterns (colour bars, ramp, radial) and the checks of an image: false colour, zebra, clip check, alpha check, difference as heat.</td></tr>
+      <tr><td><a href="../reference/stdlib/grade/"><code>grade</code></a></td><td>Nuke's Grade, exposure in stops, saturation, soft clip.</td></tr>
+      <tr><td><a href="../reference/stdlib/merge/"><code>merge</code></a></td><td>Nuke's Merge operations: over, screen, keymix.</td></tr>
+      <tr><td><a href="../reference/stdlib/mask2d/"><code>mask2d</code></a></td><td>Masks drawn by signed distances: a rounded box for the vignette, the letterbox.</td></tr>
+      <tr><td><a href="../reference/stdlib/stmap/"><code>stmap</code></a></td><td>Reformat (and Tile, Mirror) by STMaps, as Nuke's STMap does.</td></tr>
     </table>
     <p>
       The graphs read the <em>Render Layers</em> node: any render will do. This one has its film transparent (<em>Render Properties</em>, <em>Film</em>, <em>Transparent</em>) and its floor a shadow catcher, so the objects and their shadow come with an alpha and no background. Set the scene's <em>View Transform</em> to <em>Standard</em> (<em>Color Management</em>): the checks draw fixed colours that a tone curve such as AgX would change.

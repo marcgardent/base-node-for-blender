@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Over a background — Check and grade a shot, step 3 | Base Node tutorials</title>
+  <meta name="description" content="The plate needs a background. Here it is a studio backdrop made in the graph from qc&#x27;s patterns, which work as image generators as well as checks; in a real…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/check-and-grade/3/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/check_and_grade/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Get the library</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../check-and-grade.html">Check and grade a shot</a> / Step 3</nav>
+    <h1><span class="n">3.</span> Over a background</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> Test patterns</a></li>
+      <li><a href="../2/"><span class="n">2.</span> Read the plate</a></li>
+      <li><a href="../3/" aria-current="step"><span class="n">3.</span> Over a background</a></li>
+      <li><a href="../4/"><span class="n">4.</span> Grade the plate</a></li>
+      <li><a href="../5/"><span class="n">5.</span> Reformat and letterbox</a></li>
+      <li><a href="../6/"><span class="n">6.</span> Vignette and soft clip</a></li>
+      <li><a href="../7/"><span class="n">7.</span> The final check</a></li>
+    </ol>
+    <p>
+      The plate needs a background. Here it is a studio backdrop made in the graph from <code>qc</code>'s patterns, which work as image generators as well as checks; in a real shot it would be another plate.
+    </p>
+    <p class="file">step3_over.bn: <code>background</code>, <code>check_and_grade</code></p>
+    <bn-view graph="background" height="480"><script type="text/bn">
+// @module check_and_grade_step3
+// @title Check and grade a shot, step 3: over a background
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @target blender
+// @offer groups
+
+use merge (over, screen)
+use qc (ramp, radial)
+
+compositor graph plate() -> Color {
+  "The render as Cycles gives it: premultiplied, transparent where no object is"
+  return RenderLayers().image
+}
+
+compositor graph background(image: Color) -> Color {
+  "A studio backdrop of the image's size: warm at the bottom, dark at the top, a pool of light behind the middle"
+  wall = ramp(image, from: (0.3, 0.22, 0.15, 1.0), to: (0.05, 0.06, 0.08, 1.0), angle: 1.5708)
+  pool = radial(image, center: (0.0, 0.1), radius: 0.9, softness: 1.0)
+  return screen(pool * (0.15, 0.11, 0.07, 1.0), wall)
+}
+
+compositor graph check_and_grade() -> Color {
+  "The plate over the backdrop: its objects in front, its shadow darkening the backdrop"
+  fg = plate()
+  return over(fg, background(fg))
+}
+</script></bn-view>
+    <ol class="steps">
+      <li><strong>The wall.</strong> <code>ramp</code> at an angle of 1.5708 radians, 90°, goes from bottom to top: a warm floor, a dark top.</li>
+      <li><strong>The pool of light.</strong> <code>radial</code> is a soft white disk, its colour and its alpha both falling off to 0. Times a warm colour, it is laid on the wall by <code>screen</code>, which lightens like a second projector.
+        Why not <code>plus</code>? It adds the alphas too: an opaque wall plus the pool has an alpha up to 2. A tool that divides by the alpha, as the grade of step 4 does, would then go wrong. <code>screen</code> gives <code>a + b − ab</code>, 1 over an opaque wall.</li>
+      <li><strong>Over.</strong> <code>over(fg, bg)</code> is <code>A + B(1 − a)</code>: the plate, plus the background where the plate does not cover it. Since A is premultiplied, its edges and its shadow are already weighted by their alpha, and nothing has to be multiplied again. <code>matte</code>, the over of a straight image, would weight them a second time.</li>
+    </ol>
+    <figure>
+      <img src="../../../images/tutorials/check-and-grade-step3.png" width="960" height="720" loading="lazy" alt="The dark, bluish ball, ring and crate standing on a warm brown studio backdrop, their shadows on it">
+      <figcaption>Step 3. The plate over the backdrop. The shadows sit on it, but the objects are dark and cold: they do not belong.</figcaption>
+    </figure>
+
+    <nav class="next"><a href="../2/"><small>Previous</small><span class="n">2.</span> Read the plate</a><a class="after" href="../4/"><small>Next</small><span class="n">4.</span> Grade the plate</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

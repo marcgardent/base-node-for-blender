@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dust: the material — Lunar ground, step 7 | Base Node tutorials</title>
+  <meta name="description" content="So far the ground has Blender&#x27;s default grey. The material does two things Geometry Nodes cannot do well: details smaller than a vertex, and the colour of…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/lunar-ground/7/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/lunar_ground/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Get the library</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../lunar-ground.html">Lunar ground</a> / Step 7</nav>
+    <h1><span class="n">7.</span> Dust: the material</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> A plain that rolls a little</a></li>
+      <li><a href="../2/"><span class="n">2.</span> One crater, from three curves</a></li>
+      <li><a href="../3/"><span class="n">3.</span> A crater in every cell</a></li>
+      <li><a href="../4/"><span class="n">4.</span> Fade out before the border</a></li>
+      <li><a href="../5/"><span class="n">5.</span> Craters of every size</a></li>
+      <li><a href="../6/"><span class="n">6.</span> A slab under the ground</a></li>
+      <li><a href="../7/" aria-current="step"><span class="n">7.</span> Dust: the material</a></li>
+      <li><a href="../8/"><span class="n">8.</span> Details</a></li>
+    </ol>
+    <p>
+      So far the ground has Blender's default grey. The material does two things Geometry Nodes cannot do well: details smaller than a vertex, and the colour of each point.
+      It reads one value from the geometry: how young the nearest crater is.
+    </p>
+    <p>
+      Fresh craters on the Moon are brighter: the dust they threw out has not yet been darkened by the solar wind and micrometeorites. <code>crater_field</code> now returns <code>young</code> beside the height:
+      <code>(1 − age)²</code>, full within half a radius of the centre and gone at 1.5 radii. The repeat zone keeps the youngest crater of all layers with <code>max</code>.
+    </p>
+    <p class="file">step7_regolith.bn: <code>crater_field</code>, <code>lunar_ground</code></p>
+    <bn-view graph="crater_field" height="480"><script type="text/bn">
+// @module lunar_ground_step7
+// @title Lunar ground, step 7: the dust. Geometry Nodes digs the craters, the material paints them
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example lunar_ground
+
+geometry graph crater_profile(
+    x: Float,
+    floor_depth: Float = -0.6 in -1.0..0.0,
+    rim_width: Float = 0.5 in 0.0..,
+    rim_steepness: Float = 0.8 in 0.0..,
+    smoothness: Float = 0.25 in 0.0..
+) -> (height: Float) {
+  "Height of a crater at x radii from its centre: -1 at the bottom of the bowl, 0 far away"
+  bowl = x * x - 1.0
+  floored = smooth_max(bowl, floor_depth, smoothness)
+  outside = min(x - 1.0 - rim_width, 0.0)
+  rim = rim_steepness * outside * outside
+  return (height: smooth_min(floored, rim, smoothness))
+}
+
+geometry graph crater_field(
+    p: Vector,
+    scale: Float = 1.5 in 0.0..,
+    seed: Float,
+    density: Float = 0.8 in 0.0..1.0,
+    depth: Float = 0.5 in 0.0..
+) -> (height: Float, young: Float) {
+  "One crater or none in each Voronoi cell, scale cells per metre"
+  cell = VoronoiTexture["4D"](vector: p, w: seed, scale: scale, randomness: 0.8)
+  radius = 0.2 + cell.color.x * 0.25
+  x = cell.distance / radius
+  here = cell.color.y < density
+  age = cell.color.z
+  edge = VoronoiTexture["4D", DISTANCE_TO_EDGE](vector: p, w: seed, scale: scale, randomness: 0.8)
+  fade = Clamp(value: edge.distance * 6.0) * here
+  height = crater_profile(x: x).height * radius / scale * depth * (1.0 - age * 0.7)
+  return (height: height * fade, young: (1.0 - age) * (1.0 - age) * Clamp(value: 1.5 - x) * fade)
+}
+
+geometry graph slab(ground: Geometry, bottom: Float = -0.3) -> Geometry {
+  "Walls down from the border of a ground to a flat bottom"
+  border = EdgeNeighbors().face_count == 1
+  before = DomainSize(ground).point_count
+  p = Position()
+  return ground
+    |> ExtrudeMesh[EDGES](selection: border, offset: CombineXYZ(z: -1.0)).mesh
+    |> SetPosition(selection: Index() >= before, position: CombineXYZ(x: p.x, y: p.y, z: bottom))
+}
+
+shader(material: true) graph Regolith() -> (surface: Shader) {
+  "Grey dust, lighter around young craters, grainy"
+  young = Attribute[attribute_name: "young"]().factor
+  p = TextureCoordinate().object
+  patches = NoiseTexture(vector: p, scale: 0.6, detail: 4.0).factor
+  grain = NoiseTexture(vector: p, scale: 80.0, detail: 6.0, roughness: 0.7).factor
+  grey = 0.07 + patches * 0.08 + young * 0.2
+  dust = PrincipledBSDF(
+    base_color: CombineColor(red: grey, green: grey, blue: grey * 0.94),
+    roughness: 1.0,
+    normal: Bump(strength: 0.4, height: grain))
+  return (surface: dust)
+}
+
+geometry graph lunar_ground(
+    size: Float = 4.0 in 0.1..,
+    resolution: Int = 800 in 2..,
+    craters: Float = 0.8 in 0.0..,
+    layers: Int = 5 in 1..8,
+    density: Float = 0.8 in 0.0..1.0
+) -> Geometry {
+  "A square of lunar ground: a rolling plain, craters of every size, on a slab"
+  p = Position()
+  flat = CombineXYZ(x: p.x, y: p.y)
+  plain = (NoiseTexture(vector: flat, scale: 0.4, detail: 3.0).factor - 0.5) * 0.3
+  field = repeat(layers, height: 0.0, young: 0.0, scale: craters) -> {
+    c = crater_field(p: flat, scale: scale, seed: iteration, density: density)
+    return (height: height + c.height, young: max(young, c.young), scale: scale * 2.0)
+  }
+  return Grid(size_x: size, size_y: size, vertices_x: resolution, vertices_y: resolution)
+    |> SetPosition(offset: CombineXYZ(z: plain + field.height))
+    |> StoreNamedAttribute(name: "young", value: field.young)
+    |> slab()
+    |> SetMaterial(material: Regolith)
+}
+</script></bn-view>
+    <p>
+      <code>StoreNamedAttribute</code> writes <code>young</code> on each vertex, under that name. It comes after <code>SetPosition</code>, so the field is computed on vertices that have already moved up or down.
+      That is why the cells are found from <code>flat</code>, X and Y only, since step 2: the moved vertex still finds the same cell, and the attribute matches the crater dug there.
+    </p>
+    <p class="file">step7_regolith.bn: <code>Regolith</code></p>
+    <bn-view graph="Regolith" height="480"><script type="text/bn">
+// @module lunar_ground_step7
+// @title Lunar ground, step 7: the dust. Geometry Nodes digs the craters, the material paints them
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example lunar_ground
+
+geometry graph crater_profile(
+    x: Float,
+    floor_depth: Float = -0.6 in -1.0..0.0,
+    rim_width: Float = 0.5 in 0.0..,
+    rim_steepness: Float = 0.8 in 0.0..,
+    smoothness: Float = 0.25 in 0.0..
+) -> (height: Float) {
+  "Height of a crater at x radii from its centre: -1 at the bottom of the bowl, 0 far away"
+  bowl = x * x - 1.0
+  floored = smooth_max(bowl, floor_depth, smoothness)
+  outside = min(x - 1.0 - rim_width, 0.0)
+  rim = rim_steepness * outside * outside
+  return (height: smooth_min(floored, rim, smoothness))
+}
+
+geometry graph crater_field(
+    p: Vector,
+    scale: Float = 1.5 in 0.0..,
+    seed: Float,
+    density: Float = 0.8 in 0.0..1.0,
+    depth: Float = 0.5 in 0.0..
+) -> (height: Float, young: Float) {
+  "One crater or none in each Voronoi cell, scale cells per metre"
+  cell = VoronoiTexture["4D"](vector: p, w: seed, scale: scale, randomness: 0.8)
+  radius = 0.2 + cell.color.x * 0.25
+  x = cell.distance / radius
+  here = cell.color.y < density
+  age = cell.color.z
+  edge = VoronoiTexture["4D", DISTANCE_TO_EDGE](vector: p, w: seed, scale: scale, randomness: 0.8)
+  fade = Clamp(value: edge.distance * 6.0) * here
+  height = crater_profile(x: x).height * radius / scale * depth * (1.0 - age * 0.7)
+  return (height: height * fade, young: (1.0 - age) * (1.0 - age) * Clamp(value: 1.5 - x) * fade)
+}
+
+geometry graph slab(ground: Geometry, bottom: Float = -0.3) -> Geometry {
+  "Walls down from the border of a ground to a flat bottom"
+  border = EdgeNeighbors().face_count == 1
+  before = DomainSize(ground).point_count
+  p = Position()
+  return ground
+    |> ExtrudeMesh[EDGES](selection: border, offset: CombineXYZ(z: -1.0)).mesh
+    |> SetPosition(selection: Index() >= before, position: CombineXYZ(x: p.x, y: p.y, z: bottom))
+}
+
+shader(material: true) graph Regolith() -> (surface: Shader) {
+  "Grey dust, lighter around young craters, grainy"
+  young = Attribute[attribute_name: "young"]().factor
+  p = TextureCoordinate().object
+  patches = NoiseTexture(vector: p, scale: 0.6, detail: 4.0).factor
+  grain = NoiseTexture(vector: p, scale: 80.0, detail: 6.0, roughness: 0.7).factor
+  grey = 0.07 + patches * 0.08 + young * 0.2
+  dust = PrincipledBSDF(
+    base_color: CombineColor(red: grey, green: grey, blue: grey * 0.94),
+    roughness: 1.0,
+    normal: Bump(strength: 0.4, height: grain))
+  return (surface: dust)
+}
+
+geometry graph lunar_ground(
+    size: Float = 4.0 in 0.1..,
+    resolution: Int = 800 in 2..,
+    craters: Float = 0.8 in 0.0..,
+    layers: Int = 5 in 1..8,
+    density: Float = 0.8 in 0.0..1.0
+) -> Geometry {
+  "A square of lunar ground: a rolling plain, craters of every size, on a slab"
+  p = Position()
+  flat = CombineXYZ(x: p.x, y: p.y)
+  plain = (NoiseTexture(vector: flat, scale: 0.4, detail: 3.0).factor - 0.5) * 0.3
+  field = repeat(layers, height: 0.0, young: 0.0, scale: craters) -> {
+    c = crater_field(p: flat, scale: scale, seed: iteration, density: density)
+    return (height: height + c.height, young: max(young, c.young), scale: scale * 2.0)
+  }
+  return Grid(size_x: size, size_y: size, vertices_x: resolution, vertices_y: resolution)
+    |> SetPosition(offset: CombineXYZ(z: plain + field.height))
+    |> StoreNamedAttribute(name: "young", value: field.young)
+    |> slab()
+    |> SetMaterial(material: Regolith)
+}
+</script></bn-view>
+    <ul>
+      <li><code>shader(material: true) graph Regolith</code> is the node tree of a material named <em>Regolith</em>; <code>SetMaterial(material: Regolith)</code> at the end of <code>lunar_ground</code> gives it to the ground.</li>
+      <li><code>Attribute[attribute_name: "young"]()</code> reads, at each point of the surface, what the geometry stored on the vertices around it.</li>
+      <li><code>TextureCoordinate().object</code> pins the noises to the object: they do not slide when the object moves.</li>
+      <li><code>patches</code>, a large noise, makes darker and lighter areas a metre or two wide. The grey is 0.07 to 0.15, and up to 0.2 more near young craters. The Moon reflects about an eighth of the light it receives.</li>
+      <li><code>grain</code>, a noise at scale 80, has bumps of about a centimetre. <code>Bump</code> turns it into a normal: the sun lights each grain on one side, no vertex moved.</li>
+      <li><code>roughness: 1.0</code>: dust has no shine.</li>
+    </ul>
+    <figure>
+      <img src="../../../images/tutorials/lunar-ground-step7.png" width="1200" height="560" loading="lazy" alt="The finished ground: darker grey dust, grainy, lighter halos around some craters">
+      <figcaption>Step 7. The ground and its material. Compare with step 6: a darker grey, lighter halos around the young craters, a grain on the slopes facing the sun.</figcaption>
+    </figure>
+
+    <nav class="next"><a href="../6/"><small>Previous</small><span class="n">6.</span> A slab under the ground</a><a class="after" href="../8/"><small>Next</small><span class="n">8.</span> Details</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+
+</body>
+</html>
