@@ -23,6 +23,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SITE = HERE.parents[1] / "site" / "tutorials"
 HEIGHT = 480  # px, of each <bn-view>
+STDLIB = HERE.parents[1] / "stdlib"
 SITE_URL = re.search(r'^url\s*=\s*"([^"]+)"', (HERE.parents[1] / "site" / "site.toml").read_text(encoding="utf-8"), re.M).group(1)
 
 
@@ -59,6 +60,68 @@ def render(folder):
 
     page = re.sub(r"\{\{code ([^}]+)\}\}", code, template)
     return re.sub(r"\{\{file ([^}]+)\}\}", card, page)
+
+
+def modules_of(folder):
+    """The modules of the standard library the files of a tutorial `use`, in order: those of the
+    packs, which this repository does not have, aside."""
+    names = {p.stem for p in STDLIB.glob("*.bn")}
+    text = "\n".join(f.read_text(encoding="utf-8") for f in sorted(folder.glob("*.bn")))
+    return sorted({m for m in re.findall(r"^\s*use\s+(\w+)", text, re.M) if m in names})
+
+
+def uses(modules, up, link=True):
+    """The tags of the modules a tutorial uses: links to their page of the reference, or words."""
+    if not modules:
+        return '<p class="uses"><span class="tag">Blender\'s nodes only</span></p>'
+    tag = (lambda m: f'<a class="tag" href="{up}reference/stdlib/{m}/">{m}</a>') if link else (lambda m: f'<span class="tag">{m}</span>')
+    return '<p class="uses">Standard library: ' + " ".join(tag(m) for m in modules) + "</p>"
+
+
+def with_uses(page, modules, up):
+    """The page with the tags of its modules under its lead, the paragraph after its <h1> (a step's:
+    under the list of steps)."""
+    page = re.sub(r'\n *<p class="uses">.*?</p>', "", page)
+    after = "</ol>" if '<ol class="step-nav">' in page else "</p>"
+    at = page.index(after, page.index("</h1>")) + len(after)
+    return page[:at] + "\n    " + uses(modules, up) + page[at:]
+
+
+CHIPS = re.compile(r"\n *<!-- modules -->.*?<!-- /modules -->", re.S)
+FILTER = """<script>
+document.querySelectorAll(".chips button").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var m = b.getAttribute("data-module");
+    document.querySelectorAll(".chips button").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+    document.querySelectorAll("a.card[data-modules]").forEach(function (c) {
+      c.hidden = m !== "" && (" " + c.getAttribute("data-modules") + " ").indexOf(" " + m + " ") < 0;
+    });
+  });
+});
+</script>"""
+
+
+def indexed(index):
+    """site/tutorials/index.html with each card tagged by the modules its tutorial uses, and a chip per
+    module to keep only the tutorials that use it."""
+    found = {}
+
+    def card(m):
+        href, body = m.group(1), m.group(2)
+        folder = HERE / href.removesuffix(".html").replace("-", "_")
+        modules = modules_of(folder) if folder.is_dir() else []
+        found.update(dict.fromkeys(modules))
+        body = re.sub(r'\n *<p class="uses">.*?</p>', "", body)
+        body = body.replace("</div>", f"  {uses(modules, '../', link=False)}\n      </div>", 1)
+        return f'<a class="card" href="{href}" data-modules="{" ".join(modules)}">{body}</a>'
+
+    index = re.sub(r'<a class="card" href="([^"]*)"(?: data-modules="[^"]*")?>(.*?)</a>', card, index, flags=re.S)
+    index = CHIPS.sub("", index)
+    chips = "".join(f'<button type="button" data-module="{m}" aria-pressed="false">{m}</button>' for m in sorted(found))
+    block = (f'\n    <!-- modules -->\n    <div class="chips" role="group" aria-label="Filter by module of the standard library">'
+             f'<button type="button" data-module="" aria-pressed="true">All</button>{chips}</div>\n    {FILTER}\n    <!-- /modules -->')
+    at = index.index("</p>", index.index("</h1>")) + 4
+    return index[:at] + block + index[at:]
 
 
 def page_of(folder):
@@ -169,7 +232,11 @@ def pages(names=()):
     out = {}
     for folder in sorted(folders):
         name = page_of(folder).stem
-        out.update({SITE / path: canonical(text, path) for path, text in split(render(folder), name).items()})
+        modules = modules_of(folder)
+        for path, text in split(render(folder), name).items():
+            out[SITE / path] = canonical(with_uses(text, modules, "../" * (path.count("/") + 1)), path)
+    if not names:
+        out[SITE / "index.html"] = indexed((SITE / "index.html").read_text(encoding="utf-8"))
     return out
 
 

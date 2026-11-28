@@ -1,0 +1,12 @@
+/* The header of every page: site.css and tutorials/tutorials.css import it. */
+.top { position: sticky; top: 0; z-index: 5; background: rgba(13,14,17,.92); backdrop-filter: blur(8px);
+  border-bottom: 1px solid #1E2128; }
+.top .in { max-width: 1240px; margin: 0 auto; padding: 0.8rem 1.5rem; display: flex; align-items: center; gap: 2rem; }
+.logo { font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: 1.15rem; color: #ECEAE4; letter-spacing: -0.02em;
+  display: flex; align-items: center; gap: 0.55rem; }
+.logo i { width: 0.8rem; height: 0.8rem; border-radius: 3px; background: #F5A524; display: inline-block; }
+.top nav { display: flex; gap: 1.4rem; flex-wrap: wrap; font-size: 0.92rem; flex: 1; }
+.top nav a { color: #C9CCD4; } .top nav a[aria-current] { color: #ECEAE4; font-weight: 600; }
+.top .cta { background: #F5A524; color: #1A1204; font-weight: 600; padding: 0.4rem 0.9rem; border-radius: 8px; font-size: 0.9rem; }
+.top .cta:hover { text-decoration: none; color: #1A1204; background: #FFB838; }
+@media (max-width: 860px) { .top nav { display: none; } }

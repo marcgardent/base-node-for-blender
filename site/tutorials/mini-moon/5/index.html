@@ -26,6 +26,7 @@
       <li><a href="../4/"><span class="n">4.</span> Craters of every size</a></li>
       <li><a href="../5/" aria-current="step"><span class="n">5.</span> Dust, and an order to keep</a></li>
     </ol>
+    <p class="uses"><span class="tag">Blender's nodes only</span></p>
     <p>
       Two things are left for the material: the colour, and relief smaller than the vertices. It needs one value from the geometry.
       Fresh craters on the Moon are brighter: the dust they threw out has not yet been darkened by the solar wind and micrometeorites. So <code>crater_layer</code> now also returns <code>young</code>, <code>(1 − age)²</code>, full within half a radius of the centre and gone at 1.5 radii, and the repeat zone keeps the youngest crater of all layers with <code>max</code>.

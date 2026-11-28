@@ -27,6 +27,7 @@
       <li><a href="../5/"><span class="n">5.</span> Contours</a></li>
       <li><a href="../6/"><span class="n">6.</span> Rhythm</a></li>
     </ol>
+    <p class="uses">Standard library: <a class="tag" href="../../../reference/stdlib/math/">math</a> <a class="tag" href="../../../reference/stdlib/sdf2d/">sdf2d</a></p>
     <p>
       A circle is usually a curve: a list of points to draw. Here it is a question asked everywhere at once: <em>how far is this point from the edge of the circle?</em>
       For a circle of radius <code>r</code> centred on <code>c</code>, the answer is <code>length(p − c) − r</code>. It is negative inside, zero on the edge, positive outside, and it grows by exactly one metre for every metre you walk away from the edge. That last property is what makes it a <em>distance</em> field, and every step below leans on it.

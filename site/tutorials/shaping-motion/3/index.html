@@ -26,6 +26,7 @@
       <li><a href="../4/"><span class="n">4.</span> Ten curves side by side</a></li>
       <li><a href="../5/"><span class="n">5.</span> A drop and its ripples</a></li>
     </ol>
+    <p class="uses">Standard library: <a class="tag" href="../../../reference/stdlib/math/">math</a></p>
     <p>
       <code>steps</code> turns a smooth slope into a staircase. It keeps the whole part of its input, <code>floor(x)</code>, and over the last <code>rise</code> of each unit it climbs smoothly to the next: 0.25 is a step whose riser takes the last quarter of its width.
       Since a step is one unit wide, the wave is first spread over <code>levels</code> units, then brought back between 0 and 1:

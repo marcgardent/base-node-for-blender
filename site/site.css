@@ -1,4 +1,5 @@
 /* The style of the whole site, graphite and amber: the hand-written pages and those base-node docs writes. */
+@import url("header.css");
 :root { color-scheme: dark; --bg: #0D0E11; --panel: #15171C; --panel2: #1B1E25; --border: #2A2E37;
   --text: #ECEAE4; --muted: #A3A7B3; --dim: #8A8F9C; --accent: #F5A524; --link: #F5B640; --teal: #5EC4A8;
   --ko: #E5675A; --kw: #F08A5D; --ty: #7FB8E6; --fn: #E8C77A; --str: #9FD3A8; --num: #D4A5F5; --cmt: #6B7080;
@@ -6,18 +7,9 @@
   --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --head: "Space Grotesk", Inter, system-ui, sans-serif; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 16px; line-height: 1.6; }
 a { color: var(--link); text-decoration: none; } a:hover { color: #FFD27A; text-decoration: underline; }
-.top { position: sticky; top: 0; z-index: 5; background: rgba(13,14,17,.92); backdrop-filter: blur(8px);
-  border-bottom: 1px solid #1E2128; }
-.top .in { max-width: 1240px; margin: 0 auto; padding: 0.8rem 1.5rem; display: flex; align-items: center; gap: 2rem; }
-.logo { font-family: var(--head); font-weight: 700; font-size: 1.15rem; color: var(--text); letter-spacing: -0.02em;
-  display: flex; align-items: center; gap: 0.55rem; }
-.logo i { width: 0.8rem; height: 0.8rem; border-radius: 3px; background: var(--accent); display: inline-block; }
-.top nav { display: flex; gap: 1.4rem; flex-wrap: wrap; font-size: 0.92rem; flex: 1; }
-.top nav a { color: #C9CCD4; } .top nav a[aria-current] { color: var(--text); font-weight: 600; }
-.top .cta { background: var(--accent); color: #1A1204; font-weight: 600; padding: 0.4rem 0.9rem; border-radius: 8px; font-size: 0.9rem; }
-.top .cta:hover { text-decoration: none; color: #1A1204; background: #FFB838; }
 .shell { max-width: 1240px; margin: 0 auto; padding: 1.5rem 1.5rem 4rem; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 3rem; }
 .shell.wide { grid-template-columns: minmax(0, 1fr); }
 aside { font-size: 0.9rem; position: sticky; top: 4.5rem; align-self: start; max-height: calc(100vh - 5.5rem); overflow-y: auto; }
@@ -73,9 +65,10 @@ a.card.thumb img { width: 64px; height: 64px; border-radius: 8px; flex: none; ba
 .use { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin: 1.2rem 0; }
 .use .box p { margin: 0.3rem 0; }
 .copy { display: flex; align-items: center; gap: 0.6rem; background: #0A0B0D; border: 1px solid var(--border); border-radius: 8px;
-  padding: 0.45rem 0.6rem; font-family: var(--mono); font-size: 0.85rem; overflow-x: auto; }
-.copy code { flex: 1; white-space: nowrap; }
-.copy button { font: inherit; font-size: 0.75rem; background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+  padding: 0.45rem 0.6rem; font-family: var(--mono); font-size: 0.85rem; }
+/* The text scrolls, the button stays */
+.copy code { flex: 1; min-width: 0; white-space: nowrap; overflow-x: auto; }
+.copy button { flex: none; font: inherit; font-size: 0.75rem; background: var(--panel2); color: var(--text); border: 1px solid var(--border);
   border-radius: 6px; padding: 0.15rem 0.55rem; cursor: pointer; }
 .list { display: flex; flex-direction: column; }
 .list a { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1rem; padding: 0.45rem 0.4rem; border-bottom: 1px solid #1E2128; color: var(--text); }
@@ -99,7 +92,7 @@ footer.site .in { max-width: 1240px; margin: 0 auto; padding: 1.5rem; display: f
 footer.site nav { display: flex; gap: 1.2rem; flex-wrap: wrap; }
 footer.site a { color: var(--muted); }
 @media (max-width: 860px) { .shell { grid-template-columns: minmax(0, 1fr); gap: 1rem; } aside { position: static; max-height: none; }
-  .hero { grid-template-columns: minmax(0, 1fr); } .hero img { width: 128px; height: 128px; } .top nav { display: none; }
+  .hero { grid-template-columns: minmax(0, 1fr); } .hero img { width: 128px; height: 128px; }
   .list a { grid-template-columns: minmax(0, 1fr); gap: 0; } h1 { font-size: 1.9rem; } }
 
 /* Home, install, developers */

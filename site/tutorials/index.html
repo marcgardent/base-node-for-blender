@@ -18,95 +18,119 @@
     <p class="lead">
       One subject per tutorial, built step by step in Blender. Each step is a page: a complete <code>.bn</code> file to paste into a node editor, with the picture it renders.
     </p>
+    <!-- modules -->
+    <div class="chips" role="group" aria-label="Filter by module of the standard library"><button type="button" data-module="" aria-pressed="true">All</button><button type="button" data-module="curves2d" aria-pressed="false">curves2d</button><button type="button" data-module="fillet2d" aria-pressed="false">fillet2d</button><button type="button" data-module="grade" aria-pressed="false">grade</button><button type="button" data-module="mask2d" aria-pressed="false">mask2d</button><button type="button" data-module="math" aria-pressed="false">math</button><button type="button" data-module="merge" aria-pressed="false">merge</button><button type="button" data-module="patterns2d" aria-pressed="false">patterns2d</button><button type="button" data-module="planar2d" aria-pressed="false">planar2d</button><button type="button" data-module="qc" aria-pressed="false">qc</button><button type="button" data-module="sdf2d" aria-pressed="false">sdf2d</button><button type="button" data-module="stmap" aria-pressed="false">stmap</button><button type="button" data-module="toon" aria-pressed="false">toon</button></div>
+    <script>
+document.querySelectorAll(".chips button").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var m = b.getAttribute("data-module");
+    document.querySelectorAll(".chips button").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+    document.querySelectorAll("a.card[data-modules]").forEach(function (c) {
+      c.hidden = m !== "" && (" " + c.getAttribute("data-modules") + " ").indexOf(" " + m + " ") < 0;
+    });
+  });
+});
+</script>
+    <!-- /modules -->
     <p class="muted">New to Base Node? <a href="../start/">Install it</a>, then start with <a href="shaping-motion.html">Shaping motion</a>.</p>
 
-    <a class="card" href="lunar-ground.html">
+    <a class="card" href="lunar-ground.html" data-modules="">
       <img src="../images/tutorials/lunar-ground-step8.png" width="1200" height="560" alt="A slab of cratered lunar ground under a low sun">
       <div>
         <h3>Lunar ground</h3>
         <p>Geometry Nodes and a material, 8 steps.</p>
         <p>A crater profile from three curves, a Voronoi field of craters, layers of every size in a Repeat zone, a slab, a dust material that reads an attribute of the geometry, and details down to the millimetre.</p>
+        <p class="uses"><span class="tag">Blender's nodes only</span></p>
       </div>
     </a>
 
-    <a class="card" href="mini-moon.html">
+    <a class="card" href="mini-moon.html" data-modules="">
       <img src="../images/tutorials/mini-moon.webp" width="640" height="640" alt="A small cratered moon going through its phases">
       <div>
         <h3>Mini moon</h3>
         <p>Geometry Nodes and a material on a sphere, 5 steps.</p>
         <p>Crater sites scattered on the surface by Poisson disk, each crater measured in the plane of its normal and dug along the surface's normals, layers of every size, a dust material, and the phases.</p>
+        <p class="uses"><span class="tag">Blender's nodes only</span></p>
       </div>
     </a>
 
-    <a class="card" href="srt-subtitles.html">
+    <a class="card" href="srt-subtitles.html" data-modules="">
       <img src="../images/tutorials/srt-subtitles.png" width="960" height="360" alt="Two lines of light subtitle text on a dark background">
       <div>
         <h3>SRT subtitles</h3>
         <p>Geometry Nodes reading a file, key points only.</p>
         <p>An .srt subtitle file read with Import Text and the string nodes, a Repeat zone that walks it block by block, and the cue of the scene time drawn as text.</p>
+        <p class="uses"><span class="tag">Blender's nodes only</span></p>
       </div>
     </a>
 
-    <a class="card" href="toon-lights.html">
+    <a class="card" href="toon-lights.html" data-modules="toon">
       <img src="../images/tutorials/toon-lights-step4.png" width="1000" height="750" alt="A ball, a cone and a ring in flat colours under three lights, with blue shadows and an orange rim">
       <div>
         <h3>Toon lights</h3>
         <p>An EEVEE material, Blender 5.3, 5 steps.</p>
         <p>Toon shading lit light by light with the lighting nodes of Blender 5.3: a hard band per light, a tinted shadow, a threshold and a rim set on each light by a custom property, then the module toon in one call.</p>
+        <p class="uses">Standard library: <span class="tag">toon</span></p>
       </div>
     </a>
 
-    <a class="card" href="shaping-motion.html">
+    <a class="card" href="shaping-motion.html" data-modules="math">
       <img src="../images/tutorials/shaping-motion-step5.webp" width="640" height="448" alt="A drop falls on a square of columns and rings of ripples run out from it, in a loop">
       <div>
         <h3>Shaping motion</h3>
         <p>Geometry Nodes, a first tutorial, 5 steps.</p>
         <p>A grid of columns lifted by a wave, bent with bias and gain, cut into steps, ten shaping curves of the free module math side by side, then a drop and its ripples animated over time.</p>
+        <p class="uses">Standard library: <span class="tag">math</span></p>
       </div>
     </a>
 
-    <a class="card" href="metaballs-2d.html">
+    <a class="card" href="metaballs-2d.html" data-modules="math sdf2d">
       <img src="../images/tutorials/metaballs-2d.webp" width="400" height="400" alt="Coloured blobs melting into one another and pulling apart, ringed by glowing contour lines">
       <div>
         <h3>2D metaballs</h3>
         <p>Geometry Nodes on a flat canvas, free standard library, 6 steps.</p>
         <p>Signed distance fields as a way of thinking: the distance to a circle, min as a union, smooth_min as the blob, a crowd melted in a repeat zone with its colours, contour lines and grown outlines, then motion shaped by bounce, elastic, recoil and impulse.</p>
+        <p class="uses">Standard library: <span class="tag">math</span> <span class="tag">sdf2d</span></p>
       </div>
     </a>
 
-    <a class="card" href="sci-fi-hud.html">
+    <a class="card" href="sci-fi-hud.html" data-modules="curves2d math patterns2d sdf2d">
       <img src="../images/tutorials/sci-fi-hud.webp" width="480" height="480" alt="A glowing cyan radar dial with an orange gauge and wave, its sweep turning in a loop">
       <div>
         <h3>Sci-fi HUD</h3>
         <p>A material and Geometry Nodes, free standard library only, 7 steps.</p>
         <p>An animated radar dial where every line is a distance: sdf2d shapes cut and repeated in the material, patterns2d cells and curves2d gauge and wave measured on the screen's vertices, motion from math's steps, gain and bias, and a glow from the distances.</p>
+        <p class="uses">Standard library: <span class="tag">curves2d</span> <span class="tag">math</span> <span class="tag">patterns2d</span> <span class="tag">sdf2d</span></p>
       </div>
     </a>
 
-    <a class="card" href="cut-plate.html">
+    <a class="card" href="cut-plate.html" data-modules="fillet2d planar2d">
       <img src="../images/tutorials/cut-plate-step6.png" width="1000" height="500" alt="A brushed brass nameplate with pointed rounded ends and two screw holes, a sunken panel of dark blue enamel with the letters BASE NODE standing in it">
       <div>
         <h3>Cut plate</h3>
         <p>Geometry Nodes and two materials, from closed 2D lines, 6 steps.</p>
         <p>Round and cut corners with fillet2d, screw holes centred on the arcs, a stencil and its falling counters, then a sunken enamel panel with raised letters, all cut by even-odd parity with planar2d.</p>
+        <p class="uses">Standard library: <span class="tag">fillet2d</span> <span class="tag">planar2d</span></p>
       </div>
     </a>
 
-    <a class="card" href="check-and-grade.html">
+    <a class="card" href="check-and-grade.html" data-modules="grade mask2d merge qc stmap">
       <img src="../images/tutorials/check-and-grade-step6.png" width="960" height="540" alt="A terracotta ball, a chrome ring and a crate with a glowing bulb on a warm studio backdrop, letterboxed to 2.39:1">
       <div>
         <h3>Check and grade a shot</h3>
         <p>The compositor, free standard library only, 7 steps.</p>
         <p>Test patterns, false colour, alpha and clip checks on a render, an over on a backdrop, a grade of the plate, a reformat by STMap, a letterbox, a vignette, a soft clip and a final check as heat, with qc, grade, merge, mask2d and stmap.</p>
+        <p class="uses">Standard library: <span class="tag">grade</span> <span class="tag">mask2d</span> <span class="tag">merge</span> <span class="tag">qc</span> <span class="tag">stmap</span></p>
       </div>
     </a>
 
-    <a class="card" href="own-module.html">
+    <a class="card" href="own-module.html" data-modules="">
       <img src="../images/tutorials/own-module-step6.png" width="960" height="540" alt="Dunes with steep shaded sides, small dunes across them and wind ripples, drawn by a module of one's own">
       <div>
         <h3>Write your own module</h3>
         <p>Modules, the language and the free standard library, 6 steps.</p>
         <p>A graph moved into a file of its own and found by use, a material in a third file, a head, a version and documented inputs as the standard library's modules have, a module built on math, then installed in the Module Folder and called from anywhere.</p>
+        <p class="uses"><span class="tag">Blender's nodes only</span></p>
       </div>
     </a>
 

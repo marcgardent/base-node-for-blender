@@ -27,6 +27,7 @@
       <li><a href="../5/"><span class="n">5.</span> A sunken panel, raised letters, by parity</a></li>
       <li><a href="../6/"><span class="n">6.</span> Brass and enamel</a></li>
     </ol>
+    <p class="uses">Standard library: <a class="tag" href="../../../reference/stdlib/fillet2d/">fillet2d</a> <a class="tag" href="../../../reference/stdlib/planar2d/">planar2d</a></p>
     <p>
       The plate starts as its outline: a closed line in the XY plane. A face is what is inside it; a plate is that face, given a thickness. Keeping the shape as lines until the end is what makes the next steps cheap: rounding a corner, adding a hole or a letter is adding or changing a line, never editing a mesh.
     </p>

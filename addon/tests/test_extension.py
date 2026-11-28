@@ -3262,8 +3262,10 @@ def test_copy_paste():
     ripples = (LIB_ROOT / "examples" / "ripples.bn").read_text(encoding="utf-8")
     assert f"```bn\n{ripples}```" in (LIB_ROOT / "README.md").read_text(encoding="utf-8"), "README block"
     site = (LIB_ROOT / "site" / "index.html").read_text(encoding="utf-8")
-    assert f'<pre id="paste-me"><code>{html.escape(ripples.rstrip(chr(10)), quote=False)}</code></pre>' in site, \
-        "website block"
+    # Its text, the colours of the highlighting aside
+    import re
+    block = re.search(r'<pre id="paste-me"><code>(.*?)</code></pre>', site, re.S)
+    assert block and html.unescape(re.sub(r"<[^>]+>", "", block.group(1))) == ripples.rstrip(chr(10)), "website block"
     pasted = actions.paste_text(ripples)
     shown_tree = actions.entry(pasted)
     assert shown_tree is not None and shown_tree.name == "ripples", pasted

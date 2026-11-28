@@ -1,3 +1,4 @@
+@import url("../header.css");
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap");
 :root {
   color-scheme: dark;
@@ -192,13 +193,13 @@ nav.next a:hover { text-decoration: none; border-color: var(--amber); }
 nav.next a.after { grid-column: 2; text-align: right; }
 nav.next small { display: block; font-family: var(--mono); font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 
-/* The header of the whole site (site.css has the same) */
-.top { position: sticky; top: 0; z-index: 5; background: rgba(13,14,17,.92); backdrop-filter: blur(8px); border-bottom: 1px solid #1E2128; }
-.top .in { max-width: 1240px; margin: 0 auto; padding: 0.8rem 1.5rem; display: flex; align-items: center; gap: 2rem; }
-.top .logo { font-family: var(--head); font-weight: 700; font-size: 1.15rem; color: var(--text); display: flex; align-items: center; gap: 0.55rem; }
-.top .logo i { width: 0.8rem; height: 0.8rem; border-radius: 3px; background: var(--amber); display: inline-block; }
-.top nav { display: flex; gap: 1.4rem; flex-wrap: wrap; flex: 1; font-family: var(--sans); font-size: 0.92rem; }
-.top nav a { color: #C9CCD4; } .top nav a[aria-current] { color: var(--text); font-weight: 600; }
-.top .cta { background: var(--amber); color: #1A1204; font-weight: 600; padding: 0.4rem 0.9rem; border-radius: 8px; font-size: 0.9rem; }
-.top .cta:hover { text-decoration: none; background: #FFB838; color: #1A1204; }
-@media (max-width: 860px) { .top nav { display: none; } }
+
+/* The modules of the standard library a tutorial uses, and the chips that filter the index by them */
+p.uses { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.6rem 0 1rem; font-size: 0.85rem; color: var(--muted); }
+.tag { font-family: var(--mono); font-size: 0.75rem; padding: 0.1rem 0.6rem; border: 1px solid #2D5C50; border-radius: 999px; color: #5EC4A8; }
+a.tag:hover { text-decoration: none; border-color: #5EC4A8; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 1rem 0 1.5rem; }
+.chips button { font-family: var(--mono); font-size: 0.8rem; background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+  border-radius: 999px; padding: 0.25rem 0.8rem; cursor: pointer; }
+.chips button[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: #1A1204; }
+[hidden] { display: none !important; }

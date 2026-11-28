@@ -39,3 +39,13 @@ def test_a_step_is_a_page_and_the_tutorial_lists_them():
     assert step.count("<h1>") == 1 and 'id="step-1"' not in step
     assert '<link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/mini-moon/2/">' in step
     assert 'href="../../tutorials.css"' in step and 'href="../3/"' in step
+
+
+def test_a_tutorial_is_tagged_with_the_modules_it_uses():
+    assert page.modules_of(page.HERE / "sci_fi_hud") == ["curves2d", "math", "patterns2d", "sdf2d"]
+    pages = page.pages()
+    glance = pages[page.SITE / "sci-fi-hud.html"]
+    assert '<a class="tag" href="../reference/stdlib/sdf2d/">sdf2d</a>' in glance
+    index = pages[page.SITE / "index.html"]
+    assert 'href="sci-fi-hud.html" data-modules="curves2d math patterns2d sdf2d"' in index
+    assert '<button type="button" data-module="sdf2d" aria-pressed="false">sdf2d</button>' in index

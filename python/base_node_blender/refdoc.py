@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import dataclasses
 import html
+import importlib.util
 import json
 import posixpath
 import re
@@ -431,6 +432,7 @@ def redirect_page(p, site, moves):
     held several objects (`moves`, {anchor: @/ link})."""
     to = relative(p.redirect.removeprefix("@/"), p.path)
     table = json.dumps({k: relative(v.removeprefix("@/"), p.path) for k, v in moves.items()}, ensure_ascii=False)
+    table = table.replace("</", "<\\/")  # no </script> inside the script
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -440,7 +442,7 @@ def redirect_page(p, site, moves):
 <link rel="canonical" href="{esc(site + p.redirect.removeprefix('@/'))}">
 <noscript><meta http-equiv="refresh" content="0; url={esc(to)}"></noscript>
 <script>
-var moves = {table.replace("</", "<\\/")};
+var moves = {table};
 location.replace(moves[decodeURIComponent(location.hash.slice(1))] || {json.dumps(to)});
 </script>
 </head>
@@ -929,25 +931,35 @@ def thumbnails(root):
     return out
 
 
-def tutorial_uses(root, manifest, modules_graphs):
-    """{(module, graph): [(title, @/ link)]} the tutorials of the site whose files call the graph."""
-    out = {}
-    tutorials = root / "examples" / "tutorials"
-    for folder in sorted(p for p in tutorials.glob("*/") if p.is_dir()):
-        page_ = root / "site" / "tutorials" / f"{folder.name.replace('_', '-')}.html"
+def tutorial_pages(root):
+    """examples/tutorials/page.py, which knows the tutorials: their page, and the modules they use."""
+    path = Path(root) / "examples" / "tutorials" / "page.py"
+    spec = importlib.util.spec_from_file_location("tutorial_page", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def tutorial_uses(root, modules_graphs):
+    """The tutorials of the site that use the stdlib: {module: [(title, @/ link)]}, and
+    {(module, graph): [(title, @/ link)]} of those whose files call the graph."""
+    by_module, by_graph = {}, {}
+    pages = tutorial_pages(root)
+    for folder in sorted(p for p in pages.HERE.glob("*/") if p.is_dir()):
+        page_ = pages.page_of(folder)
         if not page_.is_file():
             continue
         text = "\n".join(f.read_text(encoding="utf-8") for f in sorted(folder.glob("*.bn")))
         m = re.search(r"<title>(.*?)</title>", page_.read_text(encoding="utf-8"), re.S)
-        title = plain(m.group(1), 90) if m else folder.name
-        for module, graphs in modules_graphs.items():
-            if not re.search(rf"^\s*use\s+{re.escape(module)}\b", text, re.M):
-                continue
-            for g in graphs:
+        title = plain(m.group(1).split(" — ")[0], 90) if m else folder.name
+        link = (title, f"@/tutorials/{page_.name}")
+        for module in pages.modules_of(folder):
+            by_module.setdefault(module, []).append(link)
+            for g in modules_graphs.get(module, []):
                 called = (rf'(?<![\w."]){re.escape(key(g.name))}\s*\(', rf'"{re.escape(g.name)}"\s*\(')
                 if any(re.search(c, text) for c in called):
-                    out.setdefault((module, g.name), []).append((title, f"@/tutorials/{page_.name}"))
-    return out
+                    by_graph.setdefault((module, g.name), []).append(link)
+    return by_module, by_graph
 
 
 def module_graphs(root, module, info):
@@ -976,7 +988,7 @@ def build_tags(where, kind):
     return '<div class="tags">' + "".join(tags) + "</div>" if tags else ""
 
 
-def module_hub(root, module, info, backend, core, parts, source, thumbs, modules):
+def module_hub(root, module, info, backend, core, parts, source, thumbs, modules, tutorials=()):
     images, examples = module_files(root, module)
     builds = backend["stdlib"].get(module, {})
     deps = ", ".join(f'<a href="@/reference/stdlib/{d}/">{d}</a>' for d in info.get("dependencies", [])) or "—"
@@ -1002,6 +1014,10 @@ def module_hub(root, module, info, backend, core, parts, source, thumbs, modules
                          f'<b>{esc(g.name)}</b><br><span>{esc(plain(inline(g.description or ""), 120))}</span></div></a>')
             graphs_aside.append((esc(g.name), graph_path(module, g.name), "sub"))
         body.append(f'<div class="grid two">{"".join(cards)}</div>')
+    if tutorials:
+        body.append('<h2 id="tutorials">Tutorials that use it</h2><div class="grid two">'
+                    + "".join(f'<a class="card" href="{l}"><b>{esc(t)}</b><span>A tutorial whose files <code>use {esc(module)}</code></span></a>' for t, l in tutorials)
+                    + "</div>")
     body.append('<h2 id="about">About the module</h2><table><tbody>'
                 f'<tr><th>Targets</th><td>{target_links(info.get("targets", []))}</td></tr>'
                 f'<tr><th>Version</th><td>{esc(info.get("version", ""))} (edition {esc(info.get("edition", ""))})</td></tr>'
@@ -1076,13 +1092,13 @@ def graph_page(root, module, info, backend, core, source, parts, index, thumbs, 
                 aside=reference_aside(graph_path(module, g.name), modules, (module, graphs_aside)))
 
 
-def stdlib_hub(manifest, backend, thumbs, site):
+def stdlib_hub(manifest, backend, thumbs, site, tutorials):
     rows = []
     for module, info in manifest["modules"].items():
         graphs = backend["stdlib"].get(module, {})
         counts = " ".join(f'<span class="tag">{k} {sum(1 for g in graphs.values() if g.get(k) == "ok")}</span>' for k in KINDS)
         rows.append(f'<tr><td><a href="@/reference/stdlib/{module}/"><code>{module}</code></a></td>'
-                    f"<td>{len(graphs)}</td><td>{counts}</td><td>{esc(info.get('description', ''))}</td></tr>")
+                    f"<td>{len(graphs)}</td><td>{counts}</td><td>{len(tutorials.get(module, []))}</td><td>{esc(info.get('description', ''))}</td></tr>")
     total = sum(len(backend["stdlib"].get(m, {})) for m in manifest["modules"])
     body = (f'<div class="box short"><p class="k">IN SHORT</p><p>{len(manifest["modules"])} modules, {total} graphs. Each is a Blender asset '
             "to drag into a node tree, and a module to <code>use</code> in a .bn text. Each graph has its page.</p></div>"
@@ -1095,7 +1111,7 @@ def stdlib_hub(manifest, backend, thumbs, site):
             '<h2 id="modules">The modules</h2>'
             f"<p>A module's graph is built again for the caller's kind of tree when that tree has its nodes: the third column counts, for each kind, "
             f"the graphs that build there (checked in Blender {esc(backend['blender'])}).</p>"
-            "<table><thead><tr><th>Module</th><th>Graphs</th><th>Builds in</th><th></th></tr></thead><tbody>" + "".join(rows) + "</tbody></table>")
+            "<table><thead><tr><th>Module</th><th>Graphs</th><th>Builds in</th><th>Tutorials</th><th></th></tr></thead><tbody>" + "".join(rows) + "</tbody></table>")
     return Page(path="reference/stdlib/index.html", title="Standard library of node groups for Blender | Base Node",
                 h1="Standard library", lead=f"Version {esc(manifest.get('stdlib_version', ''))}, edition {esc(manifest.get('edition', ''))}: "
                 "ready-made graphs for Geometry Nodes, shaders and the compositor.",
@@ -1182,13 +1198,13 @@ def build(root, out, core):
 
     # The stdlib
     read = {m: module_graphs(root, m, info) for m, info in manifest["modules"].items()}
-    uses = tutorial_uses(root, manifest, {m: [g for _t, gs in parts for g in gs] for m, (_s, _t, parts) in read.items()})
-    pages.append(stdlib_hub(manifest, backend, thumbs, site))
+    module_uses, uses = tutorial_uses(root, {m: [g for _t, gs in parts for g in gs] for m, (_s, _t, parts) in read.items()})
+    pages.append(stdlib_hub(manifest, backend, thumbs, site, module_uses))
     old.append(("stdlib.html", "@/reference/stdlib/", {}, "Standard library"))
     total = 0
     for module, info in manifest["modules"].items():
         source, _tree, parts = read[module]
-        pages.append(module_hub(root, module, info, backend, core, parts, source, thumbs, modules))
+        pages.append(module_hub(root, module, info, backend, core, parts, source, thumbs, modules, module_uses.get(module, [])))
         flat = [g for _t, gs in parts for g in gs]
         total += len(flat)
         for i in range(len(flat)):

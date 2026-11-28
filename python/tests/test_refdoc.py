@@ -134,3 +134,10 @@ def test_a_string_with_escapes_is_one_string_to_a_highlighter():
     html = highlight(r'x = F(s: "a \"b\" \u{1F600}", t: inf)')
     assert '<span class="str">&quot;a \\&quot;b\\&quot; \\u{1F600}&quot;</span>' in html
     assert '<span class="num">inf</span>' in html
+
+
+def test_the_reference_lists_the_tutorials_that_use_a_module(tmp_path):
+    out, _pages = build_site(tmp_path)
+    math = (out / "stdlib" / "math" / "index.html").read_text(encoding="utf-8")
+    assert '<h2 id="tutorials">Tutorials that use it</h2>' in math
+    assert 'href="../../../tutorials/shaping-motion.html"' in math
