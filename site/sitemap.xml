@@ -2,16 +2,72 @@
 <!-- Generated from site/site.toml. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://blender.basenode.ludopant.com/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/start/</loc></url>
   <url><loc>https://blender.basenode.ludopant.com/developers.html</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/developers/examples/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/developers/targets/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/developers/view/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/developers/python/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/developers/rust/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/developers/stdlib/</loc></url>
   <url><loc>https://blender.basenode.ludopant.com/state-of-the-art-autumn-2026.html</loc><lastmod>2026-11-20</lastmod></url>
-  <url><loc>https://blender.basenode.ludopant.com/reference/index.html</loc></url>
-  <url><loc>https://blender.basenode.ludopant.com/tutorials/index.html</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/</loc></url>
   <url><loc>https://blender.basenode.ludopant.com/tutorials/lunar-ground.html</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/lunar-ground/1/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/lunar-ground/2/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/lunar-ground/3/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/lunar-ground/4/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/lunar-ground/5/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/lunar-ground/6/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/lunar-ground/7/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/lunar-ground/8/</loc></url>
   <url><loc>https://blender.basenode.ludopant.com/tutorials/mini-moon.html</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/mini-moon/1/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/mini-moon/2/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/mini-moon/3/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/mini-moon/4/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/mini-moon/5/</loc></url>
   <url><loc>https://blender.basenode.ludopant.com/tutorials/shaping-motion.html</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/shaping-motion/1/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/shaping-motion/2/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/shaping-motion/3/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/shaping-motion/4/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/shaping-motion/5/</loc></url>
   <url><loc>https://blender.basenode.ludopant.com/tutorials/metaballs-2d.html</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/metaballs-2d/1/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/metaballs-2d/2/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/metaballs-2d/3/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/metaballs-2d/4/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/metaballs-2d/5/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/metaballs-2d/6/</loc></url>
   <url><loc>https://blender.basenode.ludopant.com/tutorials/sci-fi-hud.html</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/sci-fi-hud/1/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/sci-fi-hud/2/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/sci-fi-hud/3/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/sci-fi-hud/4/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/sci-fi-hud/5/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/sci-fi-hud/6/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/sci-fi-hud/7/</loc></url>
   <url><loc>https://blender.basenode.ludopant.com/tutorials/cut-plate.html</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/cut-plate/1/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/cut-plate/2/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/cut-plate/3/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/cut-plate/4/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/cut-plate/5/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/cut-plate/6/</loc></url>
   <url><loc>https://blender.basenode.ludopant.com/tutorials/check-and-grade.html</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/check-and-grade/1/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/check-and-grade/2/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/check-and-grade/3/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/check-and-grade/4/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/check-and-grade/5/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/check-and-grade/6/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/check-and-grade/7/</loc></url>
   <url><loc>https://blender.basenode.ludopant.com/tutorials/own-module.html</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/own-module/1/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/own-module/2/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/own-module/3/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/own-module/4/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/own-module/5/</loc></url>
+  <url><loc>https://blender.basenode.ludopant.com/tutorials/own-module/6/</loc></url>
 </urlset>

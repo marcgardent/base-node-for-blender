@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A sphere of even triangles — Mini moon, step 1 | Base Node tutorials</title>
+  <meta name="description" content="Craters must look the same everywhere on the moon, so the surface needs vertices spread evenly. A UV sphere does not have that: its rings of vertices crowd…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/mini-moon/1/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/mini_moon/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../mini-moon.html">Mini moon</a> / Step 1</nav>
+    <h1><span class="n">1.</span> A sphere of even triangles</h1>
+    <ol class="step-nav">
+      <li><a href="../1/" aria-current="step"><span class="n">1.</span> A sphere of even triangles</a></li>
+      <li><a href="../2/"><span class="n">2.</span> Where the craters go</a></li>
+      <li><a href="../3/"><span class="n">3.</span> A crater in the plane of its normal</a></li>
+      <li><a href="../4/"><span class="n">4.</span> Craters of every size</a></li>
+      <li><a href="../5/"><span class="n">5.</span> Dust, and an order to keep</a></li>
+    </ol>
+    <p>
+      Craters must look the same everywhere on the moon, so the surface needs vertices spread evenly. A UV sphere does not have that: its rings of vertices crowd together at the poles.
+      An <code>IcoSphere</code> starts from an icosahedron, 20 equal triangles, and cuts every triangle in four at each subdivision. At 8 subdivisions it has 163,842 vertices, about 7 mm apart on a sphere of radius 1.
+    </p>
+    <p class="file">step1_sphere.bn: <code>mini_moon</code></p>
+    <bn-view graph="mini_moon" height="480"><script type="text/bn">
+// @module mini_moon_step1
+// @title Mini moon, step 1: a sphere of even triangles
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example mini_moon
+
+geometry graph mini_moon(radius: Float = 1.0 in 0.0.., subdivisions: Int = 8 in 1..9) -> Geometry {
+  "A sphere of even triangles: an icosahedron whose triangles are cut in four, again and again"
+  return IcoSphere(radius: radius, subdivisions: subdivisions).mesh
+    |> SetShadeSmooth()
+}
+</script></bn-view>
+    <figure class="square">
+      <img src="../../../images/tutorials/mini-moon-step1.png" width="800" height="800" loading="lazy" alt="A smooth white sphere, its left part in the dark">
+      <figcaption>Step 1. A smooth sphere. <code>SetShadeSmooth</code> hides the triangles.</figcaption>
+    </figure>
+
+    <nav class="next"><a href="../../mini-moon.html"><small>Back to</small>Mini moon</a><a class="after" href="../2/"><small>Next</small><span class="n">2.</span> Where the craters go</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

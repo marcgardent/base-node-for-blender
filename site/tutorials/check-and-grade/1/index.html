@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test patterns — Check and grade a shot, step 1 | Base Node tutorials</title>
+  <meta name="description" content="A check is only as good as the pipe it looks through. Before reading a render, feed the compositor images whose values you know, and see whether they come out…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/check-and-grade/1/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/check_and_grade/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../check-and-grade.html">Check and grade a shot</a> / Step 1</nav>
+    <h1><span class="n">1.</span> Test patterns</h1>
+    <ol class="step-nav">
+      <li><a href="../1/" aria-current="step"><span class="n">1.</span> Test patterns</a></li>
+      <li><a href="../2/"><span class="n">2.</span> Read the plate</a></li>
+      <li><a href="../3/"><span class="n">3.</span> Over a background</a></li>
+      <li><a href="../4/"><span class="n">4.</span> Grade the plate</a></li>
+      <li><a href="../5/"><span class="n">5.</span> Reformat and letterbox</a></li>
+      <li><a href="../6/"><span class="n">6.</span> Vignette and soft clip</a></li>
+      <li><a href="../7/"><span class="n">7.</span> The final check</a></li>
+    </ol>
+    <p>
+      A check is only as good as the pipe it looks through. Before reading a render, feed the compositor images whose values you know, and see whether they come out as they should.
+      <code>qc</code> draws them at the size of the image it is given, without reading its pixels: here, the size of the render.
+    </p>
+    <p class="file">step1_patterns.bn: <code>check_and_grade</code></p>
+    <bn-view graph="check_and_grade" height="480"><script type="text/bn">
+// @module check_and_grade_step1
+// @title Check and grade a shot, step 1: test patterns
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @target blender
+// @offer groups
+
+use merge (keymix)
+use qc (color_bars, ramp, zebra, false_color)
+
+compositor graph check_and_grade() -> Color {
+  "Three test patterns of the render's size, top to bottom: the colour bars at 75 %, a ramp from 0 to 1 with zebra stripes above 0.9, the same ramp in false colour"
+  // The patterns read only the size of the image they are given, never its pixels
+  frame = RenderLayers().image
+  y = ImageCoordinates(frame).normalized.y
+  gray = ramp(frame)
+  middle = keymix(zebra(gray, level: 0.9), false_color(gray), y > 1.0 / 3.0)
+  return keymix(color_bars(frame), middle, y > 2.0 / 3.0)
+}
+</script></bn-view>
+    <ol class="steps">
+      <li><strong>Colour bars</strong>, top. SMPTE's seven bars at 75 %: every channel is 0 or 0.75. With the <em>Standard</em> view, 0.75 shows as 224 out of 255, not 191: the screen gets the value through the sRGB curve. <code>render.py</code> checks that the float values of the bars are 0 and 0.75, nothing else.</li>
+      <li><strong>A ramp</strong>, middle, from 0 on the left to 1 on the right, in linear light. Middle grey, 0.18, sits at 18 % of the width, but looks like the middle of the ramp: the eye, and the sRGB curve, give more room to the darks. <code>zebra</code> stripes everything above 0.9, the last tenth of the width.</li>
+      <li><strong>False colour</strong>, bottom: the same ramp, each pixel coloured by its stops from middle grey. Green is half a stop either side of 0.18, from 12.7 % to 25.5 % of the width; pink and light grey are the stops above it, up to 1. Each stop down is half as wide as the one above it: on a linear ramp, the darks are crowded on the left.</li>
+    </ol>
+    <figure>
+      <img src="../../../images/tutorials/check-and-grade-step1.png" width="960" height="720" loading="lazy" alt="Seven colour bars on top; a grey ramp, striped black and white at its right end; below it, bands of false colour, purple, blue, teal, grey, green, pink, then light grey over the right half">
+      <figcaption>Step 1. Bars, a ramp with its zebra, and the ramp in false colour.</figcaption>
+    </figure>
+    <table>
+      <tr><th>False colour</th><th>Stops from 0.18</th><th>Luminance</th></tr>
+      <tr><td>purple</td><td>under −6</td><td>under 0.0028</td></tr>
+      <tr><td>blue</td><td>−6 to −4</td><td>to 0.011</td></tr>
+      <tr><td>teal</td><td>−4 to −2</td><td>to 0.045</td></tr>
+      <tr><td>dark grey</td><td>−2 to −½</td><td>to 0.127</td></tr>
+      <tr><td>green</td><td>−½ to +½</td><td>to 0.255</td></tr>
+      <tr><td>pink</td><td>½ to 1½</td><td>to 0.51</td></tr>
+      <tr><td>light grey</td><td>1½ to 2½</td><td>to 1.02</td></tr>
+      <tr><td>yellow</td><td>2½ to 4</td><td>to 2.88</td></tr>
+      <tr><td>red</td><td>over 4</td><td>over 2.88</td></tr>
+    </table>
+    <p class="try"><strong>Try:</strong> <code>ramp(frame, to: (8.0, 8.0, 8.0, 1.0))</code>: a ramp from 0 to 8. Yellow and red appear, the zebra covers almost all of it, and the stops below middle grey shrink to a few pixels on the left.</p>
+
+    <nav class="next"><a href="../../check-and-grade.html"><small>Back to</small>Check and grade a shot</a><a class="after" href="../2/"><small>Next</small><span class="n">2.</span> Read the plate</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

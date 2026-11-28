@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Examples — Eleven .bn files and what they build | Base Node for developers</title>
+<meta name="description" content="The showcase files of the repository, each beside its nodes and its render: erosion, reaction-diffusion, differential growth, the stdlib&#x27;s modules.">
+<link rel="canonical" href="https://blender.basenode.ludopant.com/developers/examples/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Base Node for Blender">
+<meta property="og:title" content="Examples — Eleven .bn files and what they build | Base Node for developers">
+<meta property="og:description" content="The showcase files of the repository, each beside its nodes and its render: erosion, reaction-diffusion, differential growth, the stdlib&#x27;s modules.">
+<meta property="og:url" content="https://blender.basenode.ludopant.com/developers/examples/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="../../site.css">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Examples — Eleven .bn files and what they build",
+  "description": "The showcase files of the repository, each beside its nodes and its render: erosion, reaction-diffusion, differential growth, the stdlib's modules.",
+  "url": "https://blender.basenode.ludopant.com/developers/examples/",
+  "inLanguage": "en",
+  "isPartOf": {
+   "@type": "WebSite",
+   "name": "Base Node for Blender",
+   "url": "https://blender.basenode.ludopant.com/"
+  }
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Home",
+    "item": "https://blender.basenode.ludopant.com/index.html"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Developers",
+    "item": "https://blender.basenode.ludopant.com/developers.html"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "Examples",
+    "item": "https://blender.basenode.ludopant.com/developers/examples/"
+   }
+  ]
+ }
+]
+</script>
+<script type="module" src="../../view/bn-view.js"></script>
+</head>
+<body>
+<!-- Hand-written page of the site: edit it here. Its style is site.css, shared with the pages base-node docs writes. -->
+<header class="top"><div class="in"><a class="logo" href="../../index.html"><i></i>Base Node</a>
+<nav><a href="../../start/">Install</a><a href="../../tutorials/">Tutorials</a><a href="../../reference/">Reference</a><a href="../../developers.html" aria-current="page">Developers</a><a href="../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav><a class="cta" href="../../start/">Install</a></div></header>
+<div class="shell"><aside><h4>Developers</h4>
+<a href="../../developers.html">Overview</a>
+<a class="sub" href="../examples/" aria-current="page">Examples</a>
+<a class="sub" href="../targets/">Targets</a>
+<a class="sub" href="../view/">Web component</a>
+<a class="sub" href="../python/">Python package</a>
+<a class="sub" href="../rust/">Rust and WASM</a>
+<a class="sub" href="../stdlib/">Standard library sources</a></aside><main>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../../index.html">Home</a><span><a href="../../developers.html">Developers</a></span></nav>
+<h1>Examples</h1>
+<p class="lead">Eleven .bn files and what they build.</p>
+<section>
+      <div class="tabs" role="tablist" aria-label=".bn code examples">
+        <button class="tab-btn" role="tab" aria-selected="true" data-tab="ex-hud">chrono_hud.bn</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="ex-symphony">metaball_symphony.bn</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="ex-erosion">erosion.bn</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="ex-reaction">reaction_diffusion.bn</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="ex-growth">differential_growth.bn</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="ex-tuples">tuple_tiles.bn</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="ex-sdf">sdf2d.bn</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="ex-curves">curves2d.bn</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="ex-grid">patterns2d.bn</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="ex-repeat">math.bn (repeat)</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="ex-mask">mask2d.bn</button>
+      </div>
+
+      <div id="ex-hud" class="tab-panel active">
+        <bn-view height="460"><script type="text/bn">
+use curves2d (arrow_2d, ribbon_2d, ring_2d, wave_curve_2d)
+use math (sine01, steps)
+use patterns2d (hexagonal_grid_2d)
+use sdf2d (sdf_chamfer_subtraction, sdf_chamfer_union, sdf_polar_repeat_2d, sdf_ring_2d, sdf_rounded_box_2d, sdf_star_2d)
+
+geometry graph "chrono hud"(phase: Float = 0.0 in 0.0..1.0) -> Geometry {
+  tau = phase * 6.283185
+  hex = hexagonal_grid_2d(columns: 11, rows: 11, radius: 0.26, margin: 0.14).mesh
+  base = hex |> SetPosition(offset: CombineXYZ(z: sine01(phase * 2.0 - length(Position()) * 0.55) * 0.08 - 0.28))
+    |> ExtrudeMesh(offset_scale: 0.05) |> SetMaterial(material: "DarkSlate")
+  rotor = hud_rotor(phase) // 6-tooth chamfered SDF escapement stepped by math.steps()
+  osc = wave_curve_2d(CurveCircle(resolution: 160, radius: 1.72), amplitude: 0.09, periods: 12.0, phase: phase * 3.0)
+  wave_rib = ribbon_2d(osc, width: 0.055) |> TransformGeometry(translation: (0.0, 0.0, 0.12), rotation: CombineXYZ(z: -tau / 6.0))
+  pointer = arrow_2d(CurveCircle(resolution: 96, radius: 1.25) |> TrimCurve(start: 0.08, end: 0.42), 0.06, 0.18, 0.22)
+    |> TransformGeometry(translation: (0.0, 0.0, 0.19), rotation: CombineXYZ(z: tau))
+  return base + rotor + ring_2d(1.52, 1.38, 96) + wave_rib + pointer
+}
+</script></bn-view>
+        <video class="preview-img" autoplay loop muted playsinline poster="../../images/showcase-chrono-hud.png" width="960" height="640">
+          <source src="../../images/showcase-chrono-hud.mp4" type="video/mp4">
+        </video>
+      </div>
+
+
+      <div id="ex-symphony" class="tab-panel">
+        <bn-view height="460"><script type="text/bn">
+use curves2d (morph_curves_2d, parallel_contour_2d, ribbon_2d, wave_curve_2d)
+use math (ease_in_out, sdf_sphere, sdf_torus, sine01, smooth_subtraction, triangle, twist)
+use patterns2d (triangular_grid_2d)
+use sdf2d (sdf_chamfer_union, sdf_hexagon_2d, sdf_isolines, sdf_polar_repeat_2d, sdf_ring_2d, sdf_star_2d)
+
+geometry graph "metaball symphony"(phase: Float = 0.0 in 0.0..1.0) -> Geometry {
+  t = ease_in_out(triangle(phase), 2.5)
+  core = metaball_core(phase) |> TransformGeometry(translation: (0.0, 0.0, 0.28))
+  tri = triangular_grid_2d(columns: 32, rows: 32, side: 0.12)
+  d_ped = Mix(factor: t, a: length(Position()) - 0.85, b: sdf_star_2d(Position(), radius: 0.95, points: 6, indent: 0.5))
+  iso_z = sdf_isolines(d_ped - phase * 0.4, step: 0.22, width: 0.045)
+  pedestal = tri |> SetPosition(offset: CombineXYZ(z: Clamp(value: -iso_z * 1.8, min: -0.04, max: 0.06) - 0.28))
+  base_c = CurveCircle(resolution: 160, radius: 1.32)
+  morphed = morph_curves_2d(wave_curve_2d(base_c, 0.14, 3.0, phase), wave_curve_2d(base_c, 0.18, 6.0, -phase), factor: t)
+  outer = parallel_contour_2d(morphed, offset: 0.11 + sine01(phase * 2.0) * 0.04)
+  return core + pedestal + ribbon_2d(morphed, 0.055) + ribbon_2d(outer, 0.032)
+}
+</script></bn-view>
+        <video class="preview-img" autoplay loop muted playsinline poster="../../images/showcase-metaball-symphony.png" width="960" height="640">
+          <source src="../../images/showcase-metaball-symphony.mp4" type="video/mp4">
+        </video>
+      </div>
+
+      <div id="ex-erosion" class="tab-panel">
+        <pre><code>// Hydraulic erosion after the virtual pipe model of Mei, Decaudin &amp; Hu (2007):
+// rain, flow through 8 pipes per cell, sediment carried with the water, thermal slide.
+geometry graph erode(terrain: Geometry, iterations: Int = 50 in 0.., rain: Float = 0.01 in 0.0.., ...) -&gt; Geometry {
+  "Erodes a square Grid: rain, flow through pipes, sediment"
+  ...  // the whole simulation in one Repeat zone
+}
+
+geometry graph "eroded hills"(
+    size: Float = 4.0 in 0.1..,
+    resolution: Int = 128 in 2..,
+    height: Float = 1.2 in 0.0..,
+    iterations: Int = 50 in 0..
+) -&gt; Geometry {
+  "A noise terrain on a Grid, eroded"
+  hills = NoiseTexture(vector: Position(), scale: 0.6, detail: 6.0, roughness: 0.55).factor
+  return Grid(size_x: size, size_y: size, vertices_x: resolution, vertices_y: resolution)
+    |&gt; SetPosition(offset: CombineXYZ(z: (hills - 0.5) * height * 2.0))
+    |&gt; erode(iterations: iterations)
+    |&gt; SetShadeSmooth()
+}</code></pre>
+        <img class="preview-img" src="../../images/showcase-erosion.png" alt="A noise terrain eroded by examples/erosion.bn: branching channels and sediment fans, 256 x 256 vertices after 200 iterations" width="960" height="640">
+      </div>
+
+      <div id="ex-reaction" class="tab-panel">
+        <pre><code>// Gray-Scott reaction-diffusion after Pearson (1993), on a Grid with wrapped borders:
+// a 9-point Laplacian read with Sample Index, one explicit step per iteration.
+geometry graph "reaction diffusion"(grid: Geometry, preset: Menu = Coral, iterations: Int = 3000 in 0.., ...) -&gt; Geometry {
+  "Grows a Gray-Scott pattern on a square Grid, `iterations` steps at once"
+  ...  // presets in a Menu Switch, the steps in a Repeat zone (a Simulation zone in "growing reaction diffusion")
+}
+
+geometry graph "reaction diffusion tile"(
+    resolution: Int = 256 in 3..,
+    preset: Menu = Coral,
+    iterations: Int = 3000 in 0..
+) -&gt; Geometry {
+  "A 4 x 4 Grid grown with a Gray-Scott pattern"
+  return Grid(size_x: 4.0, size_y: 4.0, vertices_x: resolution, vertices_y: resolution)
+    |&gt; reaction_diffusion(preset: preset, iterations: iterations)
+    |&gt; SetShadeSmooth()
+}</code></pre>
+        <video class="preview-img" autoplay loop muted playsinline poster="../../images/showcase-reaction-diffusion.png" width="960" height="640">
+          <source src="../../images/showcase-reaction-diffusion.mp4" type="video/mp4">
+        </video>
+      </div>
+
+      <div id="ex-growth" class="tab-panel">
+        <pre><code>// Differential growth of a closed curve, after Anders Hoff's differential-line and Nervous System:
+// a spring to the neighbours along the curve, repulsion from the points near it, alignment,
+// then the edges longer than `max length` cut with Subdivide Curve.
+geometry graph "differential growth"(curve: Geometry, iterations: Int = 400 in 0.., ...) -&gt; Geometry {
+  "Grows a closed curve in the XY plane, `iterations` steps at once"
+  ...  // the steps in a Repeat zone (a Simulation zone in "growing differential growth")
+}
+
+geometry graph "differential growth coral"(
+    size: Float = 0.4 in 0.01..,
+    iterations: Int = 400 in 0..,
+    "max length": Float = 0.02 in 0.0001..,
+    seed: Int = 0,
+    thickness: Float = 0.006 in 0.0..
+) -&gt; Geometry {
+  "A circle grown into a coral outline, drawn as a tube of `thickness`"
+  grown = growth_seed(size, max_length, 0.3, seed)
+    |&gt; differential_growth(iterations: iterations, max_length: max_length, radius: max_length * 2.5)
+  return CurveToMesh(grown, profile_curve: CurveCircle(resolution: 8, radius: thickness))
+    |&gt; SetShadeSmooth()
+}</code></pre>
+        <video class="preview-img" autoplay loop muted playsinline poster="../../images/showcase-differential-growth.png" width="960" height="640">
+          <source src="../../images/showcase-differential-growth.mp4" type="video/mp4">
+        </video>
+      </div>
+
+      <div id="ex-tuples" class="tab-panel">
+        <pre><code>// Tuples choose the type: no input_type and no data_type is written for the switches below.
+// A 3-tuple makes a Vector Switch, a 4-tuple a Color IndexSwitch and a Color Mix.
+geometry graph "tuple tiles"(count: Int = 14 in 2.., phase: Float = 0.0 in 0.0..1.0) -&gt; Geometry {
+  "A board of tiles: their colours and sizes are tuples"
+  p = Position()
+  // A checker of cells, by the index of each point of the Grid
+  cell = mod(Index(), count) + floor(Index() / count)
+  r = length(CombineXYZ(x: p.x, y: p.y))
+  // Four colours, a 4-tuple each: a Color IndexSwitch
+  tint = IndexSwitch(
+    mod(cell, 4.0),
+    (1.0, 0.3, 0.04, 1.0),
+    (0.02, 0.5, 0.75, 1.0),
+    (1.0, 0.72, 0.06, 1.0),
+    (0.75, 0.06, 0.24, 1.0))
+  // Darker towards the rim: a Color Mix
+  shade = Mix(factor: Clamp(value: r * 0.42 - 0.1), a: tint, b: (0.04, 0.05, 0.08, 1.0))
+  // Tall in the middle, flat around: a Vector Switch
+  size = r &lt; 1.15 ? (0.2, 0.2, 0.5) : (0.24, 0.24, 0.08)
+  lift = sin(phase * 6.283185 - r * 2.6) * 0.12
+  return Grid(size_x: 3.9, size_y: 3.9, vertices_x: count, vertices_y: count)
+    |&gt; StoreNamedAttribute[FLOAT_COLOR](name: "tint", value: shade)
+    |&gt; SetPosition(offset: CombineXYZ(z: lift))
+    |&gt; InstanceOnPoints(instance: Cube(size: (1.0, 1.0, 1.0)), scale: size)
+    |&gt; RealizeInstances()
+    |&gt; SetMaterial(material: TupleTiles)
+}</code></pre>
+        <img class="preview-img" src="../../images/showcase-tuple-tiles.png" alt="A board of tiles built by examples/tuple_tiles.bn: four colours from a Color IndexSwitch, darker towards the rim through a Color Mix, tall in the middle through a Vector Switch" width="960" height="640">
+        <img class="preview-img" src="../../images/tuple-tiles-nodes.png" alt="The tuple tiles group in Blender's Node Editor: the Index Switch and the Mix set to Color, the Switch set to Vector, with no input_type or data_type in the text" width="1601" height="1001" loading="lazy">
+      </div>
+
+      <div id="ex-sdf" class="tab-panel">
+        <bn-view height="460"><script type="text/bn">
+// 2D rounded box signed distance field
+geometry graph "sdf rounded box 2d"(
+    p: Vector = Position(),
+    "half size": Vector = (0.6, 0.4, 0.0),
+    radius: Float = 0.15 in 0.0..
+) -> Float {
+  "XY-plane rectangle with rounded corners of given half-size (2D: z ignored)"
+  d = CombineXYZ(x: abs(p.x) - half_size.x + radius, y: abs(p.y) - half_size.y + radius)
+  return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - radius
+}
+</script></bn-view>
+        <img class="preview-img" src="../../images/sdf2d.png" alt="2D SDF shapes rendered from stdlib/sdf2d.bn" width="1200" height="800">
+      </div>
+
+      <div id="ex-mask" class="tab-panel">
+        <bn-view height="460"><script type="text/bn">
+// Vignette from a rounded box mask
+use mask2d (box_mask)
+
+compositor graph vignette(image: Color, strength: Float = 0.6 in 0.0..1.0) -> Color {
+  edge = 1.0 - box_mask(image, (0.9, 0.5), 0.4, feather: 0.6).mask
+  return Mix[RGBA](factor: edge * strength, a: image, b: (0.0, 0.0, 0.0, 1.0))
+}
+</script></bn-view>
+        <img class="preview-img" src="../../images/mask2d.png" alt="Compositor masks of stdlib/mask2d.bn, drawn by examples/mask2d_showcase.bn" width="640" height="360">
+      </div>
+
+      <div id="ex-curves" class="tab-panel">
+        <bn-view height="460"><script type="text/bn">
+use math (bump)
+
+// Parallel 2D offset along XY curve normal
+geometry graph "parallel contour 2d"(curve: Geometry, offset: Float = 0.1) -> Geometry {
+  "Offsets each point along the 2D normal in the XY plane"
+  t = CurveTangent()
+  normal = CombineXYZ(x: -t.y, y: t.x)
+  return SetPosition(curve, offset: normal * offset)
+}
+
+// Flat 2D ribbon with end tapering
+geometry graph "ribbon 2d"(
+    curve: Geometry,
+    width: Float = 0.15 in 0.0..,
+    taper: Float in 0.0..1.0
+) -> Geometry {
+  "Generates a flat 2D ribbon along the curve with optional end tapering"
+  half = width * 0.5
+  profile = CurveLine(start: CombineXYZ(x: -half), end: CombineXYZ(x: half))
+  radius = Mix(factor: taper, a: 1.0, b: bump(SplineParameter().factor, half_width: 0.5))
+  c = SetCurveRadius(curve, radius: radius)
+  return CurveToMesh(c, profile_curve: profile, scale: Radius())
+}
+</script></bn-view>
+        <img class="preview-img" src="../../images/curves2d.png" alt="2D curve operators rendered from stdlib/curves2d.bn" width="1200" height="800" loading="lazy">
+      </div>
+
+      <div id="ex-grid" class="tab-panel">
+        <bn-view height="460"><script type="text/bn">
+// Vogel golden-angle phyllotaxis spiral
+geometry graph "phyllotaxis spiral 2d"(
+    count: Int = 200 in 1..100000,
+    radius: Float = 1.0 in 0.001..
+) -> (Points: Geometry, Factor: Float) {
+  "Sunflower disk distribution using golden angle and radial factor"
+  i = Index()
+  f = sqrt(i / (count * 1.0))
+  a = i * 2.399963
+  r = f * radius
+  x = r * cos(a)
+  y = r * sin(a)
+  pts = Points(count: count, position: CombineXYZ(x: x, y: y))
+  return (Points: pts, Factor: f)
+}
+</script></bn-view>
+        <img class="preview-img" src="../../images/patterns2d.png" alt="2D grids and patterns rendered from stdlib/patterns2d.bn" width="1200" height="800" loading="lazy">
+      </div>
+
+      <div id="ex-repeat" class="tab-panel">
+        <bn-view height="460"><script type="text/bn">
+// Fractal Brownian Motion using a repeat zone
+geometry graph fbm(
+    p: Vector = Position(),
+    octaves: Int = 5 in 1..16,
+    lacunarity: Float = 2.0,
+    persistence: Float = 0.5 in 0.0..1.0
+) -> Float {
+  "Fractal noise: octave layers of increasing frequency and decreasing amplitude"
+  r = repeat(octaves, sum: 0.0, amplitude: 0.5, frequency: 1.0) -> {
+    noise = NoiseTexture(vector: p * frequency + (1.7, 9.2, 3.1) * iteration, scale: 1.0, detail: 0.0).factor * 2.0 - 1.0
+    return (
+      sum: sum + noise * amplitude,
+      amplitude: amplitude * persistence,
+      frequency: frequency * lacunarity)
+  }
+  return r.sum
+}
+</script></bn-view>
+        <img class="preview-img" src="../../images/math-noise.png" alt="Fractal terrain displaced with fbm from stdlib/math.bn" width="1200" height="600" loading="lazy">
+      </div>
+    </section>
+
+    
+<nav class="next"><a href="../../developers.html"><small>Back to</small>Developers</a><a class="after" href="../targets/"><small>Next</small>Targets</a></nav>
+</main></div>
+<footer class="site"><div class="in"><nav><a href="../../index.html">Home</a><a href="../../start/">Install</a><a href="../../tutorials/">Tutorials</a><a href="../../reference/">Reference</a>
+<a href="../../reference/stdlib/">Standard library</a><a href="../../developers.html">Developers</a><a href="../../state-of-the-art-autumn-2026.html">Compare</a>
+<a href="https://ludopant.com/basenode-packs/">Packs by the author</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+<span>Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a></span></div></footer>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    document.querySelectorAll(".tab-btn").forEach(function (b) { b.setAttribute("aria-selected", "false"); });
+    document.querySelectorAll(".tab-panel").forEach(function (p) { p.classList.remove("active"); });
+    btn.setAttribute("aria-selected", "true");
+    document.getElementById(btn.dataset.tab).classList.add("active");
+  });
+});
+</script>
+</body>
+</html>

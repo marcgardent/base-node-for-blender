@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The edges, from the mesh maps — Stylized rock, step 3 | Base Node tutorials</title>
+  <meta name="description" content="The pale edge is what makes a stylized rock read. A material cannot find the edges of a mesh by itself; the mesh can. One line at the end of the pipe, |&gt;…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/stylized-rock/3/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/stylized_rock/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../stylized-rock.html">Stylized rock</a> / Step 3</nav>
+    <h1><span class="n">3.</span> The edges, from the mesh maps</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> A block of facets</a></li>
+      <li><a href="../2/"><span class="n">2.</span> Clay</a></li>
+      <li><a href="../3/" aria-current="step"><span class="n">3.</span> The edges, from the mesh maps</a></li>
+      <li><a href="../4/"><span class="n">4.</span> Cracks</a></li>
+      <li><a href="../5/"><span class="n">5.</span> Pits and chips</a></li>
+      <li><a href="../6/"><span class="n">6.</span> A mini planet of rocks, a seed each</a></li>
+    </ol>
+    <p>
+      The pale edge is what makes a stylized rock read. A material cannot find the edges of a mesh by itself; the mesh can. One line at the end of the pipe, <code>|&gt; mesh_maps(…)</code>, stores its curvature, and <code>curvature_mask</code> gives it to the material as two masks:
+    </p>
+    <p class="file">step3_edges.bn: <code>rock_stone</code>, <code>stylized_rock</code></p>
+    <bn-view graph="rock_stone" height="480"><script type="text/bn">
+// @module stylized_rock_step3
+// @title Stylized rock, step 3: the edges, from the mesh maps
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example stylized_rock
+
+use generators
+use math (fibonacci_point, random_direction)
+use mesh_maps
+
+shader graph rock_stone(
+    stone: Color = (0.26, 0.26, 0.27),
+    light: Color = (0.6, 0.6, 0.62),
+    dark: Color = (0.12, 0.12, 0.13)
+) -> Shader {
+  "Grey stone, paler on its edges, darker in its hollows"
+  m = curvature_mask(balance: 0.5, contrast: 0.4)
+  "Edges" #orange {
+    lit = Mix[RGBA](factor: m.mask, a: stone, b: light)
+  }
+  "Hollows" #violet {
+    color = Mix[RGBA](factor: m.cavities, a: lit, b: dark)
+  }
+  return PrincipledBSDF(base_color: color, roughness: 0.35)
+}
+
+shader(material: true) graph RockStone() -> (surface: Shader) {
+  "The rock's material: rock_stone, whose inputs on its node in the material tune it"
+  return (surface: rock_stone())
+}
+
+geometry graph rock_block(
+    facets: Int = 50 in 4..,
+    jitter: Float = 0.8 in 0.0..1.0,
+    size: Vector = (0.8, 0.7, 1.0),
+    taper: Float = 0.25 in 0.0..0.8,
+    seed: Int
+) -> Geometry {
+  "A convex block of flat facets, size wide, narrower toward its top by taper: an egg cut by facets planes, each where it touches the unit sphere"
+  "Planes" #blue {
+    // A point of the unit sphere a facet: spread evenly, then pushed about by the seed
+    around = Points(
+      count: facets,
+      position: normalize(fibonacci_point(count: facets) + random_direction(seed: seed) * jitter))
+    hull = ConvexHull(around)
+  }
+  "Corners" #teal {
+    // Three planes meet at a corner of the block: the three points of a face of the hull. The
+    // corner lies along that face's normal, at 1 over the distance of the face from the centre
+    n = Normal().normal
+    corners = StoreNamedAttribute[FLOAT_VECTOR, FACE](
+      hull,
+      name: "corner",
+      value: n / (n ⋅ Position()))
+    // The dual mesh has a point a face of the hull, and a face a point: the facets
+    block = DualMesh(corners)
+      |> SetPosition(position: NamedAttribute[FLOAT_VECTOR](name: "corner").attribute)
+      |> RemoveNamedAttribute(name: "corner")
+  }
+  // Seen in perspective from above, the block is an egg and its facets are still flat: dividing
+  // by a distance along an axis keeps a plane a plane
+  return block
+    |> SetPosition(
+      // Brought back to its height and its middle, which the division moved
+      position: Position() / (1.0 + Position().z * taper) * (1.0 - taper * taper)
+        + CombineXYZ(z: taper))
+    |> TransformGeometry(scale: size * 0.5)
+}
+
+geometry graph clay(
+    mesh: Geometry,
+    voxel: Float(subtype: DISTANCE) = 0.006 in 0.001..,
+    soften: Int = 5 in 0..
+) -> Geometry {
+  "The mesh made again of even faces voxel wide, as a sculptor remeshes clay, its edges softened by soften passes of smoothing"
+  dense = GridToMesh(grid: MeshToSDFGrid(mesh, voxel_size: voxel), threshold: 0.0)
+  return dense
+    |> SetPosition(position: BlurAttribute[FLOAT_VECTOR](value: Position(), iterations: soften))
+    |> SetShadeSmooth()
+}
+
+geometry graph stylized_rock(seed: Int) -> Geometry {
+  "A rock whose material knows its edges"
+  return rock_block(seed: seed)
+    |> clay()
+    |> mesh_maps(radius: 0.012, strength: 3.0, ao_distance: 0.3, ao_samples: 16)
+    |> SetMaterial(material: RockStone)
+}
+</script></bn-view>
+    <ol class="steps">
+      <li><strong>Edges.</strong> <code>m.mask</code> is 1 on what sticks out; <code>Mix</code> lays <code>light</code> over <code>stone</code> there.</li>
+      <li><strong>Hollows.</strong> <code>m.cavities</code> is 1 in what goes in; <code>Mix</code> lays <code>dark</code> over the layer before. Nothing is hollow yet: the next steps dig.</li>
+    </ol>
+    <ul>
+      <li><code>radius: 0.012</code> is the width the curvature is measured over, in metres: the width of the pale line. <code>strength</code> is its contrast.</li>
+      <li><code>mesh_maps</code> stays the last line before the material in every step to come: it measures the mesh as it is when it gets it.</li>
+    </ul>
+    <figure>
+      <img src="../../../images/tutorials/stylized-rock-step3.png" width="1000" height="750" loading="lazy" alt="The rock with a thin pale line along every edge between two facets">
+      <figcaption>Step 3. Nothing moved: the material now knows where the edges are.</figcaption>
+    </figure>
+
+    <nav class="next"><a href="../2/"><small>Previous</small><span class="n">2.</span> Clay</a><a class="after" href="../4/"><small>Next</small><span class="n">4.</span> Cracks</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later)
+    </footer>
+  </div>
+</body>
+</html>

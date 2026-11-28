@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A ring is a distance — Sci-fi HUD, step 1 | Base Node tutorials</title>
+  <meta name="description" content="The screen is a Grid of 3.6 m, a single square: in this step the material does all the work. TextureCoordinate().object gives each point of it its position…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/sci-fi-hud/1/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/sci_fi_hud/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../sci-fi-hud.html">Sci-fi HUD</a> / Step 1</nav>
+    <h1><span class="n">1.</span> A ring is a distance</h1>
+    <ol class="step-nav">
+      <li><a href="../1/" aria-current="step"><span class="n">1.</span> A ring is a distance</a></li>
+      <li><a href="../2/"><span class="n">2.</span> Cut and join</a></li>
+      <li><a href="../3/"><span class="n">3.</span> Ticks and range rings</a></li>
+      <li><a href="../4/"><span class="n">4.</span> A grid of cells, measured</a></li>
+      <li><a href="../5/"><span class="n">5.</span> A gauge and a trace</a></li>
+      <li><a href="../6/"><span class="n">6.</span> Set it moving</a></li>
+      <li><a href="../7/"><span class="n">7.</span> Glow</a></li>
+    </ol>
+    <p>
+      The screen is a <code>Grid</code> of 3.6 m, a single square: in this step the material does all the work. <code>TextureCoordinate().object</code> gives each point of it its position, in metres, the centre of the screen at 0.
+    </p>
+    <p class="file">step1_ring.bn: <code>Hud</code>, <code>ink</code>, <code>sci_fi_hud</code></p>
+    <bn-view graph="Hud" height="480"><script type="text/bn">
+// @module sci_fi_hud_step1
+// @title Sci-fi HUD, step 1: a ring is a distance
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example sci_fi_hud
+
+use math (sdf_circle)
+use sdf2d (sdf_isolines, sdf_ring_2d)
+
+shader graph ink(d: Float, width: Float = 0.006 in 0.0..) -> Float {
+  "1 inside a shape, 0 outside, blended over width across its contour: a line drawn from a distance"
+  return Clamp(value: 0.5 - d / width)
+}
+
+shader(material: true) graph Hud() -> (surface: Shader) {
+  "The dial: one ring, drawn where its distance is below zero, and the field around it"
+  p = TextureCoordinate().object
+  circle = sdf_circle(p, radius: 1.2)
+  ring = sdf_ring_2d(circle, thickness: 0.04)
+  // The distance is defined everywhere: its contour lines every 0.1 m show it
+  field = sdf_isolines(ring, step: 0.1, width: 0.004)
+  light = ink(d: ring) + ink(d: field) * 0.15
+  return (surface: Emission(color: (0.25, 0.85, 1.0, 1.0), strength: light * 1.2))
+}
+
+geometry graph sci_fi_hud(size: Float = 3.6 in 0.0..) -> Geometry {
+  "A flat screen, size metres square, that the material Hud draws on"
+  return Grid(size_x: size, size_y: size, vertices_x: 2, vertices_y: 2).mesh
+    |> SetMaterial(material: Hud)
+}
+</script></bn-view>
+    <ul>
+      <li><strong>The circle.</strong> <code>sdf_circle</code>, from <code>math</code>, is the distance to a circle of radius 1.2: the distance to the centre, minus the radius. Negative inside the disc, zero on the circle, positive outside.</li>
+      <li><strong>The ring.</strong> <code>sdf_ring_2d</code>, from <code>sdf2d</code>, takes a distance and gives the distance to a band of <code>thickness</code> centred on its contour: <code>abs(distance) − thickness / 2</code>. Negative within 2 cm of the circle, on both sides.</li>
+      <li><strong>The ink.</strong> <code>ink</code> turns a distance into light: 1 inside, 0 outside, and a ramp across the contour, 6 mm wide. A pixel here is 4.5 mm: the ramp smooths the edge over about one pixel, and the line has no stairs.</li>
+    </ul>
+    <p>
+      A distance is defined everywhere, not only on the shape. <code>sdf_isolines</code> draws its contour lines, every 10 cm, faint: circles inside and outside the ring, all centred on it. Every later step relies on this: a distance far from the shape is still meaningful, to cut, to join or to glow.
+    </p>
+    <p>
+      The module graphs take their point <code>p</code> as an input, with <code>Position()</code> as its default: in Geometry Nodes, an unconnected <code>p</code> reads the position of each point. A shader tree has no such default, so the call passes <code>p</code>, the texture coordinate.
+    </p>
+    <figure class="square">
+      <img src="../../../images/tutorials/sci-fi-hud-step1.png" width="800" height="800" loading="lazy" alt="A cyan ring on black, with faint concentric circles every 10 cm filling the screen">
+      <figcaption>Step 1. The ring, and the contour lines of its distance: the field is there all over the screen.</figcaption>
+    </figure>
+
+    <nav class="next"><a href="../../sci-fi-hud.html"><small>Back to</small>Sci-fi HUD</a><a class="after" href="../2/"><small>Next</small><span class="n">2.</span> Cut and join</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

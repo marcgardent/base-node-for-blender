@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The waves on their own — Write your own module, step 2 | Base Node tutorials</title>
+  <meta name="description" content="lift moves, as it is, into waves.bn, next to dunes.bn:">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/own-module/2/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/own_module/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../own-module.html">Write your own module</a> / Step 2</nav>
+    <h1><span class="n">2.</span> The waves on their own</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> One file</a></li>
+      <li><a href="../2/" aria-current="step"><span class="n">2.</span> The waves on their own</a></li>
+      <li><a href="../3/"><span class="n">3.</span> The material in a third file</a></li>
+      <li><a href="../4/"><span class="n">4.</span> A module others can read</a></li>
+      <li><a href="../5/"><span class="n">5.</span> A module that uses the standard library</a></li>
+      <li><a href="../6/"><span class="n">6.</span> Install it</a></li>
+    </ol>
+    <p>
+      <code>lift</code> moves, as it is, into <code>waves.bn</code>, next to <code>dunes.bn</code>:
+    </p>
+    <p class="file">step2/waves.bn: <code>lift</code></p>
+    <bn-view graph="lift" height="480"><script type="text/bn">
+// @module waves
+// @title Write your own module, step 2: the waves on their own
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups
+
+// Waves along x, to lift any mesh. `use waves` finds this file by its name: waves.bn
+
+geometry graph lift(geometry: Geometry, height: Float = 0.2, frequency: Float = 4.0) -> Geometry {
+  "Waves along x: each point raised by a sine of its x"
+  p = Position()
+  z = sin(p.x * frequency) * height
+  return SetPosition(geometry, offset: CombineXYZ(z: z))
+}
+</script></bn-view>
+    <p>
+      and <code>dunes.bn</code> says where to find it, in a <code>use</code> line at its top:
+    </p>
+    <p class="file">step2/dunes.bn: <code>dunes</code>, <code>Sand</code></p>
+    <bn-view graph="dunes" height="480"><script type="text/bn">
+// @module dunes
+// @title Write your own module, step 2: use waves
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example dunes
+
+use waves (lift)
+
+shader(material: true) graph Sand() -> (surface: Shader) {
+  "Pale sand, rough, its colour broken by a fine noise"
+  n = NoiseTexture(scale: 40.0).factor
+  grey = 0.45 + n * 0.15
+  return (surface: PrincipledBSDF(
+    base_color: CombineColor(red: grey, green: grey * 0.72, blue: grey * 0.45),
+    roughness: 0.9))
+}
+
+geometry graph dunes(size: Float = 8.0) -> Geometry {
+  "A square of sand, lifted by the waves of the module waves"
+  return Grid(size_x: size, size_y: size, vertices_x: 320, vertices_y: 320).mesh
+    |> lift(height: 0.3, frequency: 2.0)
+    |> SetShadeSmooth()
+    |> SetMaterial(material: Sand)
+}
+</script></bn-view>
+    <p>
+      That is all a module is: a <code>.bn</code> file. <code>use waves</code> asks for the file <code>waves.bn</code>; Blender looks for it, in this order:
+    </p>
+    <ol class="steps">
+      <li><strong>A text of the .blend</strong> named <code>waves.bn</code>, in Blender's Text Editor.</li>
+      <li><strong>Next to the file imported</strong>: <code>waves.bn</code> in the folder of <code>dunes.bn</code>. This is how step 2 finds it.</li>
+      <li><strong>The Module Folder</strong> of the add-on's preferences (step 6).</li>
+      <li><strong>The standard library</strong> the add-on ships: <code>math.bn</code>, <code>merge.bn</code> and the others are found here, last.</li>
+    </ol>
+    <p>
+      A pasted text (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> in a node editor) has no folder: it finds its modules in the texts of the .blend, the Module Folder and the standard library only. To skip the search, <code>use waves from "//lib/waves.bn"</code> names a file by its path from the .blend, which must be saved; an absolute path or a URL is refused.
+    </p>
+    <h3>Three ways to say it</h3>
+    <table>
+      <tr><th>Line</th><th>The call</th><th>What it brings</th></tr>
+      <tr><td><code>use waves (lift)</code></td><td><code>lift(…)</code></td><td>The graphs named in parentheses, by their own names.</td></tr>
+      <tr><td><code>use waves</code></td><td><code>waves::lift(…)</code></td><td>Every graph, behind the name of the module (step 6).</td></tr>
+      <tr><td><code>use waves as w</code></td><td><code>w::lift(…)</code></td><td>The same, behind a shorter name.</td></tr>
+    </table>
+    <p>
+      The comment lines at the top are the file's head: <code>// @module waves</code> is the name of the module, the name <em>Install as Library</em> gives the file (step 6), and the name of the file you download from this page. Without it, a file is named after its last graph: <code>lift.bn</code>, which <code>use waves</code> would not find.
+    </p>
+    <figure>
+      <img src="../../../images/tutorials/own-module-step2.png" width="960" height="540" loading="lazy" alt="The same three waves as in step 1">
+      <figcaption>Step 2. The picture of step 1, to the pixel: <code>render.py</code> checks it. The code moved, the nodes did not.</figcaption>
+    </figure>
+    <p>
+      In Blender, <code>lift</code> is the same node group as before, with one difference: it remembers where it comes from, in its custom property <code>base_node_module</code>, <code>waves</code>. So when the text view of <code>dunes</code> writes the tree back as text, it writes <code>use waves (lift)</code> and the call, not the body of <code>lift</code>.
+    </p>
+    <p>
+      The views on this page read one file at a time. In the view of <code>dunes.bn</code>, <code>lift</code> is a node with the inputs the call gives it; its body is in the view of <code>waves.bn</code>.
+    </p>
+    <p class="try"><strong>Watch out:</strong> import <code>dunes.bn</code>, not <code>waves.bn</code> too. Imported on its own, <code>waves.bn</code> builds <code>lift</code> again as a group of its own text, and the group forgets the module it came from.</p>
+    <div class="cards">
+      <bn-file><script type="text/bn">
+// @module dunes
+// @title Write your own module, step 2: use waves
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example dunes
+
+use waves (lift)
+
+shader(material: true) graph Sand() -> (surface: Shader) {
+  "Pale sand, rough, its colour broken by a fine noise"
+  n = NoiseTexture(scale: 40.0).factor
+  grey = 0.45 + n * 0.15
+  return (surface: PrincipledBSDF(
+    base_color: CombineColor(red: grey, green: grey * 0.72, blue: grey * 0.45),
+    roughness: 0.9))
+}
+
+geometry graph dunes(size: Float = 8.0) -> Geometry {
+  "A square of sand, lifted by the waves of the module waves"
+  return Grid(size_x: size, size_y: size, vertices_x: 320, vertices_y: 320).mesh
+    |> lift(height: 0.3, frequency: 2.0)
+    |> SetShadeSmooth()
+    |> SetMaterial(material: Sand)
+}
+</script></bn-file>
+      <bn-file><script type="text/bn">
+// @module waves
+// @title Write your own module, step 2: the waves on their own
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups
+
+// Waves along x, to lift any mesh. `use waves` finds this file by its name: waves.bn
+
+geometry graph lift(geometry: Geometry, height: Float = 0.2, frequency: Float = 4.0) -> Geometry {
+  "Waves along x: each point raised by a sine of its x"
+  p = Position()
+  z = sin(p.x * frequency) * height
+  return SetPosition(geometry, offset: CombineXYZ(z: z))
+}
+</script></bn-file>
+    </div>
+
+    <nav class="next"><a href="../1/"><small>Previous</small><span class="n">1.</span> One file</a><a class="after" href="../3/"><small>Next</small><span class="n">3.</span> The material in a third file</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

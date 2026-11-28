@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ticks and range rings — Sci-fi HUD, step 3 | Base Node tutorials</title>
+  <meta name="description" content="Sixty ticks round the dial would be sixty segments, sixty distances and sixty min. Instead, the point is folded.">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/sci-fi-hud/3/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/sci_fi_hud/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../sci-fi-hud.html">Sci-fi HUD</a> / Step 3</nav>
+    <h1><span class="n">3.</span> Ticks and range rings</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> A ring is a distance</a></li>
+      <li><a href="../2/"><span class="n">2.</span> Cut and join</a></li>
+      <li><a href="../3/" aria-current="step"><span class="n">3.</span> Ticks and range rings</a></li>
+      <li><a href="../4/"><span class="n">4.</span> A grid of cells, measured</a></li>
+      <li><a href="../5/"><span class="n">5.</span> A gauge and a trace</a></li>
+      <li><a href="../6/"><span class="n">6.</span> Set it moving</a></li>
+      <li><a href="../7/"><span class="n">7.</span> Glow</a></li>
+    </ol>
+    <p>
+      Sixty ticks round the dial would be sixty segments, sixty distances and sixty <code>min</code>. Instead, the point is folded.
+    </p>
+    <p class="file">step3_ticks.bn: <code>dial</code></p>
+    <bn-view graph="dial" height="480"><script type="text/bn">
+// @module sci_fi_hud_step3
+// @title Sci-fi HUD, step 3: ticks and range rings
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example sci_fi_hud
+
+use math (sdf_circle)
+use sdf2d (
+  sdf_arc_2d,
+  sdf_chamfer_subtraction,
+  sdf_cross_2d,
+  sdf_hexagon_2d,
+  sdf_isolines,
+  sdf_polar_repeat_2d,
+  sdf_ring_2d,
+  sdf_segment_2d,
+)
+
+shader graph ink(d: Float, width: Float = 0.006 in 0.0..) -> Float {
+  "1 inside a shape, 0 outside, blended over width across its contour: a line drawn from a distance"
+  return Clamp(value: 0.5 - d / width)
+}
+
+shader graph dial(p: Vector) -> (distance: Float, faint: Float) {
+  "The distance to the pieces of the dial, and to its faint scale: ticks, range rings, crosshair"
+  // The bezel: a ring with four gaps, a cross taken out of it with bevelled corners
+  bezel = sdf_ring_2d(sdf_circle(p, radius: 1.55), thickness: 0.06)
+  gaps = sdf_cross_2d(p, length: 2.0, thickness: 0.09)
+  cut = sdf_chamfer_subtraction(bezel, gaps, chamfer: 0.03)
+  // Two brackets outside it, top and bottom: one arc, and the same arc seen in a mirror
+  top = sdf_arc_2d(p, aperture: 0.6, radius: 1.68, thickness: 0.035)
+  bottom = sdf_arc_2d(CombineXYZ(x: p.x, y: -p.y), aperture: 0.6, radius: 1.68, thickness: 0.035)
+  inner = sdf_ring_2d(sdf_circle(p, radius: 1.2), thickness: 0.02)
+  // The reticle: a hexagon outline, x and y swapped to stand it on a corner
+  reticle = sdf_ring_2d(sdf_hexagon_2d(CombineXYZ(x: p.y, y: p.x), radius: 0.16), thickness: 0.015)
+  // 60 ticks: one segment, drawn in the sector each point folds into
+  minor = sdf_segment_2d(
+    sdf_polar_repeat_2d(p, sectors: 60),
+    a: (1.3, 0.0, 0.0),
+    b: (1.4, 0.0, 0.0),
+    thickness: 0.008)
+  // Every fifth one longer and thicker: 12 sectors of their own
+  major = sdf_segment_2d(
+    sdf_polar_repeat_2d(p, sectors: 12),
+    a: (1.26, 0.0, 0.0),
+    b: (1.44, 0.0, 0.0),
+    thickness: 0.018)
+  // Range rings every 0.25 m: the contour lines of the distance to the centre, kept inside 1.1 m
+  r = length(CombineXYZ(x: p.x, y: p.y))
+  rings = max(sdf_isolines(r, step: 0.25, width: 0.005), r - 1.1)
+  // A crosshair: two segments, kept outside the reticle
+  hair = min(
+    sdf_segment_2d(p, a: (-1.1, 0.0, 0.0), b: (1.1, 0.0, 0.0), thickness: 0.004),
+    sdf_segment_2d(p, a: (0.0, -1.1, 0.0), b: (0.0, 1.1, 0.0), thickness: 0.004))
+  scale = min(rings, max(hair, 0.24 - r))
+  // A union is the smallest distance: the nearest piece wins
+  pieces = min(min(cut, min(top, bottom)), min(inner, reticle))
+  return (distance: min(pieces, min(minor, major)), faint: scale)
+}
+
+shader(material: true) graph Hud() -> (surface: Shader) {
+  "The dial drawn in cyan light"
+  p = TextureCoordinate().object
+  d = dial(p)
+  light = ink(d: d.distance) + ink(d: d.faint) * 0.35
+  return (surface: Emission(color: (0.25, 0.85, 1.0, 1.0), strength: light * 1.2))
+}
+
+geometry graph sci_fi_hud(size: Float = 3.6 in 0.0..) -> Geometry {
+  "A flat screen, size metres square, that the material Hud draws on"
+  return Grid(size_x: size, size_y: size, vertices_x: 2, vertices_y: 2).mesh
+    |> SetMaterial(material: Hud)
+}
+</script></bn-view>
+    <ul>
+      <li><strong>Polar repetition.</strong> <code>sdf_polar_repeat_2d</code> cuts the plane into <code>sectors</code> slices round the centre and brings every point into the one around the +X axis, turning it back by a whole number of slices. One segment drawn there, from 1.3 to 1.4 m, shows in every slice: 60 ticks for the price of one.</li>
+      <li><strong>Major ticks.</strong> The same with 12 sectors, a longer and thicker segment, from 1.26 to 1.44 m: every fifth tick of the 60 is now a major one.</li>
+      <li><strong>Range rings.</strong> The distance to the centre is <code>r</code>; its contour lines every 25 cm, from <code>sdf_isolines</code>, are circles. <code>max</code> with <code>r − 1.1</code> is an intersection: the rings stop at 1.1 m.</li>
+      <li><strong>The crosshair</strong>: two <code>sdf_segment_2d</code>, kept outside 24 cm with another intersection, <code>max(hair, 0.24 − r)</code>, so they leave the reticle clear.</li>
+    </ul>
+    <p>
+      The scale comes out of <code>dial</code> as a second distance, <code>faint</code>: the material draws it at 35 % of the bright pieces.
+    </p>
+    <figure class="square">
+      <img src="../../../images/tutorials/sci-fi-hud-step3.png" width="800" height="800" loading="lazy" alt="The dial with 60 ticks inside the bezel, 12 of them longer, faint range rings and a crosshair inside the inner ring">
+      <figcaption>Step 3. 60 ticks from one segment, range rings from the contour lines of one distance.</figcaption>
+    </figure>
+
+    <nav class="next"><a href="../2/"><small>Previous</small><span class="n">2.</span> Cut and join</a><a class="after" href="../4/"><small>Next</small><span class="n">4.</span> A grid of cells, measured</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

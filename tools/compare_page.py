@@ -451,12 +451,19 @@ def sitemap(data: dict, s: dict) -> str:
         loc = url if path == "index.html" else url + path
         lastmod = f"<lastmod>{data['page']['modified']}</lastmod>" if path == PAGE_NAME else ""
         out.append(f"  <url><loc>{html.escape(loc)}</loc>{lastmod}</url>")
+        # A tutorial listed brings its pages by step, site/tutorials/<name>/<n>/
+        if path.startswith("tutorials/") and path.endswith(".html") and path != "tutorials/index.html":
+            folder = SITE / path.removesuffix(".html")
+            steps = sorted((int(d.name) for d in folder.glob("*/") if d.name.isdigit()) if folder.is_dir() else [])
+            out += [f"  <url><loc>{html.escape(url + path.removesuffix('.html'))}/{n}/</loc></url>" for n in steps]
     out.append("</urlset>")
     return "\n".join(out) + "\n"
 
 
 def robots(s: dict) -> str:
-    return f"# Generated from site/site.toml.\nUser-agent: *\nAllow: /\n\nSitemap: {s['url']}sitemap.xml\n"
+    # The reference has its own sitemap, of a page by object, which make docs writes with its pages
+    return (f"# Generated from site/site.toml.\nUser-agent: *\nAllow: /\n\nSitemap: {s['url']}sitemap.xml\n"
+            f"Sitemap: {s['url']}reference/sitemap.xml\n")
 
 
 def outputs() -> dict[Path, str]:

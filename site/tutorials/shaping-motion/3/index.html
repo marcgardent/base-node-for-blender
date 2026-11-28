@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>In steps — Shaping motion, step 3 | Base Node tutorials</title>
+  <meta name="description" content="steps turns a smooth slope into a staircase. It keeps the whole part of its input, floor(x), and over the last rise of each unit it climbs smoothly to the…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/shaping-motion/3/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/shaping_motion/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../shaping-motion.html">Shaping motion</a> / Step 3</nav>
+    <h1><span class="n">3.</span> In steps</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> A grid lifted by a wave</a></li>
+      <li><a href="../2/"><span class="n">2.</span> The same wave, reshaped</a></li>
+      <li><a href="../3/" aria-current="step"><span class="n">3.</span> In steps</a></li>
+      <li><a href="../4/"><span class="n">4.</span> Ten curves side by side</a></li>
+      <li><a href="../5/"><span class="n">5.</span> A drop and its ripples</a></li>
+    </ol>
+    <p>
+      <code>steps</code> turns a smooth slope into a staircase. It keeps the whole part of its input, <code>floor(x)</code>, and over the last <code>rise</code> of each unit it climbs smoothly to the next: 0.25 is a step whose riser takes the last quarter of its width.
+      Since a step is one unit wide, the wave is first spread over <code>levels</code> units, then brought back between 0 and 1:
+    </p>
+    <p class="file">step3_steps.bn: <code>shaping_motion</code></p>
+    <bn-view graph="shaping_motion" height="480"><script type="text/bn">
+// @module shaping_motion_step3
+// @title Shaping motion, step 3: in steps
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example shaping_motion
+
+use math (sine01, steps, palette)
+
+shader(material: true) graph Painted() -> (surface: Shader) {
+  "Satin paint of the colour the geometry stores in its attribute color"
+  return (
+    surface: PrincipledBSDF(
+      base_color: Attribute[attribute_name: "color"]().color,
+      roughness: 0.45))
+}
+
+geometry graph shade(value: Float) -> Color {
+  "A colour for a value from 0 to 1: azure at 0, green at 0.5, orange at 1"
+  return palette(value, c: (0.5, 0.5, 0.5), d: (0.5, 0.75, 0.0))
+}
+
+geometry graph column() -> Geometry {
+  "A column 8 cm wide and 1 m high, standing on the origin"
+  return Cube(size: (0.08, 0.08, 1.0))
+    |> TransformGeometry(translation: (0.0, 0.0, 0.5))
+}
+
+geometry graph columns(value: Float, height: Float = 0.6, count: Int = 40 in 2..) -> Geometry {
+  "A square of count × count columns, 4 m wide: each is value × height high, and coloured by value"
+  return Grid(size_x: 4.0, size_y: 4.0, vertices_x: count, vertices_y: count)
+    |> MeshToPoints()
+    |> StoreNamedAttribute[FLOAT_COLOR](name: "color", value: shade(value))
+    |> InstanceOnPoints(
+      instance: column(),
+      scale: CombineXYZ(x: 1.0, y: 1.0, z: value * height + 0.05))
+    |> RealizeInstances()
+    |> SetMaterial(material: Painted)
+}
+
+geometry graph shaping_motion(
+    rings: Float = 1.0,
+    levels: Int = 4 in 1..,
+    rise: Float = 0.25 in 0.0001..1.0
+) -> Geometry {
+  "The wave of step 1 cut into terraces: levels steps from 0 to 1, each rising over the last rise of its width"
+  p = Position()
+  d = length(CombineXYZ(x: p.x, y: p.y))
+  wave = sine01(d * rings)
+  return columns(steps(wave * levels, rise) / levels)
+}
+</script></bn-view>
+    <p>
+      <code>steps(wave * levels, rise) / levels</code>, with <code>levels</code> 4, gives the heights 0, 0.25, 0.5, 0.75 and, on the very crests, 1. Here it cuts the plain wave of step 1, so the terraces are as wide as the slopes they replace.
+      <code>levels</code> is an <code>Int</code>: multiplied by a float, it is converted, as in any language.
+    </p>
+    <figure>
+      <img src="../../../images/tutorials/shaping-motion-step3.png" width="800" height="560" loading="lazy" alt="The square of columns in terraces: rings of columns at a few fixed heights, like stairs">
+      <figcaption>Step 3. Rings of terraces, a colour per level.</figcaption>
+    </figure>
+    <p class="try"><strong>Try:</strong> set <code>rise</code> to 1.0: the risers take the whole step, and the staircase is nearly the wave again. Set it to 0.01 for hard edges.</p>
+
+    <nav class="next"><a href="../2/"><small>Previous</small><span class="n">2.</span> The same wave, reshaped</a><a class="after" href="../4/"><small>Next</small><span class="n">4.</span> Ten curves side by side</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

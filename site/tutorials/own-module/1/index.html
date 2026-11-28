@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>One file — Write your own module, step 1 | Base Node tutorials</title>
+  <meta name="description" content="Everything starts in one file. lift raises each point of a mesh by a sine of its x: a wave every 2π / frequency metres, height above and below. Sand is a…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/own-module/1/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/own_module/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../own-module.html">Write your own module</a> / Step 1</nav>
+    <h1><span class="n">1.</span> One file</h1>
+    <ol class="step-nav">
+      <li><a href="../1/" aria-current="step"><span class="n">1.</span> One file</a></li>
+      <li><a href="../2/"><span class="n">2.</span> The waves on their own</a></li>
+      <li><a href="../3/"><span class="n">3.</span> The material in a third file</a></li>
+      <li><a href="../4/"><span class="n">4.</span> A module others can read</a></li>
+      <li><a href="../5/"><span class="n">5.</span> A module that uses the standard library</a></li>
+      <li><a href="../6/"><span class="n">6.</span> Install it</a></li>
+    </ol>
+    <p>
+      Everything starts in one file. <code>lift</code> raises each point of a mesh by a sine of its <code>x</code>: a wave every 2π / <code>frequency</code> metres, <code>height</code> above and below. <code>Sand</code> is a material. <code>dunes</code> makes a square grid, lifts it, and sets the material.
+    </p>
+    <p class="file">step1/dunes.bn: <code>dunes</code>, <code>lift</code>, <code>Sand</code></p>
+    <bn-view graph="dunes" height="480"><script type="text/bn">
+// @module dunes
+// @title Write your own module, step 1: one file
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example dunes
+
+geometry graph lift(geometry: Geometry, height: Float = 0.2, frequency: Float = 4.0) -> Geometry {
+  "Waves along x: each point raised by a sine of its x"
+  p = Position()
+  z = sin(p.x * frequency) * height
+  return SetPosition(geometry, offset: CombineXYZ(z: z))
+}
+
+shader(material: true) graph Sand() -> (surface: Shader) {
+  "Pale sand, rough, its colour broken by a fine noise"
+  n = NoiseTexture(scale: 40.0).factor
+  grey = 0.45 + n * 0.15
+  return (surface: PrincipledBSDF(
+    base_color: CombineColor(red: grey, green: grey * 0.72, blue: grey * 0.45),
+    roughness: 0.9))
+}
+
+geometry graph dunes(size: Float = 8.0) -> Geometry {
+  "A square of sand, lifted by the waves of lift"
+  return Grid(size_x: size, size_y: size, vertices_x: 320, vertices_y: 320).mesh
+    |> lift(height: 0.3, frequency: 2.0)
+    |> SetShadeSmooth()
+    |> SetMaterial(material: Sand)
+}
+</script></bn-view>
+    <ul>
+      <li><strong>A graph called is a node group.</strong> <code>dunes</code> calls <code>lift</code> as it calls <code>Grid</code>: Blender builds <code>lift</code> into a node group of that name, and <code>dunes</code> holds a Group node of it.</li>
+      <li><strong>A material is set by its name.</strong> <code>shader(material: true) graph Sand</code> is the node tree of the material <em>Sand</em>, and <code>SetMaterial(material: Sand)</code> names it.</li>
+    </ul>
+    <figure>
+      <img src="../../../images/tutorials/own-module-step1.png" width="960" height="540" loading="lazy" alt="A square of sand lifted in three smooth waves, their east sides in shade">
+      <figcaption>Step 1. Three sine waves across a square of 8 metres.</figcaption>
+    </figure>
+    <p>
+      This works, and for one scene it is enough. But <code>lift</code> has nothing to do with this scene: any ground, any mesh could use it. Copied into another file, it would be two <code>lift</code>s to fix the day one of them has a bug. A graph worth reusing belongs in a file of its own, that other files point to.
+    </p>
+
+    <nav class="next"><a href="../../own-module.html"><small>Back to</small>Write your own module</a><a class="after" href="../2/"><small>Next</small><span class="n">2.</span> The waves on their own</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The blob — 2D metaballs, step 3 | Base Node tutorials</title>
+  <meta name="description" content="A metaball is a ball that melts into its neighbours. Replace min with smooth_min, the Math node&#x27;s Smooth Minimum, and the corner is rounded off:">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/metaballs-2d/3/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/metaballs_2d/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../metaballs-2d.html">2D metaballs</a> / Step 3</nav>
+    <h1><span class="n">3.</span> The blob</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> The distance to a circle</a></li>
+      <li><a href="../2/"><span class="n">2.</span> Two balls: the nearest wins</a></li>
+      <li><a href="../3/" aria-current="step"><span class="n">3.</span> The blob</a></li>
+      <li><a href="../4/"><span class="n">4.</span> A crowd, in colours</a></li>
+      <li><a href="../5/"><span class="n">5.</span> Contours</a></li>
+      <li><a href="../6/"><span class="n">6.</span> Rhythm</a></li>
+    </ol>
+    <p>
+      A metaball is a ball that melts into its neighbours. Replace <code>min</code> with <code>smooth_min</code>, the Math node's <em>Smooth Minimum</em>, and the corner is rounded off:
+    </p>
+    <p class="file">step3_blob.bn: <code>metaballs</code></p>
+    <bn-view graph="metaballs" height="480"><script type="text/bn">
+// @module metaballs_2d_step3
+// @title 2D metaballs, step 2: two balls, the nearest wins
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example metaballs
+
+use math (sdf_circle)
+use sdf2d (sdf_isolines, sdf_ring_2d)
+
+shader(material: true) graph Canvas() -> (surface: Shader) {
+  "The colour each point of the canvas stores, as it is: no light, no shade"
+  return (surface: Emission(color: Attribute[attribute_name: "color"]().color, strength: 1.0))
+}
+
+geometry graph canvas(color: Color) -> Geometry {
+  "A 3 m square of 600 × 600 vertices, each storing the colour given at its position"
+  return Grid(size_x: 3.0, size_y: 3.0, vertices_x: 600, vertices_y: 600).mesh
+    |> StoreNamedAttribute[FLOAT_COLOR](name: "color", value: color)
+    |> SetMaterial(material: Canvas)
+}
+
+geometry graph view(d: Float) -> Color {
+  "A distance field as a picture: orange inside, blue outside, a line every 10 cm, white on the edge"
+  side = d < 0.0 ? (0.8, 0.3, 0.06, 1.0) : (0.1, 0.25, 0.55, 1.0)
+  far = side * (1.0 - 0.6 * MapRange(value: abs(d), from_max: 1.5))
+  lines = 1.0 - MapRange(value: sdf_isolines(d, step: 0.1, width: 0.006), from_max: 0.004)
+  edge = 1.0 - MapRange(value: sdf_ring_2d(d, thickness: 0.016), from_max: 0.004)
+  shaded = Mix[RGBA](factor: lines * 0.6, a: far, b: (0.0, 0.0, 0.0, 1.0))
+  return Mix[RGBA](factor: edge, a: shaded, b: (1.0, 1.0, 1.0, 1.0))
+}
+
+geometry graph metaballs(melt: Float = 0.4 in 0.0..) -> Geometry {
+  "The same two balls, melted together: the smooth minimum rounds the crease over melt"
+  a = sdf_circle(Position() - (-0.35, 0.0, 0.0), radius: 0.45)
+  b = sdf_circle(Position() - (0.45, 0.1, 0.0), radius: 0.3)
+  return canvas(view(smooth_min(a, b, melt)))
+}
+</script></bn-view>
+    <p>
+      Where <code>a</code> and <code>b</code> differ by more than <code>melt</code>, <code>smooth_min</code> is <code>min</code>: far from the gap, each ball keeps its own field. Where they are close, it goes below both, most where they are equal: by <code>melt / 6</code> there, which <code>render.py</code> checks on Blender's node. With <code>melt</code> at 0.4 that is 6.7 cm. Midway across the gap, both balls are 2.8 cm away, and the smooth minimum is 2.8 − 6.7 = −3.9 cm: below 0, inside. The gap is filled, and the two balls are now one shape with a neck.
+    </p>
+    <figure class="square">
+      <img src="../../../images/tutorials/metaballs-2d-step3.png" width="800" height="800" loading="lazy" alt="The two orange discs joined by a smooth neck into one blob; the dark lines around them bend smoothly without corners">
+      <figcaption>Step 3. One blob. The lines outside are smooth too, and the white edge thickens at the neck.</figcaption>
+    </figure>
+    <p>
+      The thicker white at the neck is worth a look. The edge is drawn where <code>|d|</code> is below 8 mm, and in step 1 that was 8 mm on the canvas, as the field grew one metre per metre. In the neck the smooth minimum grows slower than that, so the same 8 mm of <code>d</code> covers more of the canvas. <code>smooth_min</code> keeps the sign right, inside is still negative, but it is no longer an exact distance near where it blends. For a picture that is harmless; for an outline of exact width, keep it in mind.
+    </p>
+    <p class="try"><strong>Try:</strong> set <code>melt</code> to 0.1: 1.7 cm is less than the 2.8 cm to fill, and the balls come apart. Set it to 1.0: one soft pebble.</p>
+
+    <nav class="next"><a href="../2/"><small>Previous</small><span class="n">2.</span> Two balls: the nearest wins</a><a class="after" href="../4/"><small>Next</small><span class="n">4.</span> A crowd, in colours</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

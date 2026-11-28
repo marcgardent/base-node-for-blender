@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The distance to a circle — 2D metaballs, step 1 | Base Node tutorials</title>
+  <meta name="description" content="A circle is usually a curve: a list of points to draw. Here it is a question asked everywhere at once: how far is this point from the edge of the circle? For…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/metaballs-2d/1/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/metaballs_2d/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../metaballs-2d.html">2D metaballs</a> / Step 1</nav>
+    <h1><span class="n">1.</span> The distance to a circle</h1>
+    <ol class="step-nav">
+      <li><a href="../1/" aria-current="step"><span class="n">1.</span> The distance to a circle</a></li>
+      <li><a href="../2/"><span class="n">2.</span> Two balls: the nearest wins</a></li>
+      <li><a href="../3/"><span class="n">3.</span> The blob</a></li>
+      <li><a href="../4/"><span class="n">4.</span> A crowd, in colours</a></li>
+      <li><a href="../5/"><span class="n">5.</span> Contours</a></li>
+      <li><a href="../6/"><span class="n">6.</span> Rhythm</a></li>
+    </ol>
+    <p>
+      A circle is usually a curve: a list of points to draw. Here it is a question asked everywhere at once: <em>how far is this point from the edge of the circle?</em>
+      For a circle of radius <code>r</code> centred on <code>c</code>, the answer is <code>length(p − c) − r</code>. It is negative inside, zero on the edge, positive outside, and it grows by exactly one metre for every metre you walk away from the edge. That last property is what makes it a <em>distance</em> field, and every step below leans on it.
+    </p>
+    <p class="file">step1_circle.bn: <code>metaballs</code>, <code>view</code>, <code>canvas</code>, <code>Canvas</code></p>
+    <bn-view graph="metaballs" height="480"><script type="text/bn">
+// @module metaballs_2d_step1
+// @title 2D metaballs, step 1: the distance to a circle
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example metaballs
+
+use math (sdf_circle)
+use sdf2d (sdf_isolines, sdf_ring_2d)
+
+shader(material: true) graph Canvas() -> (surface: Shader) {
+  "The colour each point of the canvas stores, as it is: no light, no shade"
+  return (surface: Emission(color: Attribute[attribute_name: "color"]().color, strength: 1.0))
+}
+
+geometry graph canvas(color: Color) -> Geometry {
+  "A 3 m square of 600 × 600 vertices, each storing the colour given at its position"
+  return Grid(size_x: 3.0, size_y: 3.0, vertices_x: 600, vertices_y: 600).mesh
+    |> StoreNamedAttribute[FLOAT_COLOR](name: "color", value: color)
+    |> SetMaterial(material: Canvas)
+}
+
+geometry graph view(d: Float) -> Color {
+  "A distance field as a picture: orange inside, blue outside, a line every 10 cm, white on the edge"
+  side = d < 0.0 ? (0.8, 0.3, 0.06, 1.0) : (0.1, 0.25, 0.55, 1.0)
+  far = side * (1.0 - 0.6 * MapRange(value: abs(d), from_max: 1.5))
+  lines = 1.0 - MapRange(value: sdf_isolines(d, step: 0.1, width: 0.006), from_max: 0.004)
+  edge = 1.0 - MapRange(value: sdf_ring_2d(d, thickness: 0.016), from_max: 0.004)
+  shaded = Mix[RGBA](factor: lines * 0.6, a: far, b: (0.0, 0.0, 0.0, 1.0))
+  return Mix[RGBA](factor: edge, a: shaded, b: (1.0, 1.0, 1.0, 1.0))
+}
+
+geometry graph metaballs() -> Geometry {
+  "One ball: the distance from each point of the canvas to a circle of radius 0.5"
+  d = sdf_circle(Position() - (0.2, 0.1, 0.0), radius: 0.5)
+  return canvas(view(d))
+}
+</script></bn-view>
+    <ol class="steps">
+      <li><strong>The field.</strong> <code>sdf_circle</code> of the module <code>math</code> is that formula, in the XY plane: it ignores <code>z</code>. Its point is <code>Position() − (0.2, 0.1, 0.0)</code>: to move a shape, move the point you ask about the other way.</li>
+      <li><strong>The canvas.</strong> A <code>Grid</code> 3 m wide of 600 × 600 vertices, one every 5 mm. <code>canvas</code> stores on each vertex the colour it is given, a field computed at that vertex's position, and <code>Canvas</code>, a material that only emits it, shows it. No light, no shade: the picture is the field.</li>
+      <li><strong>The picture.</strong> <code>view</code> turns one distance into a colour. The sign picks orange or blue; the colour darkens as <code>|d|</code> grows, by up to 60 % at 1.5 m. <code>sdf_isolines</code> of <code>sdf2d</code> draws a dark line wherever <code>d</code> is a multiple of 10 cm, and <code>sdf_ring_2d</code> a white line 16 mm wide where <code>d</code> is 0.</li>
+    </ol>
+    <p>
+      Both helpers of <code>sdf2d</code> are themselves distance fields. <code>sdf_ring_2d(d, thickness)</code> is <code>|d| − thickness / 2</code>: negative within 8 mm of the edge. <code>sdf_isolines</code> is the distance to the nearest multiple of its <code>step</code>, less half its width. So a line is drawn the way a shape is: where its field is below 0. <code>MapRange</code> from 0 to 4 mm, about one pixel of the picture, softens its edge so it does not show steps.
+    </p>
+    <figure class="square">
+      <img src="../../../images/tutorials/metaballs-2d-step1.png" width="800" height="800" loading="lazy" alt="An orange disc ringed in white on a blue ground, with evenly spaced dark circles around it and inside it">
+      <figcaption>Step 1. The lines are 10 cm apart everywhere, inside and out: the field grows one metre per metre.</figcaption>
+    </figure>
+
+    <nav class="next"><a href="../../metaballs-2d.html"><small>Back to</small>2D metaballs</a><a class="after" href="../2/"><small>Next</small><span class="n">2.</span> Two balls: the nearest wins</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>One crater, from three curves — Lunar ground, step 2 | Base Node tutorials</title>
+  <meta name="description" content="Cut a crater through its centre and you get a curve: a bowl, often with a flat floor, and a raised rim that slopes down to the plain. We describe this curve…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/lunar-ground/2/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/lunar_ground/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../lunar-ground.html">Lunar ground</a> / Step 2</nav>
+    <h1><span class="n">2.</span> One crater, from three curves</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> A plain that rolls a little</a></li>
+      <li><a href="../2/" aria-current="step"><span class="n">2.</span> One crater, from three curves</a></li>
+      <li><a href="../3/"><span class="n">3.</span> A crater in every cell</a></li>
+      <li><a href="../4/"><span class="n">4.</span> Fade out before the border</a></li>
+      <li><a href="../5/"><span class="n">5.</span> Craters of every size</a></li>
+      <li><a href="../6/"><span class="n">6.</span> A slab under the ground</a></li>
+      <li><a href="../7/"><span class="n">7.</span> Dust: the material</a></li>
+      <li><a href="../8/"><span class="n">8.</span> Details</a></li>
+    </ol>
+    <p>
+      Cut a crater through its centre and you get a curve: a bowl, often with a flat floor, and a raised rim that slopes down to the plain.
+      We describe this curve once, for a crater of radius 1, with <code>x</code> the distance from the centre counted in radii: <code>x = 0</code> at the centre, <code>x = 1</code> on the rim.
+      Any crater is then this curve, stretched to its radius.
+    </p>
+    <figure>
+      <img src="../../../images/tutorials/lunar-ground-profile.svg" width="720" height="330" alt="Graph of height against x: a dashed parabola for the bowl, a dashed horizontal line at -0.6 for the floor, a dashed curve for the rim, and the crater's profile as a thick line made from the three">
+      <figcaption>The profile of <code>crater_profile</code> with its default inputs, drawn from the same formulas by <a href="https://github.com/marcgardent/base-node-for-blender/blob/main/examples/tutorials/lunar_ground/profile.py"><code>profile.py</code></a>.</figcaption>
+    </figure>
+    <ol class="steps">
+      <li><strong>The bowl</strong>, <code>x * x - 1.0</code>: −1 at the centre, 0 at <code>x = 1</code>, and above 0 further out.</li>
+      <li><strong>The floor.</strong> Large craters have a flat floor. A maximum with <code>floor_depth</code> (−0.6) cuts the bottom of the bowl: where the bowl is lower than −0.6, the floor wins.</li>
+      <li><strong>The rim</strong>: <code>outside</code> is <code>x − 1.5</code>, or 0 past <code>x = 1.5</code>. Its square, times <code>rim_steepness</code>, is 0.2 at <code>x = 1</code> and falls to 0 at <code>x = 1.5</code>.</li>
+      <li><strong>A minimum</strong> of the floored bowl and the rim gives the crater. Inside, the bowl is the lower of the two. Past the rim, the bowl climbs and the rim is lower. Past 1.5 the rim is 0: the plain.</li>
+    </ol>
+    <p>
+      A plain minimum leaves a sharp crease where two curves cross. The Math node's <em>Smooth Maximum</em> and <em>Smooth Minimum</em> round it over a width of <code>smoothness</code>: a crest instead of an edge.
+    </p>
+    <p class="file">step2_crater.bn: <code>crater_profile</code>, <code>lunar_ground</code></p>
+    <bn-view graph="crater_profile" height="480"><script type="text/bn">
+// @module lunar_ground_step2
+// @title Lunar ground, step 2: one crater, from three curves
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example lunar_ground
+
+geometry graph crater_profile(
+    x: Float,
+    floor_depth: Float = -0.6 in -1.0..0.0,
+    rim_width: Float = 0.5 in 0.0..,
+    rim_steepness: Float = 0.8 in 0.0..,
+    smoothness: Float = 0.25 in 0.0..
+) -> (height: Float) {
+  "Height of a crater at x radii from its centre: -1 at the bottom of the bowl, 0 far away"
+  bowl = x * x - 1.0
+  floored = smooth_max(bowl, floor_depth, smoothness)
+  outside = min(x - 1.0 - rim_width, 0.0)
+  rim = rim_steepness * outside * outside
+  return (height: smooth_min(floored, rim, smoothness))
+}
+
+geometry graph lunar_ground(
+    size: Float = 4.0 in 0.1..,
+    resolution: Int = 800 in 2..,
+    radius: Float = 0.8 in 0.0..,
+    depth: Float = 0.5 in 0.0..
+) -> Geometry {
+  "A square of ground and one crater in its middle"
+  p = Position()
+  flat = CombineXYZ(x: p.x, y: p.y)
+  plain = (NoiseTexture(vector: flat, scale: 0.4, detail: 3.0).factor - 0.5) * 0.3
+  x = length(flat) / radius
+  crater = crater_profile(x: x).height * radius * depth
+  return Grid(size_x: size, size_y: size, vertices_x: resolution, vertices_y: resolution)
+    |> SetPosition(offset: CombineXYZ(z: plain + crater))
+}
+</script></bn-view>
+    <p>
+      In <code>lunar_ground</code>, <code>flat</code> keeps X and Y of the position and drops Z: <code>length(flat)</code> is the distance on the ground to the centre of the square.
+      Divided by the radius, it is the <code>x</code> of the profile. The profile goes from −1 to 0.2, so we multiply it by the radius to get metres, and by <code>depth</code>.
+      With the floor at −0.6 and a depth of 0.5, the floor lies 0.3 radius down, 24 cm for this 80 cm crater.
+    </p>
+    <figure>
+      <img src="../../../images/tutorials/lunar-ground-step2.png" width="1200" height="560" loading="lazy" alt="One large crater in the middle of the plain, its far wall lit, its near half in shadow">
+      <figcaption>Step 2. The sun lights the far wall of the bowl. The near wall and the floor are in the shadow of the rim.</figcaption>
+    </figure>
+    <p class="try"><strong>Try:</strong> open <code>lunar_ground</code> in the node editor and, on the <code>crater_profile</code> node, set <code>floor_depth</code> to −1.0: no floor left, a pure bowl. Then set <code>rim_width</code> to 1.0: a wider, gentler rim.</p>
+
+    <nav class="next"><a href="../1/"><small>Previous</small><span class="n">1.</span> A plain that rolls a little</a><a class="after" href="../3/"><small>Next</small><span class="n">3.</span> A crater in every cell</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+
+</body>
+</html>

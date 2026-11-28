@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standard library sources — The modules, their trees and their sources | Base Node for developers</title>
+<meta name="description" content="The modules of Base Node&#x27;s standard library: the trees each builds in, how many graphs, and their .bn sources.">
+<link rel="canonical" href="https://blender.basenode.ludopant.com/developers/stdlib/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Base Node for Blender">
+<meta property="og:title" content="Standard library sources — The modules, their trees and their sources | Base Node for developers">
+<meta property="og:description" content="The modules of Base Node&#x27;s standard library: the trees each builds in, how many graphs, and their .bn sources.">
+<meta property="og:url" content="https://blender.basenode.ludopant.com/developers/stdlib/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="../../site.css">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Standard library sources — The modules, their trees and their sources",
+  "description": "The modules of Base Node's standard library: the trees each builds in, how many graphs, and their .bn sources.",
+  "url": "https://blender.basenode.ludopant.com/developers/stdlib/",
+  "inLanguage": "en",
+  "isPartOf": {
+   "@type": "WebSite",
+   "name": "Base Node for Blender",
+   "url": "https://blender.basenode.ludopant.com/"
+  }
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Home",
+    "item": "https://blender.basenode.ludopant.com/index.html"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Developers",
+    "item": "https://blender.basenode.ludopant.com/developers.html"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "Standard library sources",
+    "item": "https://blender.basenode.ludopant.com/developers/stdlib/"
+   }
+  ]
+ }
+]
+</script>
+</head>
+<body>
+<!-- Hand-written page of the site: edit it here. Its style is site.css, shared with the pages base-node docs writes. -->
+<header class="top"><div class="in"><a class="logo" href="../../index.html"><i></i>Base Node</a>
+<nav><a href="../../start/">Install</a><a href="../../tutorials/">Tutorials</a><a href="../../reference/">Reference</a><a href="../../developers.html" aria-current="page">Developers</a><a href="../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav><a class="cta" href="../../start/">Install</a></div></header>
+<div class="shell"><aside><h4>Developers</h4>
+<a href="../../developers.html">Overview</a>
+<a class="sub" href="../examples/">Examples</a>
+<a class="sub" href="../targets/">Targets</a>
+<a class="sub" href="../view/">Web component</a>
+<a class="sub" href="../python/">Python package</a>
+<a class="sub" href="../rust/">Rust and WASM</a>
+<a class="sub" href="../stdlib/" aria-current="page">Standard library sources</a></aside><main>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../../index.html">Home</a><span><a href="../../developers.html">Developers</a></span></nav>
+<h1>Standard library sources</h1>
+<p class="lead">The modules, their trees and their sources.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Module</th>
+          <th>Trees</th>
+          <th>Graphs</th>
+          <th>Contents</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><a href="https://github.com/marcgardent/base-node-for-blender/blob/main/stdlib/math.bn"><code>math.bn</code></a></td>
+          <td><code>geometry</code>, <code>compositor</code></td>
+          <td>47</td>
+          <td>Inigo Quilez curves, easing, bounce, elastic, fbm, Fibonacci, R2 low-discrepancy sequence, analytic SDFs</td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/marcgardent/base-node-for-blender/blob/main/stdlib/sdf2d.bn"><code>sdf2d.bn</code></a></td>
+          <td><code>geometry</code>, <code>compositor</code></td>
+          <td>17</td>
+          <td>2D segment, rounded box, rhombus, equilateral triangle, hexagon, regular polygon, star, arc, sector, cross, chamfer booleans, polar/grid repetition, isolines</td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/marcgardent/base-node-for-blender/blob/main/stdlib/curves2d.bn"><code>curves2d.bn</code></a></td>
+          <td><code>geometry</code></td>
+          <td>7</td>
+          <td>2D curve morphing, parallel offset contour, fractal contour noise, sine wave contour, tapered ribbon, 2D arrow, 2D ring</td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/marcgardent/base-node-for-blender/blob/main/stdlib/patterns2d.bn"><code>patterns2d.bn</code></a></td>
+          <td><code>geometry</code></td>
+          <td>5</td>
+          <td>Hexagonal honeycomb grid, equilateral triangular grid, Vogel phyllotaxis spiral, R2 stratified jitter points, 2D hatching</td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/marcgardent/base-node-for-blender/blob/main/stdlib/planar2d.bn"><code>planar2d.bn</code></a></td>
+          <td><code>geometry</code></td>
+          <td>4</td>
+          <td>Planar map of overlapping curves: faces, split at intersections, shape builder pick, outer boundary contour</td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/marcgardent/base-node-for-blender/blob/main/stdlib/fillet2d.bn"><code>fillet2d.bn</code></a></td>
+          <td><code>geometry</code></td>
+          <td>4</td>
+          <td>Fillet of a corner and of a polygon, chamfer of a polygon, fillet as Bezier handles</td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/marcgardent/base-node-for-blender/blob/main/stdlib/mask2d.bn"><code>mask2d.bn</code></a></td>
+          <td><code>compositor</code></td>
+          <td>9</td>
+          <td>Compositor masks drawn by the SDFs of <code>math</code> and <code>sdf2d</code>: circle, box, polygon, star, outline, letterbox</td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/marcgardent/base-node-for-blender/blob/main/stdlib/merge.bn"><code>merge.bn</code></a></td>
+          <td><code>compositor</code></td>
+          <td>32</td>
+          <td>The Merge operations of compositing on premultiplied images: over, under, in, out, atop, xor, stencil, mask, plus, screen, multiply, difference…; premult, unpremult, keymix</td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/marcgardent/base-node-for-blender/blob/main/stdlib/grade.bn"><code>grade.bn</code></a></td>
+          <td><code>compositor</code></td>
+          <td>20</td>
+          <td>The colour tools of compositing: grade, color correct by shadows / midtones / highlights, saturation, hue shift, exposure, soft clip, log2lin / lin2log</td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/marcgardent/base-node-for-blender/blob/main/stdlib/stmap.bn"><code>stmap.bn</code></a></td>
+          <td><code>compositor</code></td>
+          <td>12</td>
+          <td>Image remapping by STMaps, as Nuke's STMap: UV ramp, STMap apply, tile, mirror, reformat by fit / fill / distort, each as its STMap and its image</td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/marcgardent/base-node-for-blender/blob/main/stdlib/qc.bn"><code>qc.bn</code></a></td>
+          <td><code>compositor</code></td>
+          <td>24</td>
+          <td>Quality control after Nuke: test patterns (SMPTE colour bars, colour wheel, ramp, radial, rectangle, grid, checkerboard, constant) and checks (false colour by stops, clip check, NaN and infinity check, zebra, alpha check, difference as heat)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="gallery">
+      <figure>
+        <img src="../../images/sdf2d.png" alt="stdlib/sdf2d.bn preview" loading="lazy">
+        <figcaption>stdlib/sdf2d.bn — 2D SDF primitives &amp; chamfer booleans</figcaption>
+      </figure>
+      <figure>
+        <img src="../../images/curves2d.png" alt="stdlib/curves2d.bn preview" loading="lazy">
+        <figcaption>stdlib/curves2d.bn — 2D curve morphing, offset &amp; ribbons</figcaption>
+      </figure>
+      <figure>
+        <img src="../../images/patterns2d.png" alt="stdlib/patterns2d.bn preview" loading="lazy">
+        <figcaption>stdlib/patterns2d.bn — Hexagonal, triangular &amp; phyllotaxis grids</figcaption>
+      </figure>
+      <figure>
+        <img src="../../images/math-sdf.png" alt="stdlib/math.bn 3D SDF preview" loading="lazy">
+        <figcaption>stdlib/math.bn — Analytic SDFs &amp; smooth booleans</figcaption>
+      </figure>
+      <figure>
+        <img src="../../images/mask2d.png" alt="stdlib/mask2d.bn preview" loading="lazy">
+        <figcaption>stdlib/mask2d.bn — Compositor masks &amp; letterbox</figcaption>
+      </figure>
+      <figure>
+        <img src="../../images/merge.png" alt="stdlib/merge.bn preview: twelve Merge operations of an orange disk over a blue square" loading="lazy">
+        <figcaption>stdlib/merge.bn — over, under, in, out / atop, xor, stencil, mask / plus, screen, multiply, difference</figcaption>
+      </figure>
+      <figure>
+        <img src="../../images/grade.png" alt="stdlib/grade.bn preview: a render in six strips, each graded by another tool" loading="lazy">
+        <figcaption>stdlib/grade.bn — As it is, grade, color correct, saturation, hue shift, exposure</figcaption>
+      </figure>
+      <figure>
+        <img src="../../images/stmap.png" alt="stdlib/stmap.bn preview: a picture remapped by six STMaps" loading="lazy">
+        <figcaption>stdlib/stmap.bn — Picture, UV ramp, tile / mirror, reformat, wavy STMap</figcaption>
+      </figure>
+      <figure>
+        <img src="../../images/qc.png" alt="stdlib/qc.bn preview: colour bars, colour wheel and alpha check above, a render, its false colour and its clip check below" loading="lazy">
+        <figcaption>stdlib/qc.bn — Colour bars, wheel, alpha check / render, false colour, clip check</figcaption>
+      </figure>
+    </div>
+
+    
+<nav class="next"><a href="../rust/"><small>Previous</small>Rust and WASM</a></nav>
+</main></div>
+<footer class="site"><div class="in"><nav><a href="../../index.html">Home</a><a href="../../start/">Install</a><a href="../../tutorials/">Tutorials</a><a href="../../reference/">Reference</a>
+<a href="../../reference/stdlib/">Standard library</a><a href="../../developers.html">Developers</a><a href="../../state-of-the-art-autumn-2026.html">Compare</a>
+<a href="https://ludopant.com/basenode-packs/">Packs by the author</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+<span>Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a></span></div></footer>
+
+</body>
+</html>

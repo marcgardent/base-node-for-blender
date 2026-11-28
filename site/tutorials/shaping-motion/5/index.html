@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A drop and its ripples — Shaping motion, step 5 | Base Node tutorials</title>
+  <meta name="description" content="So far t was a place. Make it a time, and the same functions describe motion: ease in is something speeding up, impulse a kick that dies away. A drop…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/shaping-motion/5/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/shaping_motion/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../shaping-motion.html">Shaping motion</a> / Step 5</nav>
+    <h1><span class="n">5.</span> A drop and its ripples</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> A grid lifted by a wave</a></li>
+      <li><a href="../2/"><span class="n">2.</span> The same wave, reshaped</a></li>
+      <li><a href="../3/"><span class="n">3.</span> In steps</a></li>
+      <li><a href="../4/"><span class="n">4.</span> Ten curves side by side</a></li>
+      <li><a href="../5/" aria-current="step"><span class="n">5.</span> A drop and its ripples</a></li>
+    </ol>
+    <p>
+      So far <code>t</code> was a place. Make it a time, and the same functions describe motion: <code>ease in</code> is something speeding up, <code>impulse</code> a kick that dies away. A drop, falling, then its ripples:
+    </p>
+    <p class="file">step5_drop.bn: <code>shaping_motion</code></p>
+    <bn-view graph="shaping_motion" height="480"><script type="text/bn">
+// @module shaping_motion_step5
+// @title Shaping motion, step 5: a drop and its ripples
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example shaping_motion
+
+use math (ease_in, impulse, bump, palette)
+
+shader(material: true) graph Painted() -> (surface: Shader) {
+  "Satin paint of the colour the geometry stores in its attribute color"
+  return (
+    surface: PrincipledBSDF(
+      base_color: Attribute[attribute_name: "color"]().color,
+      roughness: 0.45))
+}
+
+geometry graph shade(value: Float) -> Color {
+  "A colour for a value from 0 to 1: azure at 0, green at 0.5, orange at 1"
+  return palette(value, c: (0.5, 0.5, 0.5), d: (0.5, 0.75, 0.0))
+}
+
+geometry graph column() -> Geometry {
+  "A column 8 cm wide and 1 m high, standing on the origin"
+  return Cube(size: (0.08, 0.08, 1.0))
+    |> TransformGeometry(translation: (0.0, 0.0, 0.5))
+}
+
+geometry graph columns(value: Float, height: Float = 0.6, count: Int = 40 in 2..) -> Geometry {
+  "A square of count × count columns, 4 m wide: each is value × height high, and coloured by value"
+  return Grid(size_x: 4.0, size_y: 4.0, vertices_x: count, vertices_y: count)
+    |> MeshToPoints()
+    |> StoreNamedAttribute[FLOAT_COLOR](name: "color", value: shade(value))
+    |> InstanceOnPoints(
+      instance: column(),
+      scale: CombineXYZ(x: 1.0, y: 1.0, z: value * height + 0.05))
+    |> RealizeInstances()
+    |> SetMaterial(material: Painted)
+}
+
+geometry graph shaping_motion(
+    period: Float = 2.5 in 0.1..,
+    fall: Float = 0.25 in 0.01..0.9,
+    lag: Float = 0.15 in 0.0..,
+    stiffness: Float = 14.0,
+    crests: Float = 10.0,
+    reach: Float = 3.0 in 0.0001..
+) -> Geometry {
+  "A drop falls on the columns once every period seconds; its ripples run out and die away"
+  // u: the time in the loop, from 0 to 1 once every period
+  u = fract(SceneTime().seconds / period)
+  // The drop falls from 2 m to the water, 0.45 m, faster and faster, during the first fall of the loop
+  z = 2.0 - ease_in(u / fall) * 1.55
+  drop = UVSphere(segments: 32, rings: 16, radius: 0.1).mesh
+    |> SetShadeSmooth()
+    |> TransformGeometry(translation: CombineXYZ(z: z))
+    |> StoreNamedAttribute[FLOAT_COLOR](name: "color", value: shade(0.0))
+    |> SetMaterial(material: Painted)
+  // Each column: how long since the ripple reached it, 0 until it does
+  p = Position()
+  d = length(CombineXYZ(x: p.x, y: p.y))
+  local = max(u - fall - d * lag, 0.0)
+  // A sudden kick that dies away, carrying a few crests, smaller far from the drop
+  ripple = impulse(local, stiffness)
+    * sin(local * crests * 6.283185)
+    * bump(d, center: 0.0, half_width: reach)
+  return columns(ripple * 0.5 + 0.5, height: 0.8) + Switch[GEOMETRY](switch: u < fall, true_: drop)
+}
+</script></bn-view>
+    <ol class="steps">
+      <li><strong>A loop.</strong> <code>SceneTime().seconds</code> is the time at the current frame. Divided by <code>period</code>, 2.5 s, its fractional part <code>u</code> runs from 0 to 1 and starts again: 60 frames at 24 frames a second. Everything after depends on <code>u</code> alone, so the animation loops.</li>
+      <li><strong>The fall.</strong> During the first quarter of the loop (<code>fall</code>, 0.25), <code>u / fall</code> goes from 0 to 1 and the drop goes down from 2 m by <code>ease_in(u / fall) * 1.55</code>: slow at first, faster and faster, as a falling thing does, until it reaches the water at 0.45 m. After that, <code>Switch</code> lets it through no longer: <code>u &lt; fall</code> is false.</li>
+      <li><strong>When the ripple arrives.</strong> <code>local</code> is the time since the ripple reached this column. The ripple leaves the centre when the drop lands, at <code>u = fall</code>, and takes <code>lag</code>, 0.15 of the loop, per metre. Before that, <code>max</code> holds <code>local</code> at 0.</li>
+      <li><strong>The ripple.</strong> Three factors: <code>impulse(local, stiffness)</code>, a kick that peaks 1/14 of the loop after the front and dies away; a sine of 10 crests per loop, the water going up and down; and <code>bump(d, center: 0.0, half_width: reach)</code>, 1 at the centre and down to 0 at 3 m, so the ripple weakens as it spreads. Each column then oscillates around the water level: <code>ripple * 0.5 + 0.5</code>, with a <code>height</code> of 0.8, is 0.45 m when still.</li>
+    </ol>
+    <p>
+      The ripple reaches a column one metre further out 0.15 of a loop later, and in that time the water there goes up and down 1.5 times: the crests are 1 / (10 × 0.15), about 0.67 m, apart. The loop also has to join up: by the last frame, the ripples have died down to about 4 mm, which <code>render.py</code> checks, and the first frame is flat water again.
+      Named inputs in a call, as <code>bump(d, center: 0.0, half_width: reach)</code>, set an input by its name; an input with a space, <code>"half width"</code>, is named with an underscore.
+    </p>
+    <figure>
+      <img src="../../../images/tutorials/shaping-motion-step5.png" width="800" height="560" loading="lazy" alt="The square of columns, flat at the edges, with rings of ripples around its centre">
+      <figcaption>Step 5, halfway through the loop: the first rings are already fading at the centre while the front runs out.</figcaption>
+    </figure>
+    <p class="try"><strong>Try:</strong> play the timeline. Then set <code>lag</code> to 0.3: slower ripples, closer together. Set <code>crests</code> to 4: long, lazy swells.</p>
+
+    <nav class="next"><a href="../4/"><small>Previous</small><span class="n">4.</span> Ten curves side by side</a><a class="after" href="../../shaping-motion.html#files"><small>Next</small>Take it to Blender</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

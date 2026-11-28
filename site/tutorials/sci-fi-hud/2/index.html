@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cut and join — Sci-fi HUD, step 2 | Base Node tutorials</title>
+  <meta name="description" content="The dial gets its pieces. Each one is a distance; the booleans that combine them are one node each.">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/sci-fi-hud/2/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/sci_fi_hud/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../sci-fi-hud.html">Sci-fi HUD</a> / Step 2</nav>
+    <h1><span class="n">2.</span> Cut and join</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> A ring is a distance</a></li>
+      <li><a href="../2/" aria-current="step"><span class="n">2.</span> Cut and join</a></li>
+      <li><a href="../3/"><span class="n">3.</span> Ticks and range rings</a></li>
+      <li><a href="../4/"><span class="n">4.</span> A grid of cells, measured</a></li>
+      <li><a href="../5/"><span class="n">5.</span> A gauge and a trace</a></li>
+      <li><a href="../6/"><span class="n">6.</span> Set it moving</a></li>
+      <li><a href="../7/"><span class="n">7.</span> Glow</a></li>
+    </ol>
+    <p>
+      The dial gets its pieces. Each one is a distance; the booleans that combine them are one node each.
+    </p>
+    <p class="file">step2_cuts.bn: <code>dial</code>, <code>Hud</code></p>
+    <bn-view graph="dial" height="480"><script type="text/bn">
+// @module sci_fi_hud_step2
+// @title Sci-fi HUD, step 2: cut and join
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example sci_fi_hud
+
+use math (sdf_circle)
+use sdf2d (sdf_arc_2d, sdf_chamfer_subtraction, sdf_cross_2d, sdf_hexagon_2d, sdf_ring_2d)
+
+shader graph ink(d: Float, width: Float = 0.006 in 0.0..) -> Float {
+  "1 inside a shape, 0 outside, blended over width across its contour: a line drawn from a distance"
+  return Clamp(value: 0.5 - d / width)
+}
+
+shader graph dial(p: Vector) -> (distance: Float) {
+  "The distance to every piece of the dial: a cut bezel, two brackets, the inner ring and a reticle"
+  // The bezel: a ring with four gaps, a cross taken out of it with bevelled corners
+  bezel = sdf_ring_2d(sdf_circle(p, radius: 1.55), thickness: 0.06)
+  gaps = sdf_cross_2d(p, length: 2.0, thickness: 0.09)
+  cut = sdf_chamfer_subtraction(bezel, gaps, chamfer: 0.03)
+  // Two brackets outside it, top and bottom: one arc, and the same arc seen in a mirror
+  top = sdf_arc_2d(p, aperture: 0.6, radius: 1.68, thickness: 0.035)
+  bottom = sdf_arc_2d(CombineXYZ(x: p.x, y: -p.y), aperture: 0.6, radius: 1.68, thickness: 0.035)
+  inner = sdf_ring_2d(sdf_circle(p, radius: 1.2), thickness: 0.02)
+  // The reticle: a hexagon outline, x and y swapped to stand it on a corner
+  reticle = sdf_ring_2d(sdf_hexagon_2d(CombineXYZ(x: p.y, y: p.x), radius: 0.16), thickness: 0.015)
+  // A union is the smallest distance: the nearest piece wins
+  return (distance: min(min(cut, min(top, bottom)), min(inner, reticle)))
+}
+
+shader(material: true) graph Hud() -> (surface: Shader) {
+  "The dial drawn in cyan light"
+  p = TextureCoordinate().object
+  light = ink(d: dial(p).distance)
+  return (surface: Emission(color: (0.25, 0.85, 1.0, 1.0), strength: light * 1.2))
+}
+
+geometry graph sci_fi_hud(size: Float = 3.6 in 0.0..) -> Geometry {
+  "A flat screen, size metres square, that the material Hud draws on"
+  return Grid(size_x: size, size_y: size, vertices_x: 2, vertices_y: 2).mesh
+    |> SetMaterial(material: Hud)
+}
+</script></bn-view>
+    <ul>
+      <li><strong>Union</strong>, <code>min(a, b)</code>: a point takes the distance to the nearest piece, so it is inside if it is inside either. <code>dial</code> joins its five pieces this way.</li>
+      <li><strong>Subtraction</strong>, <code>max(a, −b)</code>: inside <code>a</code> and outside <code>b</code>. The bezel, a ring of radius 1.55, loses the arms of a cross and keeps four arcs. The arms of <code>sdf_cross_2d</code> are 18 cm wide: its <code>thickness</code>, 0.09, is half the width of an arm, and its <code>length</code> half the span. <code>sdf_chamfer_subtraction</code> does the same with a bevel of 3 cm where the cut meets the ring: look at the ends of the four arcs, cut at an angle.</li>
+      <li><strong>A mirror is a change of point.</strong> <code>sdf_arc_2d</code> draws an arc centred on the top, <code>aperture</code> radians (0.6, about 34°) each side. Read at <code>(x, −y)</code>, the same arc appears at the bottom: changing the point you ask about moves the shape, and costs no new shape.</li>
+      <li><strong>The reticle</strong> is the outline of a hexagon, its distance passed through <code>sdf_ring_2d</code> as the circle's was. <code>sdf_hexagon_2d</code> has a flat top; swapping x and y stands it on a corner.</li>
+    </ul>
+    <figure class="square">
+      <img src="../../../images/tutorials/sci-fi-hud-step2.png" width="800" height="800" loading="lazy" alt="The dial's pieces: an outer ring cut in four arcs with bevelled ends, two thin brackets top and bottom, an inner ring and a small hexagon in the middle">
+      <figcaption>Step 2. Five pieces, one distance. The four gaps of the bezel have bevelled ends.</figcaption>
+    </figure>
+
+    <nav class="next"><a href="../1/"><small>Previous</small><span class="n">1.</span> A ring is a distance</a><a class="after" href="../3/"><small>Next</small><span class="n">3.</span> Ticks and range rings</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

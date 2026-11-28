@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A crowd, in colours — 2D metaballs, step 4 | Base Node tutorials</title>
+  <meta name="description" content="Seven balls now: one in the middle, six around it. Written out, that would be six smooth_min nested in one another. A repeat zone does it instead: it starts…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/metaballs-2d/4/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/metaballs_2d/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../metaballs-2d.html">2D metaballs</a> / Step 4</nav>
+    <h1><span class="n">4.</span> A crowd, in colours</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> The distance to a circle</a></li>
+      <li><a href="../2/"><span class="n">2.</span> Two balls: the nearest wins</a></li>
+      <li><a href="../3/"><span class="n">3.</span> The blob</a></li>
+      <li><a href="../4/" aria-current="step"><span class="n">4.</span> A crowd, in colours</a></li>
+      <li><a href="../5/"><span class="n">5.</span> Contours</a></li>
+      <li><a href="../6/"><span class="n">6.</span> Rhythm</a></li>
+    </ol>
+    <p>
+      Seven balls now: one in the middle, six around it. Written out, that would be six <code>smooth_min</code> nested in one another. A <code>repeat</code> zone does it instead: it starts from the middle ball and melts one more ball into the field at each of its six turns.
+    </p>
+    <p class="file">step4_crowd.bn: <code>metaballs</code>, <code>satellite</code>, <code>look</code></p>
+    <bn-view graph="metaballs" height="480"><script type="text/bn">
+// @module metaballs_2d_step4
+// @title 2D metaballs, step 4: a crowd in colours
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example metaballs
+
+use math (palette, sdf_circle)
+use sdf2d (sdf_ring_2d)
+
+shader(material: true) graph Canvas() -> (surface: Shader) {
+  "The colour each point of the canvas stores, as it is: no light, no shade"
+  return (surface: Emission(color: Attribute[attribute_name: "color"]().color, strength: 1.0))
+}
+
+geometry graph canvas(color: Color) -> Geometry {
+  "A 3 m square of 600 × 600 vertices, each storing the colour given at its position"
+  return Grid(size_x: 3.0, size_y: 3.0, vertices_x: 600, vertices_y: 600).mesh
+    |> StoreNamedAttribute[FLOAT_COLOR](name: "color", value: color)
+    |> SetMaterial(material: Canvas)
+}
+
+geometry graph look(d: Float, color: Color) -> Color {
+  "The blobs in their colours on a dark ground, a white line on their edge"
+  inside = 1.0 - MapRange(value: d, from_min: -0.003, from_max: 0.003)
+  edge = 1.0 - MapRange(value: sdf_ring_2d(d, thickness: 0.016), from_max: 0.004)
+  filled = Mix[RGBA](factor: inside, a: (0.02, 0.02, 0.04, 1.0), b: color)
+  return Mix[RGBA](factor: edge, a: filled, b: (1.0, 1.0, 1.0, 1.0))
+}
+
+geometry graph satellite(i: Int) -> (centre: Vector, radius: Float) {
+  "Ball i of the six around the middle: its own direction, distance and size"
+  angle = i * 1.047198 + 0.3
+  reach = RandomValue(min: 0.5, max: 1.0, id: i, seed: 1)
+  return (
+    centre: CombineXYZ(x: cos(angle), y: sin(angle)) * reach,
+    radius: RandomValue(min: 0.14, max: 0.26, id: i, seed: 2))
+}
+
+geometry graph metaballs(melt: Float = 0.3 in 0.0..) -> Geometry {
+  "A ball in the middle and six around it, melted one by one into the field, each in its colour"
+  p = Position()
+  crowd = repeat(6, d: sdf_circle(p, radius: 0.42), color: palette(0.0)) -> {
+    ball = satellite(iteration)
+    d_ball = sdf_circle(p - ball.centre, radius: ball.radius)
+    // 1 where the crowd so far is the nearer, 0 where this ball is, between over melt
+    h = Clamp(value: 0.5 + 0.5 * (d_ball - d) / melt)
+    return (
+      d: smooth_min(d, d_ball, melt),
+      color: Mix[RGBA](factor: h, a: palette((iteration + 1) / 7.0), b: color))
+  }
+  return canvas(look(crowd.d, crowd.color))
+}
+</script></bn-view>
+    <ol class="steps">
+      <li><strong>Where each ball is.</strong> <code>satellite(i)</code> sends ball <code>i</code> in its own direction, 60° (1.047 rad) after the one before, at a distance between 0.5 and 1 m, with a radius between 14 and 26 cm. <code>RandomValue</code> with <code>id: i</code> gives each ball its own numbers, the same at every point and on every run; its two seeds keep the distance and the radius apart.</li>
+      <li><strong>Melting it in.</strong> The zone carries <code>d</code>, the field of the balls so far, and folds each new one in with <code>smooth_min(d, d_ball, melt)</code>. The order does not matter much: the smooth minimum is symmetrical, and blends only where two fields are close.</li>
+      <li><strong>The colour, blended the same way.</strong> <code>h</code> is 1 where the crowd so far is nearer by more than <code>melt</code>, 0 where the new ball is, by as much, and goes from one to the other across the neck. Mixing the colours by <code>h</code> paints each ball its own colour and blends them where they melt. The colours come from <code>palette</code> of <code>math</code>, Inigo Quilez's cosine palette: one colour for each number from 0 to 1: 0 for the middle ball, <code>(i + 1) / 7</code> for ball <code>i</code>.</li>
+    </ol>
+    <p>
+      <code>look</code> fills the inside with the blended colour on a dark ground and keeps the white edge. The inside is <code>1 − MapRange(d, −3 mm, 3 mm)</code>: 1 inside, 0 outside, with an edge one pixel or two wide.
+    </p>
+    <figure class="square">
+      <img src="../../../images/tutorials/metaballs-2d-step4.png" width="800" height="800" loading="lazy" alt="A large pink blob with a blue, a violet and a magenta ball melted onto it, colours blending at the necks; three more balls, green, light green and yellow, stand apart">
+      <figcaption>Step 4. Three balls are near enough to melt into the middle one; three are not. The colours blend where the field does.</figcaption>
+    </figure>
+
+    <nav class="next"><a href="../3/"><small>Previous</small><span class="n">3.</span> The blob</a><a class="after" href="../5/"><small>Next</small><span class="n">5.</span> Contours</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

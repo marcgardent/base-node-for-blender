@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A grid lifted by a wave — Shaping motion, step 1 | Base Node tutorials</title>
+  <meta name="description" content="Start with the whole file. A .bn file is a list of graphs; each graph becomes a node group in Blender, and its body is the nodes inside, written as calls.">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/shaping-motion/1/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/shaping_motion/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../shaping-motion.html">Shaping motion</a> / Step 1</nav>
+    <h1><span class="n">1.</span> A grid lifted by a wave</h1>
+    <ol class="step-nav">
+      <li><a href="../1/" aria-current="step"><span class="n">1.</span> A grid lifted by a wave</a></li>
+      <li><a href="../2/"><span class="n">2.</span> The same wave, reshaped</a></li>
+      <li><a href="../3/"><span class="n">3.</span> In steps</a></li>
+      <li><a href="../4/"><span class="n">4.</span> Ten curves side by side</a></li>
+      <li><a href="../5/"><span class="n">5.</span> A drop and its ripples</a></li>
+    </ol>
+    <p>
+      Start with the whole file. A <code>.bn</code> file is a list of <em>graphs</em>; each graph becomes a node group in Blender, and its body is the nodes inside, written as calls.
+    </p>
+    <p class="file">step1_wave.bn: <code>shaping_motion</code>, <code>columns</code>, <code>column</code>, <code>shade</code>, <code>Painted</code></p>
+    <bn-view graph="shaping_motion" height="480"><script type="text/bn">
+// @module shaping_motion_step1
+// @title Shaping motion, step 1: a grid lifted by a wave
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example shaping_motion
+
+use math (sine01, palette)
+
+shader(material: true) graph Painted() -> (surface: Shader) {
+  "Satin paint of the colour the geometry stores in its attribute color"
+  return (
+    surface: PrincipledBSDF(
+      base_color: Attribute[attribute_name: "color"]().color,
+      roughness: 0.45))
+}
+
+geometry graph shade(value: Float) -> Color {
+  "A colour for a value from 0 to 1: azure at 0, green at 0.5, orange at 1"
+  return palette(value, c: (0.5, 0.5, 0.5), d: (0.5, 0.75, 0.0))
+}
+
+geometry graph column() -> Geometry {
+  "A column 8 cm wide and 1 m high, standing on the origin"
+  return Cube(size: (0.08, 0.08, 1.0))
+    |> TransformGeometry(translation: (0.0, 0.0, 0.5))
+}
+
+geometry graph columns(value: Float, height: Float = 0.6, count: Int = 40 in 2..) -> Geometry {
+  "A square of count × count columns, 4 m wide: each is value × height high, and coloured by value"
+  return Grid(size_x: 4.0, size_y: 4.0, vertices_x: count, vertices_y: count)
+    |> MeshToPoints()
+    |> StoreNamedAttribute[FLOAT_COLOR](name: "color", value: shade(value))
+    |> InstanceOnPoints(
+      instance: column(),
+      scale: CombineXYZ(x: 1.0, y: 1.0, z: value * height + 0.05))
+    |> RealizeInstances()
+    |> SetMaterial(material: Painted)
+}
+
+geometry graph shaping_motion(rings: Float = 1.0) -> Geometry {
+  "Columns lifted by a wave that runs out from the centre: rings crests per metre"
+  p = Position()
+  d = length(CombineXYZ(x: p.x, y: p.y))
+  return columns(sine01(d * rings))
+}
+</script></bn-view>
+    <ul>
+      <li><strong><code>use math (sine01, palette)</code></strong> brings two graphs of the module <code>math</code> into this file. They are node groups like the ones you write; once in Blender, you can open them and read their nodes.</li>
+      <li><strong><code>geometry graph shaping_motion(rings: Float = 1.0) -&gt; Geometry</code></strong> declares a Geometry Nodes group: one input, <code>rings</code>, a float of default 1.0, and a geometry out. <code>@example shaping_motion</code>, in the head of the file, is the graph a drag puts on a new object; its inputs show on the modifier.</li>
+      <li><strong>Calling a graph.</strong> <code>sine01(d * rings)</code> is a call: a <em>sine01</em> node in the tree, its input wired to <code>d * rings</code>. Built-in nodes are called the same way, by their name: <code>Grid(…)</code>, <code>Cube(…)</code>, <code>RealizeInstances()</code>.</li>
+      <li><strong><code>|&gt;</code></strong> passes what is on its left as the first input of the node on its right: <code>Grid(…) |&gt; MeshToPoints()</code> is a grid, then its points. Read <code>columns</code> top to bottom as a chain: a grid of 40 by 40 vertices, 4 m wide, made points, each point given a colour, a column put on each point, the columns made real geometry, then painted.</li>
+    </ul>
+
+    <h3>A value per point: a field</h3>
+    <p>
+      <code>Position()</code> is not one position. It is a <em>field</em>: a recipe that Blender evaluates once for each point, where the value is used. So <code>d</code>, the distance to the centre in the XY plane, is a different number on every point of the grid, and so is <code>sine01(d * rings)</code>.
+      <code>shaping_motion</code> hands that recipe to <code>columns</code> as its <code>value</code>; there, <code>InstanceOnPoints</code> reads it on each point to scale its column, from 5 cm up to 65 cm (<code>value * height + 0.05</code>, <code>height</code> 0.6), and <code>StoreNamedAttribute</code> reads it again to store a colour: <code>shade</code> calls <code>palette</code>, a cosine palette, with inputs that go from azure at 0 through green at 0.5 to orange at 1. The material <code>Painted</code> reads that colour back by its name, <code>color</code>.
+    </p>
+    <p>
+      <code>sine01</code> is a sine squeezed between 0 and 1, one period per unit: 0.5 at whole numbers, 1 a quarter of the way, 0 at three quarters. With <code>rings</code> at 1.0 the crests stand at 0.25 m and 1.25 m from the centre, and in the corners at 2.25 m.
+    </p>
+    <figure>
+      <img src="../../../images/tutorials/shaping-motion-step1.png" width="800" height="560" loading="lazy" alt="A square of columns whose heights make round waves around the centre, orange on the crests, blue in the troughs">
+      <figcaption>Step 1. One wave, from the centre out. Orange is high, blue is low.</figcaption>
+    </figure>
+    <p class="try"><strong>Try:</strong> set <code>rings</code> to 2.0 for twice as many crests, or to 0.5 for one.</p>
+
+    <nav class="next"><a href="../../shaping-motion.html"><small>Back to</small>Shaping motion</a><a class="after" href="../2/"><small>Next</small><span class="n">2.</span> The same wave, reshaped</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

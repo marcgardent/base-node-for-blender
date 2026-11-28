@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A crater in the plane of its normal — Mini moon, step 3 | Base Node tutorials</title>
+  <meta name="description" content="Every vertex of the sphere now asks the sites which one is nearest, and takes its height from that crater alone. First, the shape that height follows.">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/mini-moon/3/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/mini_moon/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../mini-moon.html">Mini moon</a> / Step 3</nav>
+    <h1><span class="n">3.</span> A crater in the plane of its normal</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> A sphere of even triangles</a></li>
+      <li><a href="../2/"><span class="n">2.</span> Where the craters go</a></li>
+      <li><a href="../3/" aria-current="step"><span class="n">3.</span> A crater in the plane of its normal</a></li>
+      <li><a href="../4/"><span class="n">4.</span> Craters of every size</a></li>
+      <li><a href="../5/"><span class="n">5.</span> Dust, and an order to keep</a></li>
+    </ol>
+    <p>
+      Every vertex of the sphere now asks the sites which one is nearest, and takes its height from that crater alone. First, the shape that height follows.
+    </p>
+
+    <h3>The shape of a crater</h3>
+    <p>
+      Cut a crater through its centre and you get a curve: a bowl, often with a flat floor, and a raised rim that slopes down to the plain.
+      <code>crater_profile</code> describes this curve once, for a crater of radius 1, with <code>x</code> the distance from the centre counted in radii: <code>x = 0</code> at the centre, <code>x = 1</code> on the rim. Any crater is this curve, stretched to its radius.
+    </p>
+    <figure>
+      <img src="../../../images/tutorials/lunar-ground-profile.svg" width="720" height="330" alt="Graph of height against x: a dashed parabola for the bowl, a dashed horizontal line at -0.6 for the floor, a dashed curve for the rim, and the crater's profile as a thick line made from the three">
+      <figcaption>The profile of <code>crater_profile</code> with its default inputs, and the three curves it is made of.</figcaption>
+    </figure>
+    <ol class="steps">
+      <li><strong>The bowl</strong>, <code>x * x - 1.0</code>: −1 at the centre, 0 at <code>x = 1</code>, above 0 further out.</li>
+      <li><strong>The floor.</strong> A maximum with <code>floor_depth</code> (−0.6) cuts the bottom of the bowl flat.</li>
+      <li><strong>The rim</strong>: <code>outside</code> is <code>x − 1.5</code>, or 0 past <code>x = 1.5</code>. Its square, times <code>rim_steepness</code>, is 0.2 at <code>x = 1</code> and 0 from <code>x = 1.5</code> on.</li>
+      <li><strong>A minimum</strong> of the floored bowl and the rim gives the crater: inside, the bowl is lower; past the rim, the rim is; past 1.5, the plain at 0.</li>
+    </ol>
+    <p>
+      The Math node's <em>Smooth Maximum</em> and <em>Smooth Minimum</em> round the creases where two curves meet, over a width of <code>smoothness</code>. Past 1.5 radii the height is exactly 0: that is what the three radii between sites of step 2 rely on.
+    </p>
+    <p class="file">step3_craters.bn: <code>crater_profile</code></p>
+    <bn-view graph="crater_profile" height="480"><script type="text/bn">
+// @module mini_moon_step3
+// @title Mini moon, step 3: one layer of craters, each in the plane of its own normal
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example mini_moon
+
+geometry graph crater_profile(
+    x: Float,
+    floor_depth: Float = -0.6 in -1.0..0.0,
+    rim_width: Float = 0.5 in 0.0..,
+    rim_steepness: Float = 0.8 in 0.0..,
+    smoothness: Float = 0.25 in 0.0..
+) -> (height: Float) {
+  "Height of a crater at x radii from its centre: -1 at the bottom of the bowl, 0 far away"
+  bowl = x * x - 1.0
+  floored = smooth_max(bowl, floor_depth, smoothness)
+  outside = min(x - 1.0 - rim_width, 0.0)
+  rim = rim_steepness * outside * outside
+  return (height: smooth_min(floored, rim, smoothness))
+}
+
+geometry graph crater_sites(surface: Geometry, size: Float = 0.3 in 0.0.., seed: Int) -> Geometry {
+  "Crater centres on a surface, at least three radii apart: the craters of one layer never touch"
+  apart = size * 3.0
+  sites = surface
+    |> DistributePointsOnFaces[POISSON](
+      distance_min: apart,
+      density_max: 4.0 / (apart * apart),
+      seed: seed)
+  return sites.points
+    |> StoreNamedAttribute[FLOAT_VECTOR](name: "normal", value: sites.normal)
+    |> StoreNamedAttribute(
+      name: "radius",
+      value: RandomValue(min: size * 0.5, max: size, seed: seed))
+    |> StoreNamedAttribute(name: "age", value: RandomValue(seed: seed + 1))
+}
+
+geometry graph crater_layer(
+    p: Vector,
+    sites: Geometry,
+    depth: Float = 0.5 in 0.0..
+) -> (height: Float) {
+  "The height a layer of craters gives a point: from the nearest site, in the plane of its normal"
+  i = SampleNearest(sites, sample_position: p).index
+  centre = SampleIndex[FLOAT_VECTOR](sites, value: Position(), index: i)
+  n = SampleIndex[FLOAT_VECTOR](
+    sites,
+    value: NamedAttribute[FLOAT_VECTOR](name: "normal"),
+    index: i)
+  radius = SampleIndex(sites, value: NamedAttribute(name: "radius"), index: i)
+  age = SampleIndex(sites, value: NamedAttribute(name: "age"), index: i)
+  v = p - centre
+  across = v - n * (v ⋅ n)
+  wobble = NoiseTexture(vector: p / radius, scale: 1.5).factor
+  x = length(across) / radius * (1.0 + wobble * 0.3)
+  height = crater_profile(x: x).height * radius * depth * (1.0 - age * 0.7)
+  return (height: height)
+}
+
+geometry graph mini_moon(
+    radius: Float = 1.0 in 0.0..,
+    subdivisions: Int = 8 in 1..9,
+    largest: Float = 0.3 in 0.0..
+) -> Geometry {
+  "A sphere and one layer of craters, dug along its normals"
+  sphere = IcoSphere(radius: radius, subdivisions: subdivisions).mesh
+  craters = crater_layer(p: Position(), sites: crater_sites(sphere, size: largest, seed: 0))
+  return sphere
+    |> SetPosition(offset: Normal() * craters.height)
+    |> SetShadeSmooth()
+}
+</script></bn-view>
+
+    <h3>Which crater, how far</h3>
+    <p class="file">step3_craters.bn: <code>crater_layer</code>, <code>mini_moon</code></p>
+    <bn-view graph="crater_layer" height="480"><script type="text/bn">
+// @module mini_moon_step3
+// @title Mini moon, step 3: one layer of craters, each in the plane of its own normal
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example mini_moon
+
+geometry graph crater_profile(
+    x: Float,
+    floor_depth: Float = -0.6 in -1.0..0.0,
+    rim_width: Float = 0.5 in 0.0..,
+    rim_steepness: Float = 0.8 in 0.0..,
+    smoothness: Float = 0.25 in 0.0..
+) -> (height: Float) {
+  "Height of a crater at x radii from its centre: -1 at the bottom of the bowl, 0 far away"
+  bowl = x * x - 1.0
+  floored = smooth_max(bowl, floor_depth, smoothness)
+  outside = min(x - 1.0 - rim_width, 0.0)
+  rim = rim_steepness * outside * outside
+  return (height: smooth_min(floored, rim, smoothness))
+}
+
+geometry graph crater_sites(surface: Geometry, size: Float = 0.3 in 0.0.., seed: Int) -> Geometry {
+  "Crater centres on a surface, at least three radii apart: the craters of one layer never touch"
+  apart = size * 3.0
+  sites = surface
+    |> DistributePointsOnFaces[POISSON](
+      distance_min: apart,
+      density_max: 4.0 / (apart * apart),
+      seed: seed)
+  return sites.points
+    |> StoreNamedAttribute[FLOAT_VECTOR](name: "normal", value: sites.normal)
+    |> StoreNamedAttribute(
+      name: "radius",
+      value: RandomValue(min: size * 0.5, max: size, seed: seed))
+    |> StoreNamedAttribute(name: "age", value: RandomValue(seed: seed + 1))
+}
+
+geometry graph crater_layer(
+    p: Vector,
+    sites: Geometry,
+    depth: Float = 0.5 in 0.0..
+) -> (height: Float) {
+  "The height a layer of craters gives a point: from the nearest site, in the plane of its normal"
+  i = SampleNearest(sites, sample_position: p).index
+  centre = SampleIndex[FLOAT_VECTOR](sites, value: Position(), index: i)
+  n = SampleIndex[FLOAT_VECTOR](
+    sites,
+    value: NamedAttribute[FLOAT_VECTOR](name: "normal"),
+    index: i)
+  radius = SampleIndex(sites, value: NamedAttribute(name: "radius"), index: i)
+  age = SampleIndex(sites, value: NamedAttribute(name: "age"), index: i)
+  v = p - centre
+  across = v - n * (v ⋅ n)
+  wobble = NoiseTexture(vector: p / radius, scale: 1.5).factor
+  x = length(across) / radius * (1.0 + wobble * 0.3)
+  height = crater_profile(x: x).height * radius * depth * (1.0 - age * 0.7)
+  return (height: height)
+}
+
+geometry graph mini_moon(
+    radius: Float = 1.0 in 0.0..,
+    subdivisions: Int = 8 in 1..9,
+    largest: Float = 0.3 in 0.0..
+) -> Geometry {
+  "A sphere and one layer of craters, dug along its normals"
+  sphere = IcoSphere(radius: radius, subdivisions: subdivisions).mesh
+  craters = crater_layer(p: Position(), sites: crater_sites(sphere, size: largest, seed: 0))
+  return sphere
+    |> SetPosition(offset: Normal() * craters.height)
+    |> SetShadeSmooth()
+}
+</script></bn-view>
+    <ol class="steps">
+      <li><strong>The nearest site.</strong> <code>SampleNearest</code> gives its index. <code>SampleIndex</code> then reads, at that index, the site's position, its normal, its radius and its age. The values stored in step 2 are read back here by name.</li>
+      <li><strong>The distance across the crater.</strong> <code>v</code> goes from the centre to the vertex. Its part along the normal, <code>n * (v ⋅ n)</code>, is how far the vertex lies below the plane the crater sits on. Taking it away leaves <code>across</code>, the distance measured in that plane. A crater measured this way stays round on any surface, even when the surface curves away under it.</li>
+      <li><strong>The profile.</strong> <code>x</code> is that distance in radii, bent by a noise between 1.0 and 1.3 so the rim is not a perfect circle. The factor never goes below 1: it only pulls the rim in, so no crater grows past its disc of step 2. The noise follows <code>p / radius</code>: its bumps scale with the crater, a few per rim. Then <code>crater_profile</code> gives the height, times the radius (a large crater is deeper) and <code>depth</code>; old craters, by their <code>age</code>, keep down to 30 % of it.</li>
+      <li><strong>Along the normal.</strong> <code>SetPosition</code> moves each vertex by <code>Normal() * height</code>: down into the bowl, up on the rim, always across the surface, never along a fixed axis.</li>
+    </ol>
+    <p>
+      Between two sites, a vertex switches from one crater to the other where it is equally far from both. There it is 1.5 radii or more from each, outside both discs: both give a height of 0, or nearly, since the sphere curves a little between the discs, and the switch does not show.
+    </p>
+    <figure class="square">
+      <img src="../../../images/tutorials/mini-moon-step3.png" width="800" height="800" loading="lazy" alt="The sphere with a few large craters; on the left edge, two pale crater rims stand out of the dark">
+      <figcaption>Step 3. The largest layer only. On the left, two rims on the night side stand high enough to catch the sun: the summits are lit before the plain around them.</figcaption>
+    </figure>
+
+    <nav class="next"><a href="../2/"><small>Previous</small><span class="n">2.</span> Where the craters go</a><a class="after" href="../4/"><small>Next</small><span class="n">4.</span> Craters of every size</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

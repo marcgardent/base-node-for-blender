@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Install it — Write your own module, step 6 | Base Node tutorials</title>
+  <meta name="description" content="Found next to the file that uses it, waves serves the files of one folder. Installed, it serves every .blend:">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/own-module/6/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/own_module/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../own-module.html">Write your own module</a> / Step 6</nav>
+    <h1><span class="n">6.</span> Install it</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> One file</a></li>
+      <li><a href="../2/"><span class="n">2.</span> The waves on their own</a></li>
+      <li><a href="../3/"><span class="n">3.</span> The material in a third file</a></li>
+      <li><a href="../4/"><span class="n">4.</span> A module others can read</a></li>
+      <li><a href="../5/"><span class="n">5.</span> A module that uses the standard library</a></li>
+      <li><a href="../6/" aria-current="step"><span class="n">6.</span> Install it</a></li>
+    </ol>
+    <p>
+      Found next to the file that uses it, <code>waves</code> serves the files of one folder. Installed, it serves every .blend:
+    </p>
+    <ol class="steps">
+      <li><strong>Choose a Module Folder</strong>: <em>Edit &gt; Preferences &gt; Add-ons &gt; Base Node &gt; Module Folder</em>, any folder of yours.</li>
+      <li><strong>Drop <code>waves.bn</code></strong> from your file manager onto Blender, and pick <em>Install as Library</em>. Its head offers it (<code>@offer library</code>). The dialog shows the title, author, license and version, and where the file goes: <code>use waves ← …/waves.bn</code>. It copies the file there under the name of its <code>@module</code>, never over another text of that name unless you tick <em>Overwrite</em>.</li>
+    </ol>
+    <p>
+      Now step 6 has no <code>waves.bn</code> beside it. Its <code>dunes.bn</code> uses the whole module, <code>use waves</code>, and calls <code>drift</code> twice by its full name: long dunes from the west, then small ones across them, blown 46° from the <code>x</code> axis (<code>direction: 0.8</code>, in radians).
+    </p>
+    <p class="file">step6/dunes.bn: <code>dunes</code></p>
+    <bn-view graph="dunes" height="480"><script type="text/bn">
+// @module dunes
+// @title Write your own module, step 6: the module installed
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example dunes
+
+// No waves.bn next to this file: `use waves` finds the one installed in the Module Folder
+use waves
+
+geometry graph dunes(size: Float = 8.0) -> Geometry {
+  "Two winds: long dunes from the west, small ones across them from the south-west"
+  return Grid(size_x: size, size_y: size, vertices_x: 320, vertices_y: 320).mesh
+    |> waves::drift(height: 0.45, wavelength: 2.6)
+    |> waves::drift(height: 0.06, wavelength: 0.6, direction: 0.8, windward: 0.65, meander: 0.1)
+    |> SetShadeSmooth()
+    |> SetMaterial(material: Sand)
+}
+</script></bn-view>
+    <p>
+      <code>sand.bn</code> is the same as in step 5: its <code>use waves (profile)</code> finds the installed module too. <code>render.py</code> installs <code>waves.bn</code> into an empty Module Folder with the dialog's own operator, then imports this folder.
+    </p>
+    <figure>
+      <img src="../../../images/tutorials/own-module-step6.png" width="960" height="540" loading="lazy" alt="The dunes of step 5 with a second, smaller set of dunes across them: their shaded sides scalloped">
+      <figcaption>Step 6. Two calls of one module: the small dunes scallop the shaded side of the large ones.</figcaption>
+    </figure>
+    <p>
+      Where the module was found matters again when Blender writes a tree back as text. A group from the Module Folder reads back as <code>use waves (drift)</code>. A group found next to an imported file keeps that file's full path: in the same session, the text view writes <code>use waves (drift) from "/…/step5/waves.bn"</code>, a path Blender accepts only until it quits; in a later session, it writes the bodies of <code>drift</code> and <code>profile</code> into the text instead. A module you share is one to install.
+    </p>
+    <div class="cards">
+      <bn-file><script type="text/bn">
+// @module dunes
+// @title Write your own module, step 6: the module installed
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example dunes
+
+// No waves.bn next to this file: `use waves` finds the one installed in the Module Folder
+use waves
+
+geometry graph dunes(size: Float = 8.0) -> Geometry {
+  "Two winds: long dunes from the west, small ones across them from the south-west"
+  return Grid(size_x: size, size_y: size, vertices_x: 320, vertices_y: 320).mesh
+    |> waves::drift(height: 0.45, wavelength: 2.6)
+    |> waves::drift(height: 0.06, wavelength: 0.6, direction: 0.8, windward: 0.65, meander: 0.1)
+    |> SetShadeSmooth()
+    |> SetMaterial(material: Sand)
+}
+</script></bn-file>
+      <bn-file><script type="text/bn">
+// @module sand
+// @title Write your own module, step 6: ripples drawn by the installed module
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups
+
+use waves (profile)
+
+shader(material: true) graph Sand() -> (surface: Shader) {
+  "Pale sand, its colour broken by a fine noise, wind ripples in relief: the profile of the dunes, small"
+  p = TextureCoordinate().object
+  n = NoiseTexture(vector: p, scale: 40.0).factor
+  wobble = NoiseTexture(vector: p, scale: 1.5).factor
+  // Twelve ripples a metre, 4 mm high: a height in metres, as Bump reads it at distance 1.0
+  ripples = profile(p.x * 12.0 + wobble * 3.0, windward: 0.7) * 0.004
+  grey = 0.45 + n * 0.15
+  return (surface: PrincipledBSDF(
+    base_color: CombineColor(red: grey, green: grey * 0.72, blue: grey * 0.45),
+    roughness: 0.9,
+    normal: Bump(strength: 1.0, distance: 1.0, height: ripples)))
+}
+</script></bn-file>
+    </div>
+
+    <nav class="next"><a href="../5/"><small>Previous</small><span class="n">5.</span> A module that uses the standard library</a><a class="after" href="../../own-module.html#stdlib"><small>Next</small>The standard library, read again</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

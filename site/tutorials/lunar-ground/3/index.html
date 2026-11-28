@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A crater in every cell — Lunar ground, step 3 | Base Node tutorials</title>
+  <meta name="description" content="We want hundreds of craters and we will not place them by hand. VoronoiTexture cuts the plane into cells, each one around a random point. For any position on…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/lunar-ground/3/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/lunar_ground/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../lunar-ground.html">Lunar ground</a> / Step 3</nav>
+    <h1><span class="n">3.</span> A crater in every cell</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> A plain that rolls a little</a></li>
+      <li><a href="../2/"><span class="n">2.</span> One crater, from three curves</a></li>
+      <li><a href="../3/" aria-current="step"><span class="n">3.</span> A crater in every cell</a></li>
+      <li><a href="../4/"><span class="n">4.</span> Fade out before the border</a></li>
+      <li><a href="../5/"><span class="n">5.</span> Craters of every size</a></li>
+      <li><a href="../6/"><span class="n">6.</span> A slab under the ground</a></li>
+      <li><a href="../7/"><span class="n">7.</span> Dust: the material</a></li>
+      <li><a href="../8/"><span class="n">8.</span> Details</a></li>
+    </ol>
+    <p>
+      We want hundreds of craters and we will not place them by hand. <code>VoronoiTexture</code> cuts the plane into cells, each one around a random point.
+      For any position on the ground it gives two things we need:
+    </p>
+    <ul>
+      <li><code>distance</code>: how far the position is from the point of its cell. It replaces <code>length(flat)</code>: every cell has its crater centred on its point.</li>
+      <li><code>color</code>: a random colour per cell, the same everywhere in the cell. Its three channels are three random numbers between 0 and 1 for each crater.</li>
+    </ul>
+    <p>We spend these three numbers on the crater of the cell:</p>
+    <table>
+      <tr><th>Channel</th><th>Becomes</th><th>Range</th></tr>
+      <tr><td><code>color.x</code></td><td><code>radius</code></td><td>0.2 to 0.45 of a cell</td></tr>
+      <tr><td><code>color.y</code></td><td><code>here</code>: a crater or none</td><td>true in 80 % of the cells (<code>density</code>)</td></tr>
+      <tr><td><code>color.z</code></td><td><code>age</code>: old craters are shallower</td><td>full depth down to 30 %</td></tr>
+    </table>
+    <p class="file">step3_cells.bn: <code>crater_field</code>, <code>lunar_ground</code></p>
+    <bn-view graph="crater_field" height="480"><script type="text/bn">
+// @module lunar_ground_step3
+// @title Lunar ground, step 3: a crater in each Voronoi cell
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example lunar_ground
+
+geometry graph crater_profile(
+    x: Float,
+    floor_depth: Float = -0.6 in -1.0..0.0,
+    rim_width: Float = 0.5 in 0.0..,
+    rim_steepness: Float = 0.8 in 0.0..,
+    smoothness: Float = 0.25 in 0.0..
+) -> (height: Float) {
+  "Height of a crater at x radii from its centre: -1 at the bottom of the bowl, 0 far away"
+  bowl = x * x - 1.0
+  floored = smooth_max(bowl, floor_depth, smoothness)
+  outside = min(x - 1.0 - rim_width, 0.0)
+  rim = rim_steepness * outside * outside
+  return (height: smooth_min(floored, rim, smoothness))
+}
+
+geometry graph crater_field(
+    p: Vector,
+    scale: Float = 1.5 in 0.0..,
+    seed: Float,
+    density: Float = 0.8 in 0.0..1.0,
+    depth: Float = 0.5 in 0.0..
+) -> (height: Float) {
+  "One crater or none in each Voronoi cell, scale cells per metre"
+  cell = VoronoiTexture["4D"](vector: p, w: seed, scale: scale, randomness: 0.8)
+  radius = 0.2 + cell.color.x * 0.25
+  x = cell.distance / radius
+  here = cell.color.y < density
+  age = cell.color.z
+  height = crater_profile(x: x).height * radius / scale * depth * (1.0 - age * 0.7)
+  return (height: height * here)
+}
+
+geometry graph lunar_ground(
+    size: Float = 4.0 in 0.1..,
+    resolution: Int = 800 in 2..,
+    craters: Float = 1.5 in 0.0..,
+    density: Float = 0.8 in 0.0..1.0
+) -> Geometry {
+  "A square of ground, craters of one size"
+  p = Position()
+  flat = CombineXYZ(x: p.x, y: p.y)
+  plain = (NoiseTexture(vector: flat, scale: 0.4, detail: 3.0).factor - 0.5) * 0.3
+  c = crater_field(p: flat, scale: craters, seed: 0.0, density: density)
+  return Grid(size_x: size, size_y: size, vertices_x: resolution, vertices_y: resolution)
+    |> SetPosition(offset: CombineXYZ(z: plain + c.height))
+}
+</script></bn-view>
+    <p>
+      Voronoi counts distances in cells, and <code>scale</code> is the number of cells per metre: <code>radius / scale</code> is the radius in metres.
+      <code>randomness: 0.8</code> keeps the points from coming too close to each other. The texture is in four dimensions so that <code>w</code> can pick another set of cells: step 5 needs several.
+      Multiplying by <code>here</code>, a Boolean, gives 0 where the cell has no crater.
+    </p>
+    <figure>
+      <img src="../../../images/tutorials/lunar-ground-step3.png" width="640" height="640" loading="lazy" alt="The ground seen from above with a dozen craters; two of them have a thin dark straight line across their rim">
+      <figcaption>Step 3, seen from above. Look at the crater near the top edge and at the one in the middle: a thin straight line cuts their rim.</figcaption>
+    </figure>
+    <p>
+      Those lines are borders between cells. A crater reaches 1.5 radii with its rim, up to 0.68 of a cell, but its cell's border may be closer than that.
+      Across the border, the ground belongs to the next cell, whose crater is elsewhere: the height jumps from the rim to the plain in one row of vertices.
+    </p>
+
+    <nav class="next"><a href="../2/"><small>Previous</small><span class="n">2.</span> One crater, from three curves</a><a class="after" href="../4/"><small>Next</small><span class="n">4.</span> Fade out before the border</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+
+</body>
+</html>

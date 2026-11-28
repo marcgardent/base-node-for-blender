@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The material in a third file — Write your own module, step 3 | Base Node tutorials</title>
+  <meta name="description" content="The material moves too, into sand.bn. But not as a module: use brings node groups, and a material is no node group. dunes.bn has no use sand; it keeps…">
+  <link rel="canonical" href="https://blender.basenode.ludopant.com/tutorials/own-module/3/">
+  <link rel="stylesheet" href="../../tutorials.css">
+  <script type="module" src="../../../view/bn-view.js"></script>
+  <script type="module" src="../../../view/bn-file.js"></script>
+</head>
+<body>
+  <!-- Written by examples/tutorials/page.py from examples/tutorials/own_module/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../../../index.html"><i></i>Base Node</a>
+    <nav><a href="../../../start/">Install</a><a href="../../index.html" aria-current="page">Tutorials</a><a href="../../../reference/">Reference</a><a href="../../../developers.html">Developers</a><a href="../../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../../../start/">Install</a></div></header>
+  <div class="wrap">
+
+    <nav class="crumbs"><a href="../../index.html">Tutorials</a> / <a href="../../own-module.html">Write your own module</a> / Step 3</nav>
+    <h1><span class="n">3.</span> The material in a third file</h1>
+    <ol class="step-nav">
+      <li><a href="../1/"><span class="n">1.</span> One file</a></li>
+      <li><a href="../2/"><span class="n">2.</span> The waves on their own</a></li>
+      <li><a href="../3/" aria-current="step"><span class="n">3.</span> The material in a third file</a></li>
+      <li><a href="../4/"><span class="n">4.</span> A module others can read</a></li>
+      <li><a href="../5/"><span class="n">5.</span> A module that uses the standard library</a></li>
+      <li><a href="../6/"><span class="n">6.</span> Install it</a></li>
+    </ol>
+    <p>
+      The material moves too, into <code>sand.bn</code>. But not as a module: <code>use</code> brings node groups, and a material is no node group. <code>dunes.bn</code> has no <code>use sand</code>; it keeps <code>SetMaterial(material: Sand)</code>, a name, which finds the material <em>Sand</em> of the .blend, whichever file made it.
+    </p>
+    <p class="file">step3/sand.bn: <code>Sand</code></p>
+    <bn-view graph="Sand" height="480"><script type="text/bn">
+// @module sand
+// @title Write your own module, step 3: the material in a file of its own
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups
+
+shader(material: true) graph Sand() -> (surface: Shader) {
+  "Pale sand, rough, its colour broken by a fine noise"
+  n = NoiseTexture(scale: 40.0).factor
+  grey = 0.45 + n * 0.15
+  return (surface: PrincipledBSDF(
+    base_color: CombineColor(red: grey, green: grey * 0.72, blue: grey * 0.45),
+    roughness: 0.9))
+}
+</script></bn-view>
+    <p class="file">step3/dunes.bn: <code>dunes</code></p>
+    <bn-view graph="dunes" height="480"><script type="text/bn">
+// @module dunes
+// @title Write your own module, step 3: three files
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example dunes
+
+use waves (lift)
+
+geometry graph dunes(size: Float = 8.0) -> Geometry {
+  "A square of sand, lifted by the waves of the module waves, in the material Sand of sand.bn"
+  return Grid(size_x: size, size_y: size, vertices_x: 320, vertices_y: 320).mesh
+    |> lift(height: 0.3, frequency: 2.0)
+    |> SetShadeSmooth()
+    |> SetMaterial(material: Sand)
+}
+</script></bn-view>
+    <p>
+      So <code>sand.bn</code> must be imported before <code>dunes.bn</code>, or with it: choose both in one <em>File &gt; Import</em>, and the add-on imports again, after the others, a file that named a material it did not find yet. Imported alone, <code>dunes</code> is built with a warning for the missing material, and the ground has no material.
+      <code>waves.bn</code> is unchanged, still found beside <code>dunes.bn</code>.
+    </p>
+    <figure>
+      <img src="../../../images/tutorials/own-module-step3.png" width="960" height="540" loading="lazy" alt="The same three waves as in step 1">
+      <figcaption>Step 3. Three files, still the picture of step 1, to the pixel.</figcaption>
+    </figure>
+    <div class="cards">
+      <bn-file><script type="text/bn">
+// @module dunes
+// @title Write your own module, step 3: three files
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups, example
+// @example dunes
+
+use waves (lift)
+
+geometry graph dunes(size: Float = 8.0) -> Geometry {
+  "A square of sand, lifted by the waves of the module waves, in the material Sand of sand.bn"
+  return Grid(size_x: size, size_y: size, vertices_x: 320, vertices_y: 320).mesh
+    |> lift(height: 0.3, frequency: 2.0)
+    |> SetShadeSmooth()
+    |> SetMaterial(material: Sand)
+}
+</script></bn-file>
+      <bn-file><script type="text/bn">
+// @module sand
+// @title Write your own module, step 3: the material in a file of its own
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups
+
+shader(material: true) graph Sand() -> (surface: Shader) {
+  "Pale sand, rough, its colour broken by a fine noise"
+  n = NoiseTexture(scale: 40.0).factor
+  grey = 0.45 + n * 0.15
+  return (surface: PrincipledBSDF(
+    base_color: CombineColor(red: grey, green: grey * 0.72, blue: grey * 0.45),
+    roughness: 0.9))
+}
+</script></bn-file>
+      <bn-file><script type="text/bn">
+// @module waves
+// @title Write your own module, step 3: the waves on their own
+// @author Base Node tutorials
+// @license MIT OR Apache-2.0
+// @offer groups
+
+// Waves along x, to lift any mesh. `use waves` finds this file by its name: waves.bn
+
+geometry graph lift(geometry: Geometry, height: Float = 0.2, frequency: Float = 4.0) -> Geometry {
+  "Waves along x: each point raised by a sine of its x"
+  p = Position()
+  z = sin(p.x * frequency) * height
+  return SetPosition(geometry, offset: CombineXYZ(z: z))
+}
+</script></bn-file>
+    </div>
+
+    <nav class="next"><a href="../2/"><small>Previous</small><span class="n">2.</span> The waves on their own</a><a class="after" href="../4/"><small>Next</small><span class="n">4.</span> A module others can read</a></nav>
+
+    <footer>
+      Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>
+    </footer>
+  </div>
+</body>
+</html>

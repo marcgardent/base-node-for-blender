@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python package — base-node and base-node-blender, without dependencies | Base Node for developers</title>
+<meta name="description" content="The Python packages of Base Node: parse, format and check .bn texts against Blender&#x27;s targets, from a script or the command line.">
+<link rel="canonical" href="https://blender.basenode.ludopant.com/developers/python/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Base Node for Blender">
+<meta property="og:title" content="Python package — base-node and base-node-blender, without dependencies | Base Node for developers">
+<meta property="og:description" content="The Python packages of Base Node: parse, format and check .bn texts against Blender&#x27;s targets, from a script or the command line.">
+<meta property="og:url" content="https://blender.basenode.ludopant.com/developers/python/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="../../site.css">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Python package — base-node and base-node-blender, without dependencies",
+  "description": "The Python packages of Base Node: parse, format and check .bn texts against Blender's targets, from a script or the command line.",
+  "url": "https://blender.basenode.ludopant.com/developers/python/",
+  "inLanguage": "en",
+  "isPartOf": {
+   "@type": "WebSite",
+   "name": "Base Node for Blender",
+   "url": "https://blender.basenode.ludopant.com/"
+  }
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Home",
+    "item": "https://blender.basenode.ludopant.com/index.html"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Developers",
+    "item": "https://blender.basenode.ludopant.com/developers.html"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "Python package",
+    "item": "https://blender.basenode.ludopant.com/developers/python/"
+   }
+  ]
+ }
+]
+</script>
+</head>
+<body>
+<!-- Hand-written page of the site: edit it here. Its style is site.css, shared with the pages base-node docs writes. -->
+<header class="top"><div class="in"><a class="logo" href="../../index.html"><i></i>Base Node</a>
+<nav><a href="../../start/">Install</a><a href="../../tutorials/">Tutorials</a><a href="../../reference/">Reference</a><a href="../../developers.html" aria-current="page">Developers</a><a href="../../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav><a class="cta" href="../../start/">Install</a></div></header>
+<div class="shell"><aside><h4>Developers</h4>
+<a href="../../developers.html">Overview</a>
+<a class="sub" href="../examples/">Examples</a>
+<a class="sub" href="../targets/">Targets</a>
+<a class="sub" href="../view/">Web component</a>
+<a class="sub" href="../python/" aria-current="page">Python package</a>
+<a class="sub" href="../rust/">Rust and WASM</a>
+<a class="sub" href="../stdlib/">Standard library sources</a></aside><main>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../../index.html">Home</a><span><a href="../../developers.html">Developers</a></span></nav>
+<h1>Python package</h1>
+<p class="lead">base-node and base-node-blender, without dependencies.</p>
+
+        <p>Zero-dependency packages: <code>base-node</code>, the core (lexer, parser, canonical formatter, the CLI), from <a href="https://github.com/marcgardent/base-node-language">base-node-language</a>, and <code>base-node-blender</code>, Blender's nodes (typechecker, target checker, its commands of the CLI).</p>
+        <pre><code># Install from GitHub
+pip install "base-node @ git+https://github.com/marcgardent/base-node-language.git#subdirectory=python" \
+  "base-node-blender @ git+https://github.com/marcgardent/base-node-for-blender.git#subdirectory=python"
+
+# CLI
+base-node fmt file.bn
+base-node check file.bn</code></pre>
+        <pre><code>import base_node as bn
+import base_node_blender as blender
+
+ast = bn.parse(source)
+code = bn.format_source(source)
+issues = blender.check_target(ast, "blender gltf")</code></pre>
+        <p>License: <code>MIT OR Apache-2.0</code></p>
+      
+<nav class="next"><a href="../view/"><small>Previous</small>Web component</a><a class="after" href="../rust/"><small>Next</small>Rust and WASM</a></nav>
+</main></div>
+<footer class="site"><div class="in"><nav><a href="../../index.html">Home</a><a href="../../start/">Install</a><a href="../../tutorials/">Tutorials</a><a href="../../reference/">Reference</a>
+<a href="../../reference/stdlib/">Standard library</a><a href="../../developers.html">Developers</a><a href="../../state-of-the-art-autumn-2026.html">Compare</a>
+<a href="https://ludopant.com/basenode-packs/">Packs by the author</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+<span>Base Node Language — MIT OR Apache-2.0 (Blender host binding: GPL-3.0-or-later) · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a></span></div></footer>
+
+</body>
+</html>

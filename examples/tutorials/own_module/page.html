@@ -11,15 +11,10 @@
 </head>
 <body>
   <!-- Written by examples/tutorials/page.py from examples/tutorials/own_module/page.html: edit those, not this file. -->
+  <header class="top"><div class="in"><a class="logo" href="../index.html"><i></i>Base Node</a>
+    <nav><a href="../start/">Install</a><a href="index.html" aria-current="page">Tutorials</a><a href="../reference/">Reference</a><a href="../developers.html">Developers</a><a href="../state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav>
+    <a class="cta" href="../start/">Install</a></div></header>
   <div class="wrap">
-    <header>
-      <a class="home" href="../index.html">base-node (.bn)</a>
-      <nav>
-        <a href="index.html">Tutorials</a>
-        <a href="../reference/index.html">Reference</a>
-        <a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a>
-      </nav>
-    </header>
 
     <h1>Write your own module</h1>
     <p class="lead">
@@ -33,7 +28,7 @@
 
     <h2 id="before">Before you start</h2>
     <p>
-      You need Blender 5 and the <a href="../index.html#blender">Base Node add-on</a>. Everything here is free: the language, the add-on and the standard library.
+      You need Blender 5 and the <a href="../start/">Base Node add-on</a>. Everything here is free: the language, the add-on and the standard library.
     </p>
     <p>
       A step here is not one file but a folder of them: <code>step2/dunes.bn</code> uses <code>step2/waves.bn</code>, which must lie beside it. Each block below is one file, its code beside the nodes it builds; the cards at the end of each step are its files to download, named as Blender will look for them. To try a step:
@@ -162,7 +157,7 @@
       <li><strong>A description.</strong> The string at the head of a graph becomes the node group's description in Blender.</li>
       <li><strong>Each input documented.</strong> <code>height: Float(subtype: DISTANCE, description: "…")</code>: the description is the input's tooltip, and the subtype is Blender's, the unit it shows: <code>DISTANCE</code> in metres, <code>ANGLE</code> in degrees though the value is in radians, <code>FACTOR</code> as a slider.</li>
       <li><strong>Ranges.</strong> <code>= 0.2 in 0.0..</code>: a default, and the least value Blender lets you type in the modifier's panel. A height below zero would only turn the waves over.</li>
-      <li><strong>Sections.</strong> A comment written <code>// ---- Lifting a mesh ----</code> groups the graphs that follow. In the standard library, the reference page of each module (<a href="../reference/stdlib-math.html"><code>stdlib-math.html</code></a>) is written from these: the head's description, the comment under it, a section per <code>// ----</code> line, and per graph its description and a table of its inputs, with their defaults and ranges.</li>
+      <li><strong>Sections.</strong> A comment written <code>// ---- Lifting a mesh ----</code> groups the graphs that follow. In the standard library, the reference page of each module (<a href="../reference/stdlib/math/"><code>stdlib-math.html</code></a>) is written from these: the head's description, the comment under it, a section per <code>// ----</code> line, and per graph its description and a table of its inputs, with their defaults and ranges.</li>
     </ul>
     <p>
       <code>lift</code> also gains an input, <code>direction</code>, to run its waves at any angle. Its default, 0, is the <code>x</code> axis: a call written for step 3 means the same thing, and draws the same waves. That is the rule the standard library keeps between its versions:
