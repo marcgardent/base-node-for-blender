@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Base Node — a language dedicated to Blender&#x27;s nodes</title>
-<meta name="description" content=".bn writes Blender&#x27;s Geometry Nodes, shaders and compositor as typed graphs. A free add-on and a standard library of 186 node groups, as assets for Blender 5.2 and 5.3.">
+<title>186 free node groups for Blender: Geometry Nodes, shaders, compositor | Base Node</title>
+<meta name="description" content="A free standard library of 186 node groups for Blender 5.2 LTS and 5.3: SDFs, curves, patterns, noise, masks and grades, to drag from the Asset Browser.">
 <link rel="canonical" href="https://blender.basenode.ludopant.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Base Node for Blender">
-<meta property="og:title" content="Base Node — a language dedicated to Blender&#x27;s nodes">
-<meta property="og:description" content=".bn writes Blender&#x27;s Geometry Nodes, shaders and compositor as typed graphs. A free add-on and a standard library of 186 node groups, as assets for Blender 5.2 and 5.3.">
+<meta property="og:title" content="186 free node groups for Blender: Geometry Nodes, shaders, compositor | Base Node">
+<meta property="og:description" content="A free standard library of 186 node groups for Blender 5.2 LTS and 5.3: SDFs, curves, patterns, noise, masks and grades, to drag from the Asset Browser.">
 <meta property="og:url" content="https://blender.basenode.ludopant.com/">
-<meta property="og:image" content="https://blender.basenode.ludopant.com/images/showcase-erosion.png">
+<meta property="og:image" content="https://blender.basenode.ludopant.com/images/showcase-chrono-hud.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
@@ -20,8 +20,8 @@
 {
  "@context": "https://schema.org",
  "@type": "TechArticle",
- "headline": "Base Node — a language dedicated to Blender's nodes",
- "description": ".bn writes Blender's Geometry Nodes, shaders and compositor as typed graphs. A free add-on and a standard library of 186 node groups, as assets for Blender 5.2 and 5.3.",
+ "headline": "186 free node groups for Blender: Geometry Nodes, shaders, compositor",
+ "description": "A free standard library of 186 node groups for Blender 5.2 LTS and 5.3: SDFs, curves, patterns, noise, masks and grades, to drag from the Asset Browser.",
  "url": "https://blender.basenode.ludopant.com/",
  "inLanguage": "en",
  "isPartOf": {
@@ -29,81 +29,74 @@
   "name": "Base Node for Blender",
   "url": "https://blender.basenode.ludopant.com/"
  },
- "image": "https://blender.basenode.ludopant.com/images/showcase-erosion.png"
+ "image": "https://blender.basenode.ludopant.com/images/showcase-chrono-hud.png"
 }
 </script>
 </head>
 <body>
 <!-- Hand-written page of the site: edit it here. Its style is site.css, shared with the pages base-node docs writes. -->
 <header class="top"><div class="in"><a class="logo" href="index.html"><i></i>Base Node</a>
-<nav><a href="start/">Install</a><a href="tutorials/">Tutorials</a><a href="reference/">Reference</a><a href="developers.html">Developers</a><a href="state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav><a class="cta" href="start/">Install</a></div></header>
+<nav><a href="start/">Install</a><a href="tutorials/">Tutorials</a><a href="reference/">Reference</a><a href="developers.html">Developers</a><a href="state-of-the-art-autumn-2026.html">Compare</a><a href="https://github.com/marcgardent/base-node-for-blender">GitHub</a></nav><a class="cta" href="start/">Get the library</a></div></header>
 <div class="page">
 <section class="big" style="margin-top:2rem">
 <div>
-<p class="kicker">Base Node for Blender · free, open source</p>
-<h1>A language dedicated<br><span>to Blender's nodes.</span></h1>
-<p class="sub"><code>.bn</code> writes Geometry Nodes, shaders and the compositor as typed graphs you can read, diff and review in git.
-Its strength is a standard library of ready-made graphs, delivered as Blender assets or with the add-on's editor.</p>
-<div class="actions"><a class="btn primary" href="start/">Install the free add-on</a><a class="btn" href="tutorials/">Start a tutorial</a>
-<a class="btn" href="reference/stdlib/">Browse the 186 graphs</a></div>
+<p class="kicker">Free standard library · Blender 5.2 LTS and 5.3</p>
+<h1>186 node groups,<br><span>ready to drag.</span></h1>
+<p class="sub">SDFs, curves, patterns, noise, masks, merges and grades for Geometry Nodes, shaders and the compositor.
+Add the library once, then drag them from Blender's Asset Browser into any node tree.</p>
+<div class="actions"><a class="btn primary" href="start/">Add the library to Blender</a>
+<a class="btn" href="reference/stdlib/">Browse the 186 node groups</a></div>
 </div>
-<div class="shot"><div class="bar"><span>erosion.bn</span><span>1 of its graphs</span></div>
-<pre><code>geometry <span class="kw">graph</span> <span class="fn">neighbour</span>(grid: <span class="ty">Geometry</span>, v: <span class="ty">Float</span>, di: <span class="ty">Int</span>, dj: <span class="ty">Int</span>, n: <span class="ty">Int</span>, edge: <span class="ty">Float</span>) -&gt; <span class="ty">Float</span> {
-  i = <span class="fn">floor</span>(<span class="fn">Index</span>() / n) + di
-  j = <span class="fn">mod</span>(<span class="fn">Index</span>(), n) + dj
-  inside = i &gt;= <span class="num">0</span> <span class="kw">and</span> i &lt; n <span class="kw">and</span> j &gt;= <span class="num">0</span> <span class="kw">and</span> j &lt; n
-  <span class="kw">return</span> inside ? <span class="fn">SampleIndex</span>(grid, value: v, index: i * n + j) : edge
-}</code></pre>
-<img class="wide" src="images/showcase-erosion.png" alt="A terrain carved by hydraulic erosion, built by examples/erosion.bn" width="960" height="640"></div>
+<div class="thumbs" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0"><a href="reference/stdlib/math/fbm/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/fbm.webp" alt="The fbm node group" width="128" height="128">fbm</a><a href="reference/stdlib/sdf2d/sdf-star-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-star-2d.webp" alt="The sdf star 2d node group" width="128" height="128">sdf star 2d</a><a href="reference/stdlib/patterns2d/hexagonal-grid-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/hexagonal-grid-2d.webp" alt="The hexagonal grid 2d node group" width="128" height="128">hexagonal grid 2d</a><a href="reference/stdlib/curves2d/ring-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/ring-2d.webp" alt="The ring 2d node group" width="128" height="128">ring 2d</a><a href="reference/stdlib/sdf2d/sdf-rounded-box-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-rounded-box-2d.webp" alt="The sdf rounded box 2d node group" width="128" height="128">sdf rounded box 2d</a><a href="reference/stdlib/curves2d/ribbon-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/ribbon-2d.webp" alt="The ribbon 2d node group" width="128" height="128">ribbon 2d</a><a href="reference/stdlib/sdf2d/sdf-hexagon-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-hexagon-2d.webp" alt="The sdf hexagon 2d node group" width="128" height="128">sdf hexagon 2d</a><a href="reference/stdlib/sdf2d/sdf-cross-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-cross-2d.webp" alt="The sdf cross 2d node group" width="128" height="128">sdf cross 2d</a><a href="reference/stdlib/curves2d/wave-curve-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/wave-curve-2d.webp" alt="The wave curve 2d node group" width="128" height="128">wave curve 2d</a></div>
 </section>
 
 <div class="facts">
-<a class="card" href="reference/stdlib/"><span class="kicker">01 · Standard library</span><b style="font-family:var(--head);font-size:1.15rem">12 modules, 186 graphs</b>
-<span>SDFs, curves, patterns, noise, masks, merges and grades: as assets in the Asset Browser, or <code>use</code>d in a text.</span></a>
-<a class="card" href="reference/language/"><span class="kicker">02 · A dedicated language</span><b style="font-family:var(--head);font-size:1.15rem">Typed graphs, not a script</b>
-<span>Calls by name, zones, tuples, modules: the add-on turns the text into nodes while you type, and the nodes back into text.</span></a>
-<a class="card" href="reference/nodes/"><span class="kicker">03 · Every tree</span><b style="font-family:var(--head);font-size:1.15rem">Geometry, shader, compositor</b>
-<span>Every node of Blender, each on its page, with the targets that take it: Blender 5.2 LTS and 5.3.</span></a>
+<a class="card" href="start/#assets"><span class="kicker">01 · In the Asset Browser</span><b style="font-family:var(--head);font-size:1.15rem">Drag, drop, done</b>
+<span>Each group has its thumbnail and its catalog: Base Node › module › family. Nothing to copy by hand.</span></a>
+<a class="card" href="reference/stdlib/"><span class="kicker">02 · Every tree</span><b style="font-family:var(--head);font-size:1.15rem">Geometry, shader, compositor</b>
+<span>A group works in each kind of tree that has its nodes; each page says where it builds.</span></a>
+<a class="card" href="#text"><span class="kicker">03 · Bonus</span><b style="font-family:var(--head);font-size:1.15rem">Read any group as text</b>
+<span>With the free add-on, <kbd>Alt</kbd>+<kbd>Z</kbd> shows a node tree as a <code>.bn</code> text you can edit, diff and paste.</span></a>
 </div>
 
 <section id="free">
-<p class="kicker">The standard library, ready to drag</p>
-<h2 style="margin-top:0">186 node groups in the Asset Browser</h2>
+<p class="kicker">Add it once</p>
+<h2 style="margin-top:0">In Blender 5.3 or 5.2</h2>
 <div class="use">
-<div class="box"><p class="k">BLENDER 5.3 · LATEST</p><p>Install the extension <i>Base Node Standard Library</i> from the Base Node repository. Nothing to copy by hand.</p></div>
+<div class="box"><p class="k">BLENDER 5.3 · LATEST</p><p>Add the Base Node repository in <b>Preferences › Get Extensions › Repositories</b>, then install the extension <i>Base Node Standard Library</i>.</p><div class="copy"><code>https://blender.basenode.ludopant.com/extensions/index.json</code><button type="button" data-copy="https://blender.basenode.ludopant.com/extensions/index.json">Copy</button></div></div>
 <div class="box"><p class="k">BLENDER 5.2 · LTS</p><p>Add this address as a remote library in <b>Preferences › File Paths › Asset Libraries</b>.</p><div class="copy"><code>https://blender.basenode.ludopant.com/assets/5.2/</code><button type="button" data-copy="https://blender.basenode.ludopant.com/assets/5.2/">Copy</button></div></div>
 </div>
-<div class="thumbs"><a href="reference/stdlib/math/fbm/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/fbm.webp" alt="The fbm node group" loading="lazy" width="128" height="128">fbm</a><a href="reference/stdlib/sdf2d/sdf-star-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-star-2d.webp" alt="The sdf star 2d node group" loading="lazy" width="128" height="128">sdf star 2d</a><a href="reference/stdlib/patterns2d/hexagonal-grid-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/hexagonal-grid-2d.webp" alt="The hexagonal grid 2d node group" loading="lazy" width="128" height="128">hexagonal grid 2d</a><a href="reference/stdlib/curves2d/ring-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/ring-2d.webp" alt="The ring 2d node group" loading="lazy" width="128" height="128">ring 2d</a><a href="reference/stdlib/sdf2d/sdf-rounded-box-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-rounded-box-2d.webp" alt="The sdf rounded box 2d node group" loading="lazy" width="128" height="128">sdf rounded box 2d</a><a href="reference/stdlib/math/bias/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/bias.webp" alt="The bias node group" loading="lazy" width="128" height="128">bias</a><a href="reference/stdlib/curves2d/ribbon-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/ribbon-2d.webp" alt="The ribbon 2d node group" loading="lazy" width="128" height="128">ribbon 2d</a><a href="reference/stdlib/sdf2d/sdf-hexagon-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-hexagon-2d.webp" alt="The sdf hexagon 2d node group" loading="lazy" width="128" height="128">sdf hexagon 2d</a><a href="reference/stdlib/sdf2d/sdf-cross-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-cross-2d.webp" alt="The sdf cross 2d node group" loading="lazy" width="128" height="128">sdf cross 2d</a><a href="reference/stdlib/curves2d/wave-curve-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/wave-curve-2d.webp" alt="The wave curve 2d node group" loading="lazy" width="128" height="128">wave curve 2d</a><a href="reference/stdlib/sdf2d/sdf-arc-2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-arc-2d.webp" alt="The sdf arc 2d node group" loading="lazy" width="128" height="128">sdf arc 2d</a><a href="reference/stdlib/math/ease-in-out/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/ease-in-out.webp" alt="The ease in out node group" loading="lazy" width="128" height="128">ease in out</a></div>
-<p><a href="start/#assets">How to add the library</a> · <a href="reference/stdlib/">Every module and graph →</a></p>
+<p><a href="start/">Step by step →</a></p>
 </section>
 
-<section id="blender">
-<p class="kicker">Three ways in</p>
-<h2 style="margin-top:0">Where do you start?</h2>
-<div class="grid two" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-<a class="card" href="start/"><b>I want it in Blender</b><span>Add the repository, install the add-on, press <kbd>Alt</kbd>+<kbd>Z</kbd> in a node editor. Two minutes.</span></a>
-<a class="card" href="tutorials/"><b>I want to learn</b><span>Step-by-step tutorials, each step a complete file and the picture it renders. Start with Shaping motion.</span></a>
-<a class="card" href="reference/"><b>I want to look something up</b><span>The language, every node of Blender and every graph of the library, one page each.</span></a>
-</div>
+<section id="modules">
+<p class="kicker">What is inside</p>
+<h2 style="margin-top:0">12 modules, a page for every group</h2>
+<div class="grid two"><a class="card thumb" href="reference/stdlib/curves2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/morph-curves-2d.webp" alt="" loading="lazy" width="64" height="64"><div><b>curves2d</b> <span class="tag">7</span><br><span>2D curves, resampling, curvature analysis, and path operations</span></div></a><a class="card thumb" href="reference/stdlib/fillet2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/fillet-polygon.webp" alt="" loading="lazy" width="64" height="64"><div><b>fillet2d</b> <span class="tag">4</span><br><span>Fillets, chamfers, and bevels for 2D polygonal curves and corners</span></div></a><a class="card thumb" href="reference/stdlib/grade/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/correct-range.webp" alt="" loading="lazy" width="64" height="64"><div><b>grade</b> <span class="tag">20</span><br><span>Compositor colour tools on premultiplied images: Nuke&#x27;s Grade and ColorCorrect, saturation by Rec. 709, Rec.…</span></div></a><a class="card thumb" href="reference/stdlib/mask2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/box-mask.webp" alt="" loading="lazy" width="64" height="64"><div><b>mask2d</b> <span class="tag">9</span><br><span>Compositor masks drawn by signed distance fields: disk, box, polygon, star, outline, letterbox</span></div></a><a class="card thumb" href="reference/stdlib/math/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/gain.webp" alt="" loading="lazy" width="64" height="64"><div><b>math</b> <span class="tag">47</span><br><span>Mathematical toolkit for Geometry Nodes: shaping curves, waves, vectors, SDFs, and noise distributions</span></div></a><a class="card thumb" href="reference/stdlib/merge/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/with-alpha.webp" alt="" loading="lazy" width="64" height="64"><div><b>merge</b> <span class="tag">32</span><br><span>Compositor Merge operations on premultiplied images: Porter-Duff over, under, in, out, atop, xor, stencil…</span></div></a><a class="card thumb" href="reference/stdlib/patterns2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/hexagonal-grid-2d.webp" alt="" loading="lazy" width="64" height="64"><div><b>patterns2d</b> <span class="tag">5</span><br><span>2D procedural patterns, tilings, grids, radial arrays, and geometric motifs</span></div></a><a class="card thumb" href="reference/stdlib/planar2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/planar-faces.webp" alt="" loading="lazy" width="64" height="64"><div><b>planar2d</b> <span class="tag">4</span><br><span>Planar map partitioning, intersection splitting, face extraction, and region boundaries</span></div></a><a class="card thumb" href="reference/stdlib/qc/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/color-bars.webp" alt="" loading="lazy" width="64" height="64"><div><b>qc</b> <span class="tag">24</span><br><span>Compositor quality control after Nuke: the test patterns of its image generators (SMPTE colour bars at 75 %…</span></div></a><a class="card thumb" href="reference/stdlib/sdf2d/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/sdf-segment-2d.webp" alt="" loading="lazy" width="64" height="64"><div><b>sdf2d</b> <span class="tag">17</span><br><span>2D signed distance fields, boolean operations, and 2D primitive SDF shapes</span></div></a><a class="card thumb" href="reference/stdlib/stmap/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/uv-ramp.webp" alt="" loading="lazy" width="64" height="64"><div><b>stmap</b> <span class="tag">12</span><br><span>Compositor image remapping by STMaps after Nuke&#x27;s STMap: the identity UV ramp, an STMap applied with its…</span></div></a><a class="card thumb" href="reference/stdlib/toon/"><img src="assets/5.3/base-node-stdlib_thumbnails/Nodetree/toon.webp" alt="" loading="lazy" width="64" height="64"><div><b>toon</b> <span class="tag">5</span><br><span>EEVEE toon shading lit light by light (Blender 5.3 lighting nodes): a hard band per light, its threshold and…</span></div></a></div>
 </section>
 
 <section id="tutorials">
-<p class="kicker">Written in .bn</p>
-<h2 style="margin-top:0">What a text builds</h2>
+<p class="kicker">Made with Base Node</p>
+<h2 style="margin-top:0">What node trees can build</h2>
 <div class="reel">
-<figure><video autoplay loop muted playsinline poster="images/showcase-chrono-hud.png" width="960" height="640"><source src="images/showcase-chrono-hud.mp4" type="video/mp4"></video><figcaption>chrono_hud.bn — free modules</figcaption></figure>
-<figure><video autoplay loop muted playsinline poster="images/showcase-metaball-symphony.png" width="960" height="640"><source src="images/showcase-metaball-symphony.mp4" type="video/mp4"></video><figcaption>metaball_symphony.bn</figcaption></figure>
-<figure><video autoplay loop muted playsinline poster="images/showcase-differential-growth.png" width="960" height="640"><source src="images/showcase-differential-growth.mp4" type="video/mp4"></video><figcaption>differential_growth.bn</figcaption></figure>
-<figure><video autoplay loop muted playsinline poster="images/showcase-reaction-diffusion.png" width="960" height="640"><source src="images/showcase-reaction-diffusion.mp4" type="video/mp4"></video><figcaption>reaction_diffusion.bn</figcaption></figure>
+<figure><video autoplay loop muted playsinline poster="images/showcase-chrono-hud.png" width="960" height="640"><source src="images/showcase-chrono-hud.mp4" type="video/mp4"></video><figcaption>A HUD from sdf2d, curves2d and patterns2d</figcaption></figure>
+<figure><video autoplay loop muted playsinline poster="images/showcase-metaball-symphony.png" width="960" height="640"><source src="images/showcase-metaball-symphony.mp4" type="video/mp4"></video><figcaption>metaball_symphony</figcaption></figure>
+<figure><video autoplay loop muted playsinline poster="images/showcase-differential-growth.png" width="960" height="640"><source src="images/showcase-differential-growth.mp4" type="video/mp4"></video><figcaption>differential_growth</figcaption></figure>
+<figure><video autoplay loop muted playsinline poster="images/showcase-reaction-diffusion.png" width="960" height="640"><source src="images/showcase-reaction-diffusion.mp4" type="video/mp4"></video><figcaption>reaction_diffusion</figcaption></figure>
 </div>
-<p><a href="developers/examples/">Read their code →</a> · <a href="tutorials/">Every tutorial →</a></p>
+<p><a href="tutorials/">Step-by-step tutorials →</a></p>
 </section>
 
-<section id="copy-paste">
-<p class="kicker">Try it in 30 seconds</p>
-<h2 style="margin-top:0">Paste a graph into Blender</h2>
-<p>With the add-on installed: copy this, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> in a Geometry Node editor, then <em>Add as Modifier</em>.
-Columns on a grid rise with a ripple from the centre (<a href="https://github.com/marcgardent/base-node-for-blender/blob/main/examples/ripples.bn"><code>examples/ripples.bn</code></a>).</p>
+<section id="text">
+<p class="kicker">Bonus, for those who want it</p>
+<h2 style="margin-top:0">Every node tree as a text</h2>
+<div class="big" style="margin-top:0;align-items:start">
+<div>
+<p>The free <b>Base Node</b> add-on reads any node tree as <code>.bn</code>, a language dedicated to Blender's nodes, and builds the nodes back while you type.
+Diff a tree in git, review it, paste it into another file, or write it from scratch. The library's groups are written in it.</p>
+<p id="copy-paste">Try it: with the add-on, copy this, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> in a Geometry Node editor, then <em>Add as Modifier</em>.</p>
+<div class="actions"><a class="btn" href="start/#addon">Install the add-on</a><a class="btn" href="reference/language/">The language</a><a class="btn" href="developers.html">Developers</a></div>
+</div>
 <div class="shot"><div class="bar"><span>ripples.bn</span><button type="button" data-copy="use math (palette, sine01)
 
 geometry graph ripples(count: Int = 40 in 2.., waves: Float = 2.5, height: Float = 0.6) -&gt; Geometry {
@@ -130,6 +123,7 @@ geometry <span class="kw">graph</span> <span class="fn">ripples</span>(count: <s
     |&gt; <span class="fn">RealizeInstances</span>()
     |&gt; <span class="fn">StoreNamedAttribute</span>[<span class="ty">FLOAT_COLOR</span>](name: <span class="str">&quot;color&quot;</span>, value: <span class="fn">palette</span>(<span class="fn">Position</span>().z / height))
 }</code></pre></div>
+</div>
 </section>
 
 <section id="compare">

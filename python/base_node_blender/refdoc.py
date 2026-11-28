@@ -410,7 +410,7 @@ def render(p, site, version, section):
 </head>
 <body>
 <header class="top"><div class="in"><a class="logo" href="@/"><i></i>Base Node</a>
-<nav>{nav}<a href="{REPO}">GitHub</a></nav><a class="cta" href="@/start/">Install</a></div></header>
+<nav>{nav}<a href="{REPO}">GitHub</a></nav><a class="cta" href="@/start/">Get the library</a></div></header>
 <div class="shell{'' if aside else ' wide'}">
 {aside}<main>
 {crumbs}
