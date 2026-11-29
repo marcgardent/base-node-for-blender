@@ -10,3 +10,7 @@ version = "Blender 5.3.0"
 bundled = "assets/nodes/shading_nodes_essentials.blend"
 sha256 = "ffdaf64a4777233f6e47799bad17825a6c1e07c500eb1d9d0c23997f745327ee"
 trees = ["shader", "material"]
+
+# Blender 4.5 LTS does not ship this file: nothing to read there
+[blender."4.5"]
+skip = "Blender 4.5 does not ship shading_nodes_essentials.blend"

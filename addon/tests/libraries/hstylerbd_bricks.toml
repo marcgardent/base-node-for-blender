@@ -11,3 +11,6 @@ license = "GPL-3.0-or-later"
 version = "d9a22d0"
 url = "https://raw.githubusercontent.com/excifroge/H-Style-RBD-Nodes/d9a22d0728af799fe7350a2cb3a6b6a54683ff83/Examples/06_brick_wall.blend"
 sha256 = "2a27fbb092a8a16069e09047be6eb8856f784a07f1a194de83cae8ba5df4164d"
+# Its add-on's blender_version_min is 5.2.0 (Extension/blender_manifest.toml), and the example is
+# saved by Blender 5.2.
+blender_min = "5.2"

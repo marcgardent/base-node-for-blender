@@ -10,6 +10,36 @@ Versions below 1.0.0 are pre-releases: the text format can change between them.
 
 ## [Unreleased]
 
+### Blender 4.5 LTS
+
+- Added: Blender 4.5 LTS, promised beside 5.2 LTS and 5.3. `blender` is now Blender 4.5 LTS, 5.2 LTS
+  and 5.3; `blender@4.5-lts` is the catalog of Blender 4.5.17 LTS (`targets/blender/4.5.json`), and
+  the CI runs Blender 4.5.17 too. The add-on needs Blender 4.5 or later (`blender_version_min`).
+- Added: the standard library by version of Blender. A module is an interface; `stdlib/4.5/<module>.bn`
+  is its implementation for Blender 4.5, with the interface of `stdlib/<module>.bn`: `math`,
+  `fillet2d`, `merge`, `grade`, `mask2d`, `qc`, `stmap`. A `use` finds the implementation of the
+  Blender that builds the text, in the add-on and in a check against a target, Python and Rust alike;
+  a test compares each graph of an implementation with the module's.
+- Changed: what Blender 4.5 cannot have is left out of its implementation and said in its head:
+  `grade::saturation`, `stmap::stmap apply`, `stmap::reformat stmap` and `stmap::reformat` (an input
+  of type `Menu`, which its compositor has not). `toon` needs Blender 5.3, as before.
+- Fixed: the catalog of a compositor tree of Blender 4.5 is its compositor's nodes alone: Python adds
+  a shader Math or a Noise Texture to such a tree, which the compositor of 4.5 does not run, and the
+  compositor's own Math, Map Range, Mix and Value now have their names.
+- Fixed: a top-level compositor graph no longer reserves a material named like it.
+- Added: the gltf rules of Blender 4.5's exporter, `targets/blender/4.5/gltf.json`: a variant may have
+  a file of its own in one version, `targets/blender/<x.y>/<variant>.json`, of what that version
+  changes (fields that replace, table entries added, and `drop` for those it has not). Blender 4.5's exporter has
+  no iridescence and no dispersion, computes no node of constants, multiplies with a Mix only of
+  factor 1 (0.5 when the call does not give it in 4.5, 1.0 in Blender 5), reads no value of a group's
+  input nothing links (a literal given to a graph, a parameter's default, the parameters of a
+  material), and of two Principled BSDF the first. Three fields of a target say so: `defaults`,
+  `group_values` and `once_first`; `conformance/gltf-cases.json` says what 4.5 exports otherwise
+  under `blender."4.5"`, and `test_gltf_export` checks each version's rules against its exporter.
+- Changed: `blender gltf` is now what Blender 4.5's exporter reads too: a material whose parameters
+  have defaults, or a `Mix[MULTIPLY]` with no factor, fits `blender@5.2-lts gltf, blender@5.3 gltf`
+  and not `blender gltf`.
+
 ### Blender add-on
 
 - Fixed: a literal given to an input whose default is a field taken from the context is the value

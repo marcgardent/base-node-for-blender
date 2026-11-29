@@ -1,0 +1,41 @@
+{
+  "description": "The shader nodes Blender 4.5's glTF exporter turns into a glTF material: Principled BSDF and its extensions, Emission and unlit, image textures and their channels, normal maps, UVs, color attributes, alpha clip, anisotropy, and the glTF Material Output group: occlusion, volume. It has no iridescence and no dispersion, computes no node of constants, reads no value of a group input nothing links, and of two Principled BSDF the first",
+  "folded": [],
+  "once_first": true,
+  "defaults": {
+    "Mix": {
+      "factor": 0.5
+    }
+  },
+  "group_values": false,
+  "rules": {
+    "glTFMaterialOutput.Iridescence Factor": [
+      "0.0"
+    ]
+  },
+  "drop": {
+    "inputs": [
+      "Dispersion",
+      "Iridescence",
+      "IridescenceTexture"
+    ],
+    "patterns": [
+      "Dispersion",
+      "Iridescence",
+      "IridescenceTexture"
+    ],
+    "rules": [
+      "PrincipledBSDF.thin_film_thickness+thin_film_ior+glTFMaterialOutput.Iridescence Factor+glTFMaterialOutput.Iridescence Thickness Minimum",
+      "glTFMaterialOutput.Dispersion+Thickness",
+      "Dispersion.dispersion",
+      "Dispersion.volume_thickness",
+      "Iridescence.film_thickness",
+      "Iridescence.film_ior",
+      "Iridescence.factor",
+      "Iridescence.minimum",
+      "IridescenceTexture.film_texture",
+      "IridescenceTexture.minimum",
+      "IridescenceTexture.maximum"
+    ]
+  }
+}

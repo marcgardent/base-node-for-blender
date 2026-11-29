@@ -2,7 +2,7 @@
 // @title Check and grade a shot, step 4: grade the plate
 // @author Base Node tutorials
 // @license MIT OR Apache-2.0
-// @target blender
+// @target blender@5.2-lts, blender@5.3
 // @offer groups
 
 use grade (exposure_stops, grade, saturation)

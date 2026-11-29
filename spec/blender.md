@@ -487,13 +487,36 @@ use math (bump, fbm)
 
 - `@module`: Canonical module identifier (matches filename without `.bn`).
 - `@version`: Module SemVer version string.
-- `@target`: The targets the module promises to fit: `blender` for every module, each graph checked against the nodes of its kind of tree (a text may promise several targets, one per graph). The CI holds it to them.
+- `@target`: The targets the module promises to fit: `blender` for every module, each graph checked against the nodes of its kind of tree (a text may promise several targets, one per graph); the implementation of one version names that version ([below](#the-standard-library-by-version-of-blender)). The CI holds it to them.
 - `@edition`: Target language edition.
 - `@description`: One line on what the module does, the `description` of its manifest entry.
 - `@pack`: The paid pack of a pro module; a free module has none.
 
 Before LTS, no deprecated alias shims are kept in `stdlib/`, and canonical naming (`curves2d::`) is
 enforced strictly.
+
+#### The standard library by version of Blender
+
+A module is an interface: its graphs, their inputs and outputs, in order, with their defaults. Its
+implementation may differ from one version of Blender to another, where the nodes do: Blender 4.5
+LTS says `fac` where Blender 5 says `factor`, and its compositor has no Vector Math.
+
+- `stdlib/<module>.bn` is the module, and its implementation for every version that has none of its own.
+- `stdlib/<x.y>/<module>.bn` is its implementation for Blender x.y alone (`stdlib/4.5/math.bn`). Its
+  head is the module's, but for `@target`, which names that version (`blender@4.5-lts`).
+- A `use math` finds the implementation of the Blender that builds the text: in the add-on, of the
+  Blender that runs; in a check against `blender@4.5-lts`, of Blender 4.5; against `blender`, of
+  each promised version in turn. The text that uses it does not change. So a module that promises
+  `blender` keeps it when the implementation each promised version builds fits that version:
+  `stdlib_issues(module, targets)` (Python) and `stdlib_issues` (Rust) check it so, and
+  `stdlib_tree_kinds` says in which kinds of tree every version builds its implementation.
+- A graph keeps its interface in every version that has it: the tests compare each graph of
+  `stdlib/<x.y>/<module>.bn` with the graph of that name of `stdlib/<module>.bn`.
+- **A break.** A graph whose interface a version cannot have (an input of type `Menu` in the
+  compositor of Blender 4.5, which has no menu) is left out of that version's implementation, and
+  the head of the file says so. A module none of whose graphs a version can build has no
+  implementation there: its `@target` does not name that version. The standard library does not
+  make up for what Blender has not.
 
 ### What 1.0.0 promises
 
@@ -513,6 +536,7 @@ enforced strictly.
 
 Promised by 1.0.0, and tested by the CI at each release:
 
+- Blender **4.5 LTS**, since the version after 1.0.0 (a minor version: a version of Blender added);
 - Blender **5.2 LTS**;
 - the **latest** stable version of Blender (5.3 today).
 

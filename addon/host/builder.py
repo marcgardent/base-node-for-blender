@@ -83,15 +83,15 @@ def build_source(source, filename="<text>", load=None, warnings=None):
             if is_material(g.settings):
                 # A material's own tree is checked in a material of its own, made first: a graph of
                 # the text before it may already set it (`SetMaterial(material: "Clay")`)
-                mat = bpy.data.materials.new(f".base_node_check_{g.name}")
+                mat = outputs.new_material(f".base_node_check_{g.name}")
                 made.append(mat)
                 scratch[g.name] = mat.node_tree
                 mat.node_tree.nodes.clear()
                 builder.materials[g.name] = mat
         for g in graphs:
-            if outputs.offered(g, builder.called) and g.name not in builder.materials:
+            if outputs.offered(g, builder.called) and g.kind == "shader" and g.name not in builder.materials:
                 # A shader group nobody calls is a material too: a graph may set it, before or after it
-                mat = bpy.data.materials.new(f".base_node_check_{g.name}")
+                mat = outputs.new_material(f".base_node_check_{g.name}")
                 made.append(mat)
                 builder.materials[g.name] = mat
         for g in graphs:
@@ -114,7 +114,8 @@ def build_source(source, filename="<text>", load=None, warnings=None):
         if outputs.offered(g, builder.called):
             # Its material exists before the graphs that set it are built; offer() fills it after
             groups[g.name] = builder.target(g)
-            mat = outputs.reserve(groups[g.name])
+            # A compositor graph's return goes to the scene: it has no material
+            mat = outputs.reserve(groups[g.name]) if g.kind == "shader" else None
             if mat is not None:
                 builder.materials[g.name] = mat
     built = {}
@@ -178,11 +179,11 @@ def material_target(g):
     if mat is not None and mat.library is not None:
         return None
     if mat is None:
-        mat = bpy.data.materials.new(g.name)
+        mat = outputs.new_material(g.name)
         mat.node_tree.nodes.clear()  # a new material's Principled BSDF is not the text's
     # Its own tree now: no longer the material of a shader group, which leaves it alone
     mat.pop(outputs.MATERIAL_GROUP, None)
-    return mat.node_tree
+    return outputs.uses_nodes(mat).node_tree
 
 
 class Builder:

@@ -46,7 +46,7 @@ A target is written as a name, an optional version after `@`, and optional words
 `blender`, `blender@5.3`, `blender gltf`, `blender@5.2-lts gltf`. What a version and a word mean is
 the target's to say; only [`blender`](#blender-by-version) has them. A name that is not a target's
 is an error: Python raises `ValueError`, Rust returns `Err(UnknownTarget)`, with the same message,
-`unknown target 'nope'; targets: blender, blender@5.2-lts, blender@5.3; variants of blender, written
+`unknown target 'nope'; targets: blender, blender@4.5-lts, blender@5.2-lts, blender@5.3; variants of blender, written
 after it: cycles, eevee, gltf`.
 
 ## The file of a target
@@ -95,6 +95,9 @@ from `blender`:
 | `folded` | The nodes the destination computes when their inputs are values: a call of one on values is a constant |
 | `groups` | Node groups the destination reads as nodes: the start of the group's name, and the node the rules name it |
 | `once` | The nodes the destination reads one of: the last the material reaches, its inputs walked in order |
+| `once_first` | `true`: of the nodes of `once`, the destination reads the first the material reaches |
+| `defaults` | The defaults of inputs the rules read that are not every version's, node → input → value: a call that does not give one has it (`{"Mix": {"factor": 0.5}}`, Blender 4.5's) |
+| `group_values` | `false`: the destination reads no value of a group's input that nothing links, a literal given to the call, the parameter's default, the parameters of the group a material holds (`true` when not said) |
 
 A translator only renames. A node becomes one node: its new name, and the inputs and settings whose
 names change. `inputs` renames the named arguments of the call, `settings` the named settings in
@@ -165,8 +168,8 @@ that lists the versions:
 ```json
 {
   "name": "blender",
-  "lts": ["5.2"],
-  "promised": ["5.2", "5.3"],
+  "lts": ["4.5", "5.2"],
+  "promised": ["4.5", "5.2", "5.3"],
   "variants": ["cycles", "eevee", "gltf"]
 }
 ```
@@ -188,10 +191,13 @@ it, in Python and in Rust, of the newest catalog, as the checker does ([blender.
 `targets/backends/blender-<x.y>.json`, the nodes that Blender reports (`make backend`, run with that Blender, writes both; a test checks
 they agree). Every catalog found is a version: `blender@latest` is the newest.
 
-The policy is Blender's LTS and its latest version. This version of Base Node has the catalogs of
-Blender 5.2 LTS and of Blender 5.3, and promises both: `blender` means the two, `blender@lts` is
-`blender@5.2-lts` and `blender@latest` is `blender@5.3`. A version without a catalog is the error
-`target 'blender@4.5-lts': no catalog for Blender 4.5 in this version of Base Node (catalogs: 5.2, 5.3)`.
+The policy is the LTS versions Blender maintains and its latest version. This version of Base Node
+has the catalogs of Blender 4.5 LTS, Blender 5.2 LTS and Blender 5.3, and promises the three:
+`blender` means the three, `blender@lts` is the newest LTS, `blender@5.2-lts`, and `blender@latest`
+is `blender@5.3`. A module of the standard library that a version builds otherwise has its
+implementation for that version ([blender.md](blender.md#the-standard-library-by-version-of-blender)):
+a check against `blender` reads, for each version, the implementation it builds. A version without a catalog is the error
+`target 'blender@4.2-lts': no catalog for Blender 4.2 in this version of Base Node (catalogs: 4.5, 5.2, 5.3)`.
 Adding a version is its catalog (`make backend`, run with that Blender) and its number in
 `promised`; the tests of the add-on and the third-party libraries then run with that Blender too
 (`make test-promised`).
@@ -208,7 +214,13 @@ their own.
 **Against several versions**, an issue every promised version has is `blender`'s; one that some
 have names the version: `node 'Kuwahara' outside target 'blender@5.2-lts'`.
 
-**A variant** is a file `targets/blender/<variant>.json`, of one of two shapes:
+**A variant** is a file `targets/blender/<variant>.json`, and of one version where the destination
+reads otherwise there, `targets/blender/<x.y>/<variant>.json`, which says only what that version
+changes (`targets/blender/4.5/gltf.json`: [what Blender 4.5's glTF exporter reads](#in-blender-45-lts)).
+A field it gives replaces the variant's, or, of a table (`rules`, `inputs`, `patterns`...), adds or
+replaces its entries; `drop` names, by table, the entries the version has not
+(`"drop": {"rules": ["Iridescence.factor"]}`), and naming one the variant has not is an error. A
+variant is of one of two shapes:
 
 - A list of its own, with [rules](#rules): `gltf` has the `kinds`, `types`, `nodes` and rules of a
   target. In a version it keeps the nodes of its list that version has.
@@ -218,6 +230,35 @@ have names the version: `node 'Kuwahara' outside target 'blender@5.2-lts'`.
 A variant takes the graphs of its `kinds` only: a `geometry graph` is outside `blender eevee`. In
 `eevee` and `cycles`, a graph of another kind that a shader graph calls is built in the shader
 tree, as in `blender`; in `gltf`, a called graph is of its kinds too.
+
+### What Blender 4.5 LTS has not
+
+`targets/blender/4.5.json` is Blender 4.5.17 LTS, older than the nodes of Blender 5. Where the two
+differ, `blender` is what Blender 4.5 has too:
+
+- **Nodes.** 4.5 has 64 Geometry Nodes, 13 shader nodes and 76 compositor nodes fewer than 5.2:
+  the lists, bundles and grids of geometry, the menus, the strings, the matrices and the rotations
+  of the compositor, the Vector Math, Vector Rotate, Clamp and textures of the compositor, the
+  constants (`Boolean`, `Integer`, `Vector`, `Color`) of a shader tree. The two catalogs compared
+  say each one.
+- **Types.** No `Font`, `Sound`, `Int_Vector` in a geometry tree; no `Menu`, `Bundle`, `Closure` in
+  a shader tree, whose groups take `Bool` and `Int` though none of its nodes has them; only `Bool`,
+  `Int`, `Float`, `Vector` and `Color` in a compositor tree. The types of a tree are those of its
+  nodes and of a group's interface (`interface` in the backend, which Blender reports).
+- **Names.** The factor of a node is `fac` (`NoiseTexture(…).fac`, `MixShader(fac: …)`), where Blender
+  5 says `factor`. A Mix of the compositor is the former Mix RGB (`fac`, `Image`, `Image_001`,
+  `blend_type`), and settings Blender 5 made inputs are settings (`SetAlpha[mode: REPLACE_ALPHA]`,
+  `FilletCurve[mode: POLY]`, `MapUV[filter_type: NEAREST]`).
+- **Defaults.** The factor of a shader Mix is 0.5 when a call does not give it, where Blender 5
+  makes it 1.0: `Mix[MULTIPLY](a: x, b: y)` multiplies in Blender 5 and goes half way there in 4.5.
+  A text that writes the factor means the same in both.
+- **glTF.** Its exporter reads less: [`gltf` in Blender 4.5 LTS](#in-blender-45-lts).
+- **The compositor of a scene.** Its tree is the scene's own (`scene.node_tree`), not a group: a
+  Render Layers node is refused in a group, so a graph that calls one inside another graph does not
+  build there, and a text that does so promises `blender@5.2-lts, blender@5.3`.
+
+Only some nodes of a compositor tree of 4.5 are compositor nodes: Python adds a shader Math or a Noise
+Texture to it, which the compositor of 4.5 does not run; its catalog leaves them out.
 
 ### What Blender 5.3 has that Blender 5.2 LTS has not
 
@@ -263,9 +304,10 @@ The catalog lists the nodes by name; a node both versions have may still differ 
 | `compositor` | `ConvertColorspace` | settings `from_interop_id`, `to_interop_id`; the color space `Rec.709-A` |
 | `compositor` | `Switch` | a new one is a Color switch (`input_type: RGBA`); a Float one in 5.2 |
 
-The `types` of a catalog are those of the sockets of its nodes. The interface of a shader group
-is narrower in Blender 5.2: a `shader graph` takes no `String` input or output there, though a
-shader node has one.
+The `types` of a catalog are those of the sockets of its nodes, and those a group's interface
+takes there (a shader group of Blender 4.5 has `Bool` and `Int` inputs, which none of its shader
+nodes has). The interface of a shader group is narrower in Blender 5.2: a `shader graph` takes no
+`String` input or output there, though a shader node has one.
 
 The target does not check these: a text that fits `blender` and writes one of them is refused by
 Blender 5.2 when it is built ([a target and its destination](#a-target-and-its-destination)).
@@ -399,7 +441,10 @@ it: `addon/tests/test_gltf_export.py` builds each case of
 [`conformance/gltf-cases.json`](../conformance/gltf-cases.json) into a material, exports it to a
 `.glb` and reads it back. A case the rules accept shows its texture, factor, extension or alpha
 mode in the glTF; a case they refuse shows what is lost. The Python and Rust tests check the
-rules on the same cases.
+rules on the same cases. A case that writes what an older promised Blender has not says `since`,
+the oldest Blender that exports it: Blender 4.5's Normal Map has no `convention`, its Principled
+BSDF no `thin_wall`. The issue of `NormalMap[DIRECTX]` is then that of Blender 5.2 and of Blender
+5.3, listed once for each.
 
 | Input | Feeds |
 |---|---|
@@ -431,3 +476,27 @@ An **alpha clip** is `round(a)`, `a > cutoff` (`Math[GREATER_THAN](Value: a, Val
 reads it as them): alpha mode `MASK`, the cutoff a constant. `folded` is
 Math, Vector Math and Mix: Blender computes them on constants before the exporter reads the
 material, a Separate Color it does not.
+
+#### In Blender 4.5 LTS
+
+Blender 4.5's exporter (`io_scene_gltf2` 4.5) reads less than Blender 5's, and `blender@4.5-lts
+gltf` has rules of its own, `targets/blender/4.5/gltf.json`: those above, but
+
+- **no iridescence, no dispersion**: it has neither extension, so `thin_film_thickness` keeps its
+  default and the glTF Material Output's `Iridescence Factor` and `Dispersion` are 0;
+- **no constant computed** (`folded` is empty): `Math[MULTIPLY](Value: 0.5, Value_001: 0.4)` on a
+  roughness, a Mix of two colors on a base color are lost, a literal is read;
+- **a multiply's factor**: a Mix multiplies with a factor of 1, which it is not when the call does
+  not give it (`defaults`: 0.5 in 4.5), so `Mix[RGBA, MULTIPLY](a: tint, b: t)` loses the tint and
+  `Mix[RGBA, MULTIPLY](factor: 1.0, a: tint, b: t)` keeps it;
+- **no value of a group's input nothing links** (`group_values`): a literal given to a graph it
+  reads through, a parameter's default, the parameters of a shader graph that is a material (the
+  group a material holds) are lost: `PrincipledBSDF.roughness ← r (a group input nothing links)`. A
+  link through the group is read: a texture, a named constant (a Value node);
+- **of two Principled BSDF, the first** (`once_first`): in `MixShader(factor: 0.5, a: one, b:
+  other)`, `one`.
+
+`blender gltf` is what every promised version reads, Blender 4.5 among them: a material whose
+parameters have defaults is `blender@5.2-lts gltf, blender@5.3 gltf`. A case of
+`conformance/gltf-cases.json` that Blender 4.5 exports otherwise says what it shows there under
+`blender."4.5"`.

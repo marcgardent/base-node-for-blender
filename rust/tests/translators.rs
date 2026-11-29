@@ -165,8 +165,10 @@ fn a_compositor_text_reaches_the_target_through_its_translator() {
 #[test]
 fn a_translator_renames_inputs_and_settings() {
     setup();
+    let ramp = "Ramp((0.0, (0.0, 0.0, 0.0, 1.0)), (1.0, (1.0, 1.0, 1.0, 1.0)))";
+    // A Mix every promised version has: Blender 4.5's (fac, Image, Image_001), Blender 5's (factor, a, b)
     let f = parse(
-        "compositor graph g(image: Color) -> Color {\n  blurred = Blur(image, size: 4.0)\n  mixed = MixLegacy[MULTIPLY](color1: image, color2: blurred)\n  return ColorRamp[color_ramp: Ramp((0.0, (0.0, 0.0, 0.0, 1.0)), (1.0, (1.0, 1.0, 1.0, 1.0)))](factor: mixed)\n}\n",
+        &format!("compositor graph g(image: Color) -> Color {{\n  blurred = Blur(image, size: 4.0)\n  mixed = Mix[MULTIPLY](1.0, image, blurred)\n  return ColorRamp[color_ramp: {ramp}](mixed)\n}}\n"),
         "m.bn",
     )
     .unwrap();
@@ -175,16 +177,24 @@ fn a_translator_renames_inputs_and_settings() {
     assert!(text.contains("Blur(image, radius: 4.0)"), "{text}");
     // A setting by position stays as it is written, one by name takes its new name
     assert!(
-        text.contains("Mix[MULTIPLY](a: image, b: blurred)"),
+        text.contains("Mix[MULTIPLY](1.0, image, blurred)"),
         "{text}"
     );
     assert!(
-        text.contains(
-            "ColorRamp[ramp: Ramp((0.0, (0.0, 0.0, 0.0, 1.0)), (1.0, (1.0, 1.0, 1.0, 1.0)))]("
-        ),
+        text.contains(&format!("ColorRamp[ramp: {ramp}](mixed)")),
         "{text}"
     );
-    assert!(text.contains("image: mixed)"), "{text}");
+    // The Mix of Blender 5 (MixLegacy, color1 and color2) is not Blender 4.5's: outside `blender`,
+    // it reaches no translator of `blender`
+    let legacy = parse(
+        "compositor graph g(image: Color) -> Color {\n  blurred = Blur(image, size: 4.0)\n  return MixLegacy[MULTIPLY](color1: image, color2: blurred)\n}\n",
+        "m.bn",
+    )
+    .unwrap();
+    assert_eq!(
+        translate(&legacy, "blender", "pixels").unwrap_err(),
+        "Graph 'g': node 'MixLegacy' outside target 'blender@4.5-lts' (line 3)"
+    );
 }
 
 #[test]

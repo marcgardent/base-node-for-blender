@@ -75,7 +75,10 @@ of its own only where it reads the library otherwise:
   with. `BASE_NODE_UPDATE_FIXTURES=1` run with that Blender writes it when it differs from the baseline
   and takes it away when it no longer does; it never writes the record of the other Blender.
 - `[blender."<x.y>"]` in a manifest holds what differs for that version, over the rest of the manifest:
-  the `sha256` and `version` of a file Blender ships, which is another file in each version.
+  the `sha256` and `version` of a file Blender ships, which is another file in each version (its
+  `bundled` path too, when it lies elsewhere), its `nondeterministic` or `blender_quirks`.
+- `skip = "why"` in that table says that version cannot read the library at all (a file it does not
+  ship): it skips it and prints why.
 - `blender_min = "5.3"` in a manifest names the oldest Blender that opens the library: an older one
   skips it and says so.
 
@@ -94,7 +97,21 @@ others in 5.2.4 and have their record: Compositing Nodes Essentials (24 groups, 
 Nodes Essentials (33) and Procedural Hair Node Assets (32), every group `ok`. Geometry Nodes Dynamics
 Assets is the same file, but its Sample Surface Deformation does not evaluate twice the same in 5.2.4:
 that kind is not compared there (`[blender."5.2".nondeterministic]`), which its record says.
-No library needs `blender_min` today. The badges count the baselines of the latest.
+
+With Blender 4.5.17 LTS, 11 of the 17 libraries are skipped. Five are files 4.5 does not ship
+(`[blender."4.5"] skip`): Compositing Nodes Essentials, Geometry Nodes Dynamics Assets, Geometry Nodes
+Essentials, Principal Components, Shading Nodes Essentials. Six need a newer Blender (`blender_min`, the
+add-on's `blender_version_min`): Bioxel Nodes (5.0: 4.5 opens its .blend without the socket types and
+nodes it does not know), H-Style RBD Nodes (both scenes), i32 the Mandelbrot Set, Molecular Nodes (4.5
+crashes loading its .blend) and Unravel (5.2). None reads as its baseline does; six have their record,
+every group `ok`: Material Library VX (66; 4.5 names its sockets otherwise, `Fac`), OpenVAT (6; no
+`realize_to_point_domain`), Procedural Hair Node Assets (27, the file 4.5 ships under
+`assets/geometry_nodes/`), Procedural Tiles (105), T3D GN Presets (88; settings where 5.x has menu
+inputs) and Tessera (8; 4.5 tells a field by the diamond Blender draws, having no
+`inferred_structure_type`). In Procedural Tiles, 4.5's Cycles renders PT_QuadBoard and PT_ARB_MiniSuns otherwise once
+rebuilt: a link from a reroute nothing feeds is zero there, the input's own value in 5.x
+(`[blender."4.5".blender_quirks]`, kept in the record as `blender_quirk`).
+The badges count the baselines of the latest.
 
 ## Shader groups and materials
 

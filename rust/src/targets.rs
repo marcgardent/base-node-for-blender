@@ -356,9 +356,22 @@ pub struct Target {
     /// the rules.
     #[serde(default)]
     pub groups: BTreeMap<String, String>,
-    /// The nodes the destination reads one of: the last the material reaches.
+    /// The nodes the destination reads one of: the last the material reaches, the first with
+    /// `once_first` (Blender 4.5's glTF exporter).
     #[serde(default)]
     pub once: Vec<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub once_first: bool,
+    /// The defaults of the inputs its rules read that change with the version, node -> input ->
+    /// value: a call that does not give one has it (the factor of a Mix is 1.0 from Blender 5.0,
+    /// 0.5 before).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub defaults: BTreeMap<String, BTreeMap<String, serde_json::Number>>,
+    /// Whether the destination reads the value of an input of a group that nothing links (a
+    /// number given to the call, the group's default): Blender 4.5's glTF exporter does not.
+    /// None is yes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_values: Option<bool>,
     /// Of a target that has several kinds of tree, what each accepts. A graph is checked against
     /// the tree of its kind, and the graphs it calls with it: they are built in that tree.
     #[serde(default)]
@@ -461,6 +474,43 @@ fn is_version(text: &str) -> bool {
         .is_some_and(|(a, b)| digits(a) && digits(b))
 }
 
+/// The variant of one version: the file of every version, with what that version's file
+/// changes. A field it gives replaces the one of every version, or, of a table (`rules`,
+/// `inputs`, `patterns`...), adds or replaces its entries; `drop` names, by table, the entries
+/// the version has not.
+fn over(every: &str, own: &str, path: &str) -> String {
+    use serde_json::Value;
+    let parse = |json: &str| match serde_json::from_str(json) {
+        Ok(Value::Object(map)) => map,
+        _ => panic!("targets/blender/{path}.json: not an object"),
+    };
+    let (mut merged, mut own) = (parse(every), parse(own));
+    let drop = own.remove("drop");
+    for (key, value) in own {
+        match (merged.get_mut(&key), value) {
+            (Some(Value::Object(table)), Value::Object(entries)) => table.extend(entries),
+            (_, value) => {
+                merged.insert(key, value);
+            }
+        }
+    }
+    let Some(Value::Object(drop)) = drop else {
+        return Value::Object(merged).to_string();
+    };
+    for (key, names) in drop {
+        let table = merged.get_mut(&key).and_then(Value::as_object_mut);
+        let (Some(table), Value::Array(names)) = (table, names) else {
+            panic!("targets/blender/{path}.json: drop names {key}, no table of the variant");
+        };
+        for name in names.iter().filter_map(Value::as_str) {
+            if table.remove(name).is_none() {
+                panic!("targets/blender/{path}.json: drop names {key} the variant has not: {name}");
+            }
+        }
+    }
+    Value::Object(merged).to_string()
+}
+
 fn blender_file(name: &str) -> &'static str {
     BLENDER_FILES
         .iter()
@@ -537,9 +587,19 @@ impl Blender {
         list.last().map(String::as_str)
     }
 
-    fn variant(name: &str) -> Target {
-        Target::from_json(blender_file(name))
-            .unwrap_or_else(|e| panic!("targets/blender/{name}.json is not a variant: {e}"))
+    /// A variant in `version`: its own file there (`targets/blender/4.5/gltf.json`), else the one
+    /// of every version.
+    fn variant(name: &str, version: Option<&str>) -> Target {
+        let own = version
+            .map(|v| format!("{v}/{name}"))
+            .filter(|p| BLENDER_FILES.iter().any(|(n, _)| n == p));
+        let json = match &own {
+            Some(path) => over(blender_file(name), blender_file(path), path),
+            None => blender_file(name).to_owned(),
+        };
+        let path = own.as_deref().unwrap_or(name);
+        Target::from_json(&json)
+            .unwrap_or_else(|e| panic!("targets/blender/{path}.json is not a variant: {e}"))
     }
 
     /// The target of one version, whole or of a variant.
@@ -565,7 +625,7 @@ impl Blender {
                 ..Target::default()
             };
         };
-        let mut t = Blender::variant(variant);
+        let mut t = Blender::variant(variant, Some(version));
         t.enums = enums;
         t.name = format!("{} {variant}", self.name(version));
         t.description = format!("{}, in Blender {}", t.description, catalog.blender);
@@ -593,7 +653,7 @@ impl Blender {
     /// The target of every promised version, whole or of a variant.
     fn group(&self, variant: Option<&str>, members: Vec<Target>) -> Target {
         let said = match variant {
-            Some(v) => Blender::variant(v).description,
+            Some(v) => Blender::variant(v, None).description,
             None => "Every node of Blender, by kind of tree".to_owned(),
         };
         Target {
@@ -1232,13 +1292,22 @@ impl<'a> Modules<'a> {
 
     /// Module `name`: the resolver's, else the stdlib's.
     fn get(&self, name: &str) -> Option<Rc<File>> {
+        self.get_for(None, name)
+    }
+
+    /// Module `name`: the resolver's, else the stdlib's as Blender `version` builds it.
+    fn get_for(&self, version: Option<&str>, name: &str) -> Option<Rc<File>> {
+        let k = match version {
+            Some(v) => format!("{v}/{name}"),
+            None => name.to_owned(),
+        };
         self.found
             .borrow_mut()
-            .entry(name.to_owned())
+            .entry(k)
             .or_insert_with(|| {
                 self.resolve
                     .and_then(|r| r(name))
-                    .or_else(|| stdlib::module(name))
+                    .or_else(|| stdlib::module_for(version, name))
                     .map(Rc::new)
             })
             .clone()
@@ -1260,8 +1329,22 @@ impl<'a> Modules<'a> {
     /// Module `name` as a check against `target` finds it: its bridge, else the resolver's or the
     /// stdlib's.
     fn find(&self, target: &Target, name: &str) -> Option<Rc<File>> {
-        self.bridge(target, name).or_else(|| self.get(name))
+        self.bridge(target, name)
+            .or_else(|| self.get_for(version_of(target).as_deref(), name))
     }
+}
+
+/// The version of Blender of a target of one version ("4.5" of `blender@4.5-lts gltf`), else none:
+/// a check against it finds the stdlib's implementation of that version.
+fn version_of(target: &Target) -> Option<String> {
+    let head = target.name.split(' ').next()?;
+    let version = head.strip_prefix(BLENDER)?.strip_prefix('@')?;
+    let version = version.strip_suffix("-lts").unwrap_or(version);
+    let mut parts = version.split('.');
+    let number =
+        |p: Option<&str>| p.is_some_and(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()));
+    (number(parts.next()) && number(parts.next()) && parts.next().is_none())
+        .then(|| version.to_owned())
 }
 
 /// (its file, its index) for each graph of the text or of a module it uses that graph `at` calls.
@@ -1484,9 +1567,104 @@ fn check_targets_in(
     Ok(out)
 }
 
+/// (a version of `target`, the stdlib module `module` as that version builds it) for each version
+/// of Blender of `target`: one for a target of one version.
+fn implementations<'t>(module: &str, target: &'t Target) -> Vec<(&'t Target, Option<Rc<File>>)> {
+    let versions = if target.members.is_empty() {
+        std::slice::from_ref(target)
+    } else {
+        &target.members[..]
+    };
+    versions
+        .iter()
+        .map(|m| {
+            let file = stdlib::module_for(version_of(m).as_deref(), module).map(Rc::new);
+            (m, file)
+        })
+        .collect()
+}
+
+/// The Issues of stdlib module `module` outside the `targets` its head promises: [] when it keeps
+/// its promise, and for a module the stdlib has not. Against each version of Blender, the
+/// implementation that version builds is checked (`stdlib/<x.y>/<module>.bn` when it has one of
+/// its own, else `stdlib/<module>.bn`); a graph a version's implementation leaves out (a break) is
+/// none of its issues. As in `check_targets`, a graph fits when it fits one of `targets`.
+pub fn stdlib_issues(module: &str, targets: &[&str]) -> Result<Vec<Issue>, UnknownTarget> {
+    let targets = targets
+        .iter()
+        .map(|t| load_target(t))
+        .collect::<Result<Vec<_>, _>>()?;
+    let Some(common) = stdlib::module(module) else {
+        return Ok(Vec::new());
+    };
+    let modules = Modules::new(None);
+    let per_target: Vec<_> = targets
+        .iter()
+        .map(|t| (*t, implementations(module, t)))
+        .collect();
+    let mut out = Vec::new();
+    for g in &common.graphs {
+        let per: Vec<Vec<Issue>> = per_target
+            .iter()
+            .map(|(t, versions)| {
+                let mut issues: Vec<Vec<Issue>> = versions
+                    .iter()
+                    .map(|(m, f)| {
+                        let own = f.as_ref().and_then(|f| {
+                            f.graphs
+                                .iter()
+                                .position(|h| h.name == g.name)
+                                .map(|i| (f, i))
+                        });
+                        own.map(|(f, i)| graph_issues_in(f, i, m, &modules, &HashSet::new(), None))
+                            .unwrap_or_default()
+                    })
+                    .collect();
+                if t.members.is_empty() {
+                    issues.pop().unwrap_or_default()
+                } else {
+                    every(t, issues)
+                }
+            })
+            .collect();
+        if !per.is_empty() && per.iter().all(|p| !p.is_empty()) {
+            // The first of the shortest, as Python's min
+            let mut best = &per[0];
+            for p in &per {
+                if p.len() < best.len() {
+                    best = p;
+                }
+            }
+            out.extend(best.iter().cloned());
+        }
+    }
+    Ok(out)
+}
+
+/// The kinds of tree of `target` stdlib module `module` builds in, as `tree_kinds`: those every
+/// version of `target` builds each graph of its implementation in.
+pub fn stdlib_tree_kinds(module: &str, target: &str) -> Result<Vec<String>, UnknownTarget> {
+    let target = load_target(target)?;
+    let versions = implementations(module, target);
+    let modules = Modules::new(None);
+    let builds = |kind: &str| {
+        versions.iter().all(|(m, f)| {
+            f.as_ref().is_none_or(|f| {
+                (0..f.graphs.len()).all(|i| {
+                    graph_issues_in(f, i, m, &modules, &HashSet::new(), Some(kind)).is_empty()
+                })
+            })
+        })
+    };
+    Ok(target.kinds.iter().filter(|k| builds(k)).cloned().collect())
+}
+
 // ---- Rules: what may feed what ----
 
 const TIMES: &str = "×";
+/// What a group input nothing links holds, to a destination that does not read it
+/// (`group_values`).
+const UNLINKED: &str = " (a group input nothing links)";
 /// The inputs of a Material Output, which a material's return feeds.
 const MATERIAL_SOCKETS: [&str; 4] = ["surface", "volume", "displacement", "thickness"];
 /// The inputs text names by a key of their own (python/base_node_blender/schema.py, INPUT_KEYS):
@@ -1801,6 +1979,9 @@ struct Links<'a> {
     patterns: &'a HashMap<String, Vec<Expr>>,
     /// The enum settings of the nodes of the graph's tree: where a setting by position goes
     enums: &'a BTreeMap<String, Enums>,
+    /// Whether the parameters of the graph are the inputs of the group a material holds, which
+    /// nothing links, to a destination that does not read them (`group_values`)
+    held: bool,
 }
 
 fn bound<'a>(body: &'a [Stmt], out: &mut HashMap<&'a str, Option<&'a Expr>>) {
@@ -1857,8 +2038,13 @@ impl<'a> Links<'a> {
             Value::Zone => false,
             Value::Expr(e) => match e {
                 Expr::Number(_) | Expr::String(_) | Expr::Bool(_) => true,
-                // A parameter, or a setting's value such as MULTIPLY
-                Expr::Ref(r) => !self.values.contains_key(r.name.as_str()),
+                // A parameter, or a setting's value such as MULTIPLY; not the input of a group, or
+                // of the group the graph is, that nothing links
+                Expr::Ref(r) => {
+                    !(r.name.ends_with(UNLINKED)
+                        || (self.held && self.params.contains_key(&r.name))
+                        || self.values.contains_key(r.name.as_str()))
+                }
                 Expr::Tuple(t) => t.items.iter().all(|i| self.constant(Value::Expr(i))),
                 Expr::Neg(n) => self.constant(Value::Expr(&n.value)),
                 // The exporter computes a node it folds whose inputs are values
@@ -2053,9 +2239,16 @@ impl<'a> Links<'a> {
         }
     }
 
-    fn one(&self, v: Option<Value<'a>>) -> bool {
+    /// Whether input `input` of `node` is 1: written so, or left to a default of 1.
+    fn one(&self, v: Option<Value<'a>>, node: &str, input: &str) -> bool {
         match v {
-            None => true,
+            None => self
+                .target
+                .defaults
+                .get(node)
+                .and_then(|d| d.get(input))
+                .and_then(serde_json::Number::as_f64)
+                .is_none_or(|d| d == 1.0),
             Some(v) => matches!(self.follow(v), Value::Expr(Expr::Number(n)) if n.value == 1.0),
         }
     }
@@ -2123,7 +2316,7 @@ impl<'a> Links<'a> {
         } else if color
             && node == "Mix"
             && self.setting(&node, settings, "blend_type").as_deref() == Some("MULTIPLY")
-            && self.one(get(&given, "factor"))
+            && self.one(get(&given, "factor"), &node, "factor")
             && self.rgba(&node, &given, settings)
         {
             ("a", "b")
@@ -2544,12 +2737,26 @@ impl<'a> Links<'a> {
 
     fn opaque(&self, v: Value<'a>) -> String {
         if let Value::Expr(Expr::Ref(r)) = v {
+            if self.held && self.params.contains_key(&r.name) {
+                return format!("{}{UNLINKED}", r.name);
+            }
             return r.name.clone();
         }
         match self.follow(v) {
             Value::Expr(Expr::Tuple(_)) => "tuple".to_owned(),
             _ => "value".to_owned(),
         }
+    }
+}
+
+/// Whether a value a call gives a group is held by the group node, nothing linked to it: a
+/// literal or a tuple of literals.
+fn unlinked(v: &Expr) -> bool {
+    match v {
+        Expr::Number(_) | Expr::Bool(_) | Expr::String(_) => true,
+        Expr::Neg(n) => unlinked(&n.value),
+        Expr::Tuple(t) => t.items.iter().all(unlinked),
+        _ => false,
     }
 }
 
@@ -2861,13 +3068,24 @@ impl Inline<'_, '_> {
                 });
                 continue;
             }
-            let v = given.or_else(|| p.default.clone()).unwrap_or_else(|| {
+            // The group node holds it, its default or a literal, and the destination may read no
+            // value of a group's input
+            let held = given.is_none() || given.as_ref().is_some_and(unlinked);
+            let v = if held && self.target.group_values == Some(false) {
                 Expr::Ref(base_node::ast::Ref {
-                    name: format!("{k}@{n}"),
+                    name: format!("{}{UNLINKED}", p.name),
                     line: call.line,
                     col: call.col,
                 })
-            });
+            } else {
+                given.or_else(|| p.default.clone()).unwrap_or_else(|| {
+                    Expr::Ref(base_node::ast::Ref {
+                        name: format!("{k}@{n}"),
+                        line: call.line,
+                        col: call.col,
+                    })
+                })
+            };
             values.insert(p.name.clone(), v.clone());
             values.insert(k, v);
         }
@@ -3347,6 +3565,7 @@ fn link_issues_in(
         vectors: target.vectors.iter().map(|v| v.to_lowercase()).collect(),
         patterns: &patterns,
         enums: enums.get(&graph.kind).unwrap_or(&NONE),
+        held: output.is_some() && target.group_values == Some(false),
     };
     let mut calls = Calls(Vec::new());
     calls.stmts(&graph.body);
@@ -3472,6 +3691,7 @@ fn link_issues_in(
         .map(|(_, i)| i)
         .collect();
     // Of a node the destination reads once, it reads the last the material reaches, inputs in order
+    // (the first with once_first)
     if let Some(e) = &output {
         let mut reached = Vec::new();
         links.reach(e, &mut reached, &mut HashSet::new());
@@ -3481,7 +3701,12 @@ fn link_issues_in(
                 .filter(|c| &c.name == node && !eaten.contains(&call_id(c)))
                 .copied()
                 .collect();
-            for c in reach.iter().take(reach.len().saturating_sub(1)) {
+            let others = if target.once_first {
+                reach.get(1..).unwrap_or_default()
+            } else {
+                &reach[..reach.len().saturating_sub(1)]
+            };
+            for c in others {
                 out.push(issue(c, format!("{node} (not the one read)")));
             }
         }
@@ -3827,6 +4052,34 @@ fn infer_in(file: &File, resolve: Option<Resolver>) -> Inference {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_variant_of_one_version_is_the_variant_with_what_its_file_changes() {
+        let every = r#"{"name": "gltf", "folded": ["Math"], "rules": {"a": ["1"], "b": ["2"]}}"#;
+        let own = r#"{"folded": [], "rules": {"a": ["0"]}, "drop": {"rules": ["b"]}}"#;
+        let merged: serde_json::Value =
+            serde_json::from_str(&over(every, own, "4.5/gltf")).unwrap();
+        let want: serde_json::Value =
+            serde_json::from_str(r#"{"name": "gltf", "folded": [], "rules": {"a": ["0"]}}"#)
+                .unwrap();
+        assert_eq!(merged, want);
+        // Blender 4.5's glTF exporter has no iridescence: its variant has not the rule
+        let gltf = Blender::variant("gltf", Some("4.5"));
+        assert!(!gltf.rules.contains_key("Iridescence.factor"));
+        assert!(Blender::variant("gltf", Some("5.2"))
+            .rules
+            .contains_key("Iridescence.factor"));
+    }
+
+    #[test]
+    #[should_panic(expected = "drop names rules the variant has not: c")]
+    fn a_version_drops_only_what_the_variant_has() {
+        over(
+            r#"{"rules": {"a": ["1"]}}"#,
+            r#"{"drop": {"rules": ["c"]}}"#,
+            "4.5/gltf",
+        );
+    }
 
     #[test]
     fn an_issue_every_version_has_is_the_target_s_another_the_version_s() {

@@ -9,7 +9,7 @@ type = "add-on"
 website = "https://blender.basenode.ludopant.com/"
 tags = ["Node", "Geometry Nodes", "Material", "Compositing", "Text Editor", "Import-Export"]
 
-blender_version_min = "5.2.0"
+blender_version_min = "4.5.0"
 
 license = ["SPDX:GPL-3.0-or-later"]
 copyright = [

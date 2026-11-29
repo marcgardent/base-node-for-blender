@@ -11,13 +11,42 @@ use std::sync::OnceLock;
 /// free ones alone.
 pub const MODULES: &[(&str, &str)] = &include!(concat!(env!("OUT_DIR"), "/stdlib_modules.rs"));
 
+/// (version of Blender, its modules) of each folder `stdlib/<x.y>/`: the modules that version
+/// builds from a text of its own, with the interface of the module of `stdlib/` of that name.
+pub const VERSIONS: &[(&str, &[(&str, &str)])] =
+    &include!(concat!(env!("OUT_DIR"), "/stdlib_versions.rs"));
+
 static PARSED: [OnceLock<Option<File>>; MODULES.len()] = [const { OnceLock::new() }; MODULES.len()];
+static PARSED_VERSIONS: OnceLock<Vec<Vec<OnceLock<Option<File>>>>> = OnceLock::new();
 
 /// Module `name` of the stdlib, parsed; none when the stdlib does not have it.
 pub fn module(name: &str) -> Option<File> {
     let i = MODULES.iter().position(|(n, _)| *n == name)?;
     PARSED[i]
         .get_or_init(|| base_node::parse(MODULES[i].1, &format!("{name}.bn")).ok())
+        .clone()
+}
+
+/// Module `name` of the stdlib as Blender `version` ("4.5") builds it: its implementation of
+/// `stdlib/<x.y>/` when that version has one, else the module of `stdlib/`.
+pub fn module_for(version: Option<&str>, name: &str) -> Option<File> {
+    let Some(version) = version else {
+        return module(name);
+    };
+    let Some(v) = VERSIONS.iter().position(|(n, _)| *n == version) else {
+        return module(name);
+    };
+    let Some(i) = VERSIONS[v].1.iter().position(|(n, _)| *n == name) else {
+        return module(name);
+    };
+    let parsed = PARSED_VERSIONS.get_or_init(|| {
+        VERSIONS
+            .iter()
+            .map(|(_, ms)| ms.iter().map(|_| OnceLock::new()).collect())
+            .collect()
+    });
+    parsed[v][i]
+        .get_or_init(|| base_node::parse(VERSIONS[v].1[i].1, &format!("{version}/{name}.bn")).ok())
         .clone()
 }
 
@@ -46,5 +75,25 @@ mod tests {
             assert!(module(name).is_some(), "{name}");
         }
         assert!(module("nope").is_none());
+        for &(version, modules) in VERSIONS {
+            for &(name, text) in modules {
+                assert!(
+                    text.contains(&format!("// @module {name}\n")),
+                    "{version}/{name}"
+                );
+                assert!(
+                    MODULES.iter().any(|(n, _)| *n == name),
+                    "{version}/{name} has no module of stdlib/"
+                );
+                assert!(
+                    module_for(Some(version), name).is_some(),
+                    "{version}/{name}"
+                );
+            }
+        }
+        assert_eq!(
+            module_for(Some("0.1"), "math").map(|f| f.graphs.len()),
+            module("math").map(|f| f.graphs.len())
+        );
     }
 }

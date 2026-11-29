@@ -3,7 +3,8 @@ use std::path::Path;
 
 use base_node::{format_source, parse, File};
 use base_node_blender::targets::{
-    check_targets, infer, setting_of, translate, translation_issues, tree_kinds,
+    check_targets, infer, setting_of, stdlib_issues, stdlib_tree_kinds, translate,
+    translation_issues, tree_kinds,
 };
 use base_node_blender::{Issue, UnknownTarget};
 
@@ -101,8 +102,9 @@ fn the_stdlib_keeps_the_targets_it_promises() {
         let promised: Vec<&str> = head.target.iter().map(String::as_str).collect();
         assert!(!promised.is_empty(), "{module} promises no target");
         assert_eq!(head.module.as_deref(), Some(module.as_str()));
-        let file = parse(&src, &filename).unwrap();
-        let issues = check_targets(&file, &promised).unwrap();
+        parse(&src, &filename).unwrap();
+        // Each version promised by the implementation it builds (stdlib/<x.y>/ when it has its own)
+        let issues = stdlib_issues(&module, &promised).unwrap();
         assert!(
             issues.is_empty(),
             "{module} is outside {promised:?}: {issues:?}"
@@ -112,32 +114,39 @@ fn the_stdlib_keeps_the_targets_it_promises() {
 
 #[test]
 fn the_stdlib_fits_what_python_infers() {
-    // The same as python/tests: every module fits blender; a module of math builds in a geometry
-    // tree and, in Blender 5.3, in the compositor (it compares, and the compositor of Blender 5.2
-    // LTS has no Compare node), curves only in Geometry Nodes
-    let fits = |name: &str| -> (Vec<String>, Vec<String>) {
-        let (filename, src) = read_stdlib_file(&[&format!("{name}.bn")]);
-        let file = parse(&src, &filename).unwrap();
-        let inf = infer(&file);
+    // The same as python/tests: every module fits blender, each version by the implementation it
+    // builds; a module of math builds in a geometry tree and, in Blender 5.3, in the compositor (it
+    // compares, and the compositors of Blender 4.5 and 5.2 LTS have no Compare node), curves only
+    // in Geometry Nodes
+    let fits = |name: &str| -> (bool, Vec<String>) {
         (
-            inf.fits.into_keys().collect(),
-            tree_kinds(&file, "blender").unwrap(),
+            stdlib_issues(name, &["blender"]).unwrap().is_empty(),
+            stdlib_tree_kinds(name, "blender").unwrap(),
         )
     };
-    let blender = |kinds: &[&str]| {
-        let kinds = kinds.iter().map(|k| (*k).to_owned()).collect();
-        (vec!["blender".to_owned()], kinds)
-    };
+    let blender = |kinds: &[&str]| (true, kinds.iter().map(|k| (*k).to_owned()).collect());
     assert_eq!(fits("math"), blender(&["geometry"]));
-    let (_, math) = read_stdlib_file(&["math.bn"]);
-    let math = parse(&math, "math.bn").unwrap();
     assert_eq!(
-        tree_kinds(&math, "blender@5.3").unwrap(),
+        stdlib_tree_kinds("math", "blender@5.3").unwrap(),
         ["geometry", "compositor"]
     );
-    assert_eq!(tree_kinds(&math, "blender@5.2-lts").unwrap(), ["geometry"]);
+    assert_eq!(
+        stdlib_tree_kinds("math", "blender@5.2-lts").unwrap(),
+        ["geometry"]
+    );
+    assert_eq!(
+        stdlib_tree_kinds("math", "blender@4.5-lts").unwrap(),
+        ["geometry"]
+    );
     assert_eq!(fits("curves2d"), blender(&["geometry"]));
     assert_eq!(fits("mask2d"), blender(&["compositor"]));
+    // A text of the module of stdlib/ is what a version without its own implementation builds:
+    // Blender 4.5 has its own mask2d, the module of stdlib/ is outside it
+    let (_, src) = read_stdlib_file(&["mask2d.bn"]);
+    let mask2d = parse(&src, "mask2d.bn").unwrap();
+    assert!(!infer(&mask2d).fits.contains_key("blender"));
+    assert!(!check_target(&mask2d, "blender@4.5-lts").is_empty());
+    assert!(check_target(&mask2d, "blender@5.2-lts").is_empty());
 }
 
 const SHADER: &str =
@@ -163,8 +172,23 @@ fn a_group_node_with_no_tree_fits_every_tree() {
 #[test]
 fn a_principled_bsdf_fits_gltf_a_noise_does_not() {
     let f = parse(SHADER, "s.bn").unwrap();
-    assert!(check_target(&f, "blender gltf").is_empty());
-    assert!(infer(&f).fits.contains_key("blender gltf"));
+    assert!(check_target(&f, "blender@5.2-lts gltf").is_empty());
+    // The group a material holds keeps its parameters, which nothing links: Blender 4.5's
+    // exporter does not read them
+    assert_eq!(
+        links(&f, "blender@4.5-lts gltf"),
+        [
+            (
+                "PrincipledBSDF.base_color ← base (a group input nothing links)".to_owned(),
+                2
+            ),
+            (
+                "PrincipledBSDF.roughness ← rough (a group input nothing links)".to_owned(),
+                2
+            )
+        ]
+    );
+    assert!(!infer(&f).fits.contains_key("blender gltf"));
     let noisy = parse(
         &SHADER.replace(
             "roughness: rough",
@@ -173,7 +197,7 @@ fn a_principled_bsdf_fits_gltf_a_noise_does_not() {
         "s.bn",
     )
     .unwrap();
-    let issues = check_target(&noisy, "blender gltf");
+    let issues = check_target(&noisy, "blender@5.2-lts gltf");
     assert_eq!(issues.len(), 2);
     assert_eq!(
         (
@@ -185,11 +209,11 @@ fn a_principled_bsdf_fits_gltf_a_noise_does_not() {
     );
     assert_eq!(
         issues[0].to_string(),
-        "Graph 'tint': node 'NoiseTexture' outside target 'blender gltf' (line 2)"
+        "Graph 'tint': node 'NoiseTexture' outside target 'blender@5.2-lts gltf' (line 2)"
     );
     assert_eq!(
         issues[1].to_string(),
-        "Graph 'tint': link 'PrincipledBSDF.roughness ← NoiseTexture' outside target 'blender gltf' (line 2)"
+        "Graph 'tint': link 'PrincipledBSDF.roughness ← NoiseTexture' outside target 'blender@5.2-lts gltf' (line 2)"
     );
 }
 
@@ -217,10 +241,14 @@ fn links(f: &File, target: &str) -> Vec<(String, usize)> {
 }
 
 fn roughness(value: &str) -> Vec<(String, usize)> {
+    roughness_in(value, "blender@5.2-lts gltf")
+}
+
+fn roughness_in(value: &str, target: &str) -> Vec<(String, usize)> {
     let src = format!(
         "shader graph g(rough: Float = 0.5) -> Shader {{\n  t = ImageTexture[image: \"R\"]()\n  return PrincipledBSDF(roughness: {value})\n}}\n"
     );
-    links(&parse(&src, "r.bn").unwrap(), "blender gltf")
+    links(&parse(&src, "r.bn").unwrap(), target)
 }
 
 const FLAT: &str = "(0.0, 0.0, 1.0)";
@@ -231,13 +259,23 @@ fn a_texture_times_a_constant_fits_gltf() {
     assert!(check_target(&material("t.color", FLAT), "blender gltf").is_empty());
     for base in [
         format!("Mix[RGBA, MULTIPLY](factor: 1.0, a: t.color, b: {tint})"),
-        format!("Mix[RGBA, MULTIPLY](a: {tint}, b: t)"),
         format!(
-            "Mix[MULTIPLY](a: {tint}, b: Mix[RGBA, MULTIPLY](a: ColorAttribute().color, b: t.color))"
+            "Mix[MULTIPLY](factor: 1.0, a: {tint}, b: Mix[RGBA, MULTIPLY](factor: 1.0, a: ColorAttribute().color, b: t.color))"
         ),
     ] {
         assert!(check_target(&material(&base, FLAT), "blender gltf").is_empty(), "{base}");
     }
+    // A Mix's factor is 1.0 when not given from Blender 5.0, 0.5 before: a multiply in Blender 5
+    // only
+    let blended = material(&format!("Mix[RGBA, MULTIPLY](a: {tint}, b: t)"), FLAT);
+    assert!(check_target(&blended, "blender@5.2-lts gltf").is_empty());
+    assert_eq!(
+        links(&blended, "blender@4.5-lts gltf"),
+        [(
+            "PrincipledBSDF.base_color ← Mix(ImageTexture)".to_owned(),
+            3
+        )]
+    );
     assert!(roughness("t.alpha * 0.5").is_empty());
     assert!(roughness("0.5 * SeparateColor(color: t.color).green").is_empty());
     assert!(roughness("Math[MULTIPLY](Value: t.alpha, Value_001: rough)").is_empty());
@@ -275,8 +313,19 @@ fn two_textures_multiplied_do_not_fit_gltf() {
         roughness("t.alpha + 0.5"),
         one("PrincipledBSDF.roughness ← Math(ImageTexture)")
     );
-    // Both sides constant: Blender computes the Math before the exporter reads it
+    // Both sides constant: Blender computes the Math before the exporter reads it, from Blender
+    // 5.0
     assert!(roughness("rough * 0.5").is_empty());
+    assert_eq!(
+        roughness_in("0.4 * 0.5", "blender@4.5-lts gltf"),
+        one("PrincipledBSDF.roughness ← Math")
+    );
+    // The parameter of a material is the input of the group it holds: Blender 4.5 does not read it
+    assert_eq!(
+        roughness_in("t.alpha * rough", "blender@4.5-lts gltf"),
+        one("PrincipledBSDF.roughness ← Math(ImageTexture, rough (a group input nothing links))")
+    );
+    assert!(roughness_in("t.alpha * 0.5", "blender@4.5-lts gltf").is_empty());
 }
 
 #[test]
@@ -496,7 +545,12 @@ fn what_inference_holds() {
 
 /// The targets of `targets/`.
 fn targets() -> Vec<&'static str> {
-    vec!["blender", "blender@5.2-lts", "blender@5.3"]
+    vec![
+        "blender",
+        "blender@4.5-lts",
+        "blender@5.2-lts",
+        "blender@5.3",
+    ]
 }
 
 #[test]
@@ -514,11 +568,16 @@ fn the_targets_are_the_files_of_targets() {
     let catalogs: Vec<String> = fs::read_dir("../targets/blender")
         .unwrap()
         .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "json"))
         .filter_map(|e| e.path().file_stem()?.to_str().map(str::to_owned))
         .filter(|stem| stem.starts_with(|c: char| c.is_ascii_digit()))
         .map(|version| {
             // An LTS says so in its name
-            let lts = if version == "5.2" { "-lts" } else { "" };
+            let lts = if version == "4.5" || version == "5.2" {
+                "-lts"
+            } else {
+                ""
+            };
             format!("blender@{version}{lts}")
         })
         .collect();
@@ -571,13 +630,21 @@ fn test_a_call_on_a_closure_is_evaluate_closure() {
     let path = "../addon/tests/fixtures/everyday_geometry_nodes/bevel_mesh_basic.bn";
     let src = std::fs::read_to_string(path).expect("fixture");
     let file = parse(&src, "bevel_mesh_basic.bn").expect("parses");
-    let issues = check_target(&file, "blender");
-    assert!(
-        issues.is_empty(),
-        "{:?}",
-        issues.iter().map(|i| i.to_string()).collect::<Vec<_>>()
+    // Every promised version takes the call; the Bevel node is of Blender 5 alone
+    let issues: Vec<String> = check_target(&file, "blender")
+        .iter()
+        .map(|i| i.to_string())
+        .collect();
+    assert_eq!(
+        issues,
+        [374, 401].map(|line| format!(
+            "Graph 'Bevel Mesh Basic': node 'MeshBevel' outside target 'blender@4.5-lts' (line {line})"
+        )),
     );
-    assert_eq!(tree_kinds(&file, "blender").unwrap(), ["geometry"]);
+    for version in ["blender@5.2-lts", "blender@5.3"] {
+        assert!(check_target(&file, version).is_empty(), "{version}");
+        assert_eq!(tree_kinds(&file, version).unwrap(), ["geometry"]);
+    }
 }
 
 /// The cases the Python tests and Blender's exporter read too (test_gltf_export.py).
@@ -752,6 +819,10 @@ fn a_version_a_bare_name_an_alias_and_a_variant() {
             "blender cycles",
             "blender eevee",
             "blender gltf",
+            "blender@4.5-lts",
+            "blender@4.5-lts cycles",
+            "blender@4.5-lts eevee",
+            "blender@4.5-lts gltf",
             "blender@5.2-lts",
             "blender@5.2-lts cycles",
             "blender@5.2-lts eevee",
@@ -770,7 +841,10 @@ fn a_version_a_bare_name_an_alias_and_a_variant() {
     // The bare name is every version promised; an alias the version it names today
     let all = load_target("blender").unwrap();
     let members: Vec<&str> = all.members.iter().map(|m| m.name.as_str()).collect();
-    assert_eq!(members, ["blender@5.2-lts", "blender@5.3"]);
+    assert_eq!(
+        members,
+        ["blender@4.5-lts", "blender@5.2-lts", "blender@5.3"]
+    );
     let lts = load_target("blender@5.2-lts").unwrap();
     assert_eq!(load_target("blender@lts").unwrap().name, "blender@5.2-lts");
     assert_eq!(
@@ -792,7 +866,7 @@ fn a_version_a_bare_name_an_alias_and_a_variant() {
     let gltf = load_target("blender@5.3 gltf").unwrap();
     assert_eq!(gltf.kinds, ["shader"]);
     assert!(gltf.nodes.contains(&"PrincipledBSDF".to_owned()) && !gltf.rules.is_empty());
-    assert_eq!(load_target("blender gltf").unwrap().members[1], *gltf);
+    assert_eq!(load_target("blender gltf").unwrap().members[2], *gltf);
     for name in promise_names() {
         assert_eq!(load_target(name).unwrap().name, name);
         assert_eq!(promise_refusal(name), None);
@@ -801,17 +875,17 @@ fn a_version_a_bare_name_an_alias_and_a_variant() {
 
 #[test]
 fn a_version_without_a_catalog_says_so() {
-    let no = "no catalog for Blender 4.5 in this version of Base Node (catalogs: 5.2, 5.3)";
+    let no = "no catalog for Blender 4.2 in this version of Base Node (catalogs: 4.5, 5.2, 5.3)";
     for name in [
-        "blender@4.5-lts",
-        "blender@4.5",
-        "blender@4.5-lts gltf",
-        "blender@4.5 eevee",
+        "blender@4.2-lts",
+        "blender@4.2",
+        "blender@4.2-lts gltf",
+        "blender@4.2 eevee",
     ] {
         assert_eq!(refused(name), format!("target '{name}': {no}"));
     }
     assert_eq!(
-        base_node_blender::promise_refusal("blender@4.5-lts").as_deref(),
+        base_node_blender::promise_refusal("blender@4.2-lts").as_deref(),
         Some(no)
     );
     assert_eq!(
@@ -861,8 +935,8 @@ fn an_alias_is_refused_in_the_head_of_a_text() {
     );
     assert!(said("blender@lts").contains("an alias, for a command line"));
     assert_eq!(
-        said("blender@4.5-lts"),
-        "t.bn:1:12: @target 'blender@4.5-lts': no catalog for Blender 4.5 in this version of Base Node (catalogs: 5.2, 5.3)"
+        said("blender@4.2-lts"),
+        "t.bn:1:12: @target 'blender@4.2-lts': no catalog for Blender 4.2 in this version of Base Node (catalogs: 4.5, 5.2, 5.3)"
     );
     let lts = base_node_blender::header(&text("blender@5.2-lts"), "t.bn").unwrap();
     assert_eq!(lts.target, ["blender@5.2-lts"]);
@@ -936,10 +1010,13 @@ fn blender_takes_the_graphs_of_each_kind_of_tree() {
         inf.graphs[2],
         ("soft".to_owned(), vec!["blender".to_owned()])
     );
+    // Not gltf: the color of tint is the input of the group a material holds, which Blender 4.5's
+    // exporter does not read
     assert_eq!(
-        inf.graphs[1].1[..4],
-        ["blender", "blender cycles", "blender eevee", "blender gltf"]
+        inf.graphs[1].1[..3],
+        ["blender", "blender cycles", "blender eevee"]
     );
+    assert!(!inf.graphs[1].1.contains(&"blender gltf".to_owned()));
     // Each against the nodes of its kind: a geometry node in a shader graph is outside
     let wrong = parse(
         "shader graph g(mesh: Geometry) -> Geometry {\n  return SetPosition(mesh)\n}\n",

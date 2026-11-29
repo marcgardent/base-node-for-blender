@@ -7,7 +7,7 @@ Run in Blender:
 
 For each kind of tree (geometry, shader, compositor), every node the text can write: its text name,
 bl_idname, Blender's label and tooltip, its settings with their values, and the sockets of a new
-node (the ones a setting shows or hides aside). For each graph of the stdlib, the kinds of tree it
+node (the ones a setting shows or hides aside); and the types the interface of a group takes there. For each graph of the stdlib, the kinds of tree it
 builds in, called from a graph of that kind, or the reason it is refused there. A module the
 Blender that runs refuses (it uses a node that Blender has not) says so for each of its graphs.
 The nodes go to targets/backends/blender-<x.y>.json, the graphs of each module to
@@ -39,7 +39,7 @@ _spec.loader.exec_module(base_node)
 import bpy
 import itertools
 
-from base_node.host.schema import TREE_TYPES, BlenderSchema
+from base_node.host.schema import TREE_TYPES, BlenderSchema, socket_types
 from base_node.blender import BnError, compile_source, parse
 from base_node.lang import ast as A
 from base_node.blender.schema import SIGNATURE_NODES, key
@@ -166,8 +166,17 @@ LIT = {"Float": "0.5", "Int": "1", "Bool": "true", "Vector": "(0.1, 0.2, 0.3)",
        "Color": "(0.5, 0.5, 0.5, 1.0)", "String": '"a"'}
 
 
+def stdlib_file(name):
+    """The file of stdlib module `name` the Blender that runs builds: its own implementation
+    (stdlib/<x.y>/), else the module of stdlib/."""
+    from base_node.blender.targets import stdlib_path
+
+    found = stdlib_path(name, ".".join(str(v) for v in bpy.app.version[:2]))
+    return Path(found) if found is not None else STDLIB_DIR / f"{name}.bn"
+
+
 def load(name, source):
-    path = STDLIB_DIR / f"{name}.bn"
+    path = stdlib_file(name)
     if not path.exists():
         raise LookupError(f"no module '{name}'")
     return path.read_text(encoding="utf-8"), str(path)
@@ -207,8 +216,9 @@ def builds(schema, module, graph, kind, refused=None):
 
 def stdlib_entries(schema):
     out = {}
-    for path in sorted(STDLIB_DIR.glob("*.bn")):
-        module = path.stem
+    for top in sorted(STDLIB_DIR.glob("*.bn")):
+        module = top.stem
+        path = stdlib_file(module)
         source = path.read_text(encoding="utf-8")
         tree = parse(source, path.name)
         refused = None
@@ -231,6 +241,9 @@ def export():
             "blender": bpy.app.version_string,
             "generated_by": "addon/tests/export_backend.py",
             "kinds": kinds,
+            # The types a group's interface takes in each kind of tree: a shader group of Blender
+            # 4.5 has Int and Bool inputs, which none of its shader nodes has
+            "interface": {kind: socket_types(tree_type) for kind, tree_type in TREE_TYPES.items()},
         }
         stdlib = stdlib_entries(schema)
     version = ".".join(str(v) for v in bpy.app.version[:2])

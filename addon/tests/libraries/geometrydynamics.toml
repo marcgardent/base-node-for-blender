@@ -23,3 +23,7 @@ trees = ["geometry"]
 [blender."5.2".nondeterministic]
 "Sample Surface Transform" = ["mesh caller fed"]
 "Sample Surface Deformation" = ["mesh caller fed"]
+
+# Blender 4.5 LTS does not ship this file: nothing to read there
+[blender."4.5"]
+skip = "Blender 4.5 does not ship geometry_nodes_dynamics_assets.blend"

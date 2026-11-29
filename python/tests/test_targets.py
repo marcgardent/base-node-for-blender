@@ -10,13 +10,13 @@ import pytest
 from base_node_blender import (BnError, check_target, check_targets, header, infer, load_target, parse, promise_names,
                                target_names, translate, variant_names)
 from base_node.printer import to_source
-from base_node_blender.targets import (IMPLICIT, Blender, _bridge, _literal, accepted, blender, blender_catalog, catalog,
-                                       graph_issues, inferred_names, promise_refusal, setting_of, sync)
+from base_node_blender.targets import (IMPLICIT, Blender, _bridge, _over, _literal, accepted, blender, blender_catalog, catalog,
+                                       graph_issues, inferred_names, promise_refusal, setting_of, stdlib_path, sync)
 
 ROOT = Path(__file__).resolve().parents[2]
 BACKEND = catalog(ROOT)
 # The targets shipped with the package and the extension: links in git to targets/
-TARGETS = ["blender", "blender@5.2-lts", "blender@5.3"]
+TARGETS = ["blender", "blender@4.5-lts", "blender@5.2-lts", "blender@5.3"]
 # What an inference tries: `blender` as the versions promised, whole and by variant
 INFERRED = ["blender", "blender cycles", "blender eevee", "blender gltf"]
 VARIANTS = "; variants of blender, written after it: cycles, eevee, gltf"
@@ -40,7 +40,7 @@ def test_the_catalogs_of_blender_are_what_blender_reports():
 def test_the_promised_versions_are_one_list_and_each_has_a_catalog():
     b = blender()
     declared = json.loads((ROOT / "targets" / "blender.json").read_text(encoding="utf-8"))
-    assert b.promised == declared["promised"] == ["5.2", "5.3"]
+    assert b.promised == declared["promised"] == ["4.5", "5.2", "5.3"]
     assert set(b.promised) <= set(b.versions)
     assert [m.name for m in load_target("blender").members] == [b.name(v) for v in b.promised]
     for variant in variant_names():
@@ -48,11 +48,23 @@ def test_the_promised_versions_are_one_list_and_each_has_a_catalog():
                                                                            for v in b.promised]
 
 
+def test_a_variant_of_one_version_is_the_variant_with_what_its_file_changes():
+    every = {"name": "gltf", "folded": ["Math"], "rules": {"a": ["1"], "b": ["2"]}}
+    own = {"folded": [], "rules": {"a": ["0"]}, "drop": {"rules": ["b"]}}
+    assert _over(every, own, "4.5/gltf.json") == {"name": "gltf", "folded": [], "rules": {"a": ["0"]}}
+    with pytest.raises(ValueError, match="drop names rules the variant has not: c"):
+        _over(every, {"drop": {"rules": ["c"]}}, "4.5/gltf.json")
+    # Blender 4.5's glTF exporter has no iridescence: its variant has not the rule
+    assert "Iridescence.factor" not in blender().variant("gltf", "4.5")["rules"]
+    assert "Iridescence.factor" in blender().variant("gltf", "5.2")["rules"]
+
+
 def test_a_version_a_bare_name_an_alias_and_a_variant():
     assert target_names() == TARGETS and variant_names() == ["cycles", "eevee", "gltf"]
     assert inferred_names() == INFERRED
     assert [n for n in promise_names() if n.startswith("blender")] == [
         "blender", "blender cycles", "blender eevee", "blender gltf",
+        "blender@4.5-lts", "blender@4.5-lts cycles", "blender@4.5-lts eevee", "blender@4.5-lts gltf",
         "blender@5.2-lts", "blender@5.2-lts cycles", "blender@5.2-lts eevee", "blender@5.2-lts gltf",
         "blender@5.3", "blender@5.3 cycles", "blender@5.3 eevee", "blender@5.3 gltf"]
     one = load_target("blender@5.3")
@@ -62,10 +74,14 @@ def test_a_version_a_bare_name_an_alias_and_a_variant():
     assert load_target("blender@latest") is one
     assert load_target("blender@latest gltf") is load_target("blender@5.3 gltf")
     lts = load_target("blender@5.2-lts")
+    # The newest LTS: Blender 4.5 LTS is promised too, and is the older one
     assert load_target("blender@lts") is lts and load_target("blender@lts eevee") is load_target("blender@5.2-lts eevee")
-    assert [m.name for m in load_target("blender").members] == ["blender@5.2-lts", "blender@5.3"]
+    assert [m.name for m in load_target("blender").members] == ["blender@4.5-lts", "blender@5.2-lts", "blender@5.3"]
     # The LTS is the older catalog: the compositor of Blender 5.2 has no Compare node
     assert "Compare" in one.trees["compositor"]["nodes"] and "Compare" not in lts.trees["compositor"]["nodes"]
+    # Blender 4.5 LTS: its compositor runs its own Math, and has no Noise Texture
+    old = load_target("blender@4.5-lts").trees["compositor"]["nodes"]
+    assert "Math" in old and "NoiseTexture" not in old and not any(n.startswith("ShaderNode") for n in old)
     gltf = load_target("blender@5.3 gltf")
     assert gltf.kinds == ["shader"] and "PrincipledBSDF" in gltf.nodes and gltf.rules and not gltf.trees
     for name in promise_names():
@@ -73,12 +89,12 @@ def test_a_version_a_bare_name_an_alias_and_a_variant():
 
 
 def test_a_version_without_a_catalog_says_so():
-    no = "no catalog for Blender 4.5 in this version of Base Node (catalogs: 5.2, 5.3)"
-    for name in ("blender@4.5-lts", "blender@4.5", "blender@4.5-lts gltf", "blender@4.5 eevee"):
+    no = "no catalog for Blender 4.2 in this version of Base Node (catalogs: 4.5, 5.2, 5.3)"
+    for name in ("blender@4.2-lts", "blender@4.2", "blender@4.2-lts gltf", "blender@4.2 eevee"):
         with pytest.raises(ValueError) as e:
             load_target(name)
         assert str(e.value) == f"target '{name}': {no}"
-    assert promise_refusal("blender@4.5-lts") == no
+    assert promise_refusal("blender@4.2-lts") == no
     with pytest.raises(ValueError) as e:
         load_target("blender@5.2")
     assert str(e.value) == ("unknown target 'blender@5.2'; targets: " + ", ".join(TARGETS) + VARIANTS
@@ -107,7 +123,7 @@ def test_adding_a_catalog_and_one_line_adds_a_promised_lts(tmp_path):
     (root / "backends" / "blender-5.3.json").write_text((ROOT / "targets" / "backends" / "blender-5.3.json").read_text())
     assert sorted(p.name for p in sync(tmp_path)) == ["5.2.json", "5.3.json"]
     declared = json.loads((ROOT / "targets" / "blender.json").read_text(encoding="utf-8"))
-    assert declared["lts"] == ["5.2"]
+    assert declared["lts"] == ["4.5", "5.2"]
     declared["promised"] = ["5.2", "5.3"]
     (root / "blender.json").write_text(json.dumps(declared))
     b = Blender(root)
@@ -137,9 +153,9 @@ def test_an_alias_is_refused_in_the_head_of_a_text():
         header(text.format("blender@lts"), "t.bn")
     assert "an alias, for a command line" in str(e.value)
     with pytest.raises(BnError) as e:
-        header(text.format("blender@4.5-lts"), "t.bn")
-    assert str(e.value) == ("t.bn:1:12  @target 'blender@4.5-lts': no catalog for Blender 4.5 in this version of "
-                            "Base Node (catalogs: 5.2, 5.3)")
+        header(text.format("blender@4.2-lts"), "t.bn")
+    assert str(e.value) == ("t.bn:1:12  @target 'blender@4.2-lts': no catalog for Blender 4.2 in this version of "
+                            "Base Node (catalogs: 4.5, 5.2, 5.3)")
     assert header(text.format("blender@5.2-lts"), "t.bn").target == ["blender@5.2-lts"]
 
 
@@ -238,7 +254,8 @@ def test_a_translator_leads_to_nodes_of_its_target():
 
 def test_no_graph_blender_builds_is_refused():
     """Each Blender says in which trees each stdlib graph builds: its target never refuses one it
-    builds, of a module that promises that version.
+    builds, of a module that promises that version. Each Blender built the implementation it
+    builds (stdlib/<x.y>/<module>.bn when the version has its own), which the check reads.
 
     Blender may refuse one a target accepts, for a reason no list of nodes says: a socket a node
     has in one kind of tree and not in another, a Menu passed between trees."""
@@ -247,8 +264,9 @@ def test_no_graph_blender_builds_is_refused():
     for version in b.promised:
         target = b.name(version)
         for module, graphs in catalog(ROOT, version)["stdlib"].items():
-            text = (ROOT / "stdlib" / f"{module}.bn").read_text(encoding="utf-8")
-            f = parse(text, module)
+            path = stdlib_path(module, version)
+            text = path.read_text(encoding="utf-8")
+            f = parse(text, path.name)
             # A module that promises another version alone says nothing of this one
             promised = {m.name for t in header(text, module, f).target for m in load_target(t).members or [load_target(t)]}
             if target not in promised:
@@ -273,13 +291,19 @@ shader graph "tint"(base: Color = (0.8, 0.8, 0.8, 1.0), rough: Float = 0.5) -> S
 
 
 def test_a_shader_of_principled_bsdf_fits_gltf():
-    assert check_target(parse(SHADER), "blender gltf") == []
-    assert "blender gltf" in infer(parse(SHADER)).fits
+    assert check_target(parse(SHADER), "blender@5.2-lts gltf") == []
+    # The group a material holds keeps its parameters, which nothing links: Blender 4.5's exporter
+    # does not read them
+    assert [i.name for i in check_target(parse(SHADER), "blender@4.5-lts gltf")] == [
+        "PrincipledBSDF.base_color ← base (a group input nothing links)",
+        "PrincipledBSDF.roughness ← rough (a group input nothing links)"]
+    assert "blender@5.2-lts gltf" in infer(parse(SHADER), ["blender@5.2-lts gltf"]).fits
+    assert "blender gltf" not in infer(parse(SHADER)).fits
 
 
 def test_a_node_the_exporter_drops_is_outside_gltf():
     f = parse(SHADER.replace("roughness: rough", "roughness: NoiseTexture(scale: 3.0).fac"))
-    issues = check_target(f, "blender gltf")
+    issues = check_target(f, "blender@5.2-lts gltf")
     assert [(i.what, i.name, i.line) for i in issues] == [("node", "NoiseTexture", 3),
                                                           ("link", "PrincipledBSDF.roughness ← NoiseTexture", 3)]
     assert "blender gltf" in infer(f).outside and "blender" in infer(f).fits
@@ -304,10 +328,13 @@ def test_a_texture_times_a_constant_fits_gltf():
     tint = "(0.8, 0.5, 0.5, 1.0)"
     assert check_target(material(), "blender gltf") == []
     assert check_target(material(f"Mix[RGBA, MULTIPLY](factor: 1.0, a: t.color, b: {tint})"), "blender gltf") == []
-    assert check_target(material(f"Mix[RGBA, MULTIPLY](a: {tint}, b: t)"), "blender gltf") == []
+    # A Mix's factor is 1.0 when not given from Blender 5.0, 0.5 before: a multiply in Blender 5 only
+    blended = material(f"Mix[RGBA, MULTIPLY](a: {tint}, b: t)")
+    assert check_target(blended, "blender@5.2-lts gltf") == []
+    assert links(blended, "blender@4.5-lts gltf") == [("PrincipledBSDF.base_color ← Mix(ImageTexture)", 3)]
     # The exporter reads a factor and a color attribute peeled from the outside
-    assert check_target(material(f"Mix[MULTIPLY](a: {tint}, b: Mix[RGBA, MULTIPLY](a: ColorAttribute().color, "
-                                 "b: t.color))"), "blender gltf") == []
+    assert check_target(material(f"Mix[MULTIPLY](factor: 1.0, a: {tint}, b: Mix[RGBA, MULTIPLY](factor: 1.0, "
+                                 "a: ColorAttribute().color, b: t.color))"), "blender gltf") == []
 
 
 def test_two_textures_multiplied_do_not_fit_gltf():
@@ -320,9 +347,9 @@ def test_two_textures_multiplied_do_not_fit_gltf():
     assert check_target(f, "blender") == []
 
 
-def roughness(value):
+def roughness(value, target="blender@5.2-lts gltf"):
     return links(parse("shader graph g(rough: Float = 0.5) -> Shader {\n  t = ImageTexture[image: \"R\"]()\n"
-                       f"  return PrincipledBSDF(roughness: {value})\n}}\n"))
+                       f"  return PrincipledBSDF(roughness: {value})\n}}\n"), target)
 
 
 def test_a_formula_between_textures_and_constants():
@@ -332,8 +359,13 @@ def test_a_formula_between_textures_and_constants():
     assert roughness("Math[MULTIPLY](Value: t.alpha)") == []  # the other value is its default
     assert roughness("t.alpha * t.alpha") == [("PrincipledBSDF.roughness ← Math(ImageTexture, ImageTexture)", 3)]
     assert roughness("t.alpha + 0.5") == [("PrincipledBSDF.roughness ← Math(ImageTexture)", 3)]
-    # Both sides constant: Blender computes the Math before the exporter reads it
+    # Both sides constant: Blender computes the Math before the exporter reads it, from Blender 5.0
     assert roughness("rough * 0.5") == []
+    assert roughness("0.4 * 0.5", "blender@4.5-lts gltf") == [("PrincipledBSDF.roughness ← Math", 3)]
+    # The parameter of a material is the input of the group it holds: Blender 4.5 does not read it
+    assert roughness("t.alpha * rough", "blender@4.5-lts gltf") == [
+        ("PrincipledBSDF.roughness ← Math(ImageTexture, rough (a group input nothing links))", 3)]
+    assert roughness("t.alpha * 0.5", "blender@4.5-lts gltf") == []
 
 
 def test_a_normal_map_from_an_image_fits_gltf_a_raw_noise_does_not():
@@ -536,7 +568,9 @@ def test_blender_takes_the_graphs_of_each_kind_of_tree():
               "compositor graph soft(image: Color) -> Color {\n  return Blur(image)\n}\n")
     inf = infer(f)
     assert inf.fits == {"blender": None}
-    assert inf.graphs == [("lift", ["blender"]), ("tint", ["blender", "blender cycles", "blender eevee", "blender gltf"]),
+    # Not gltf: the color of tint is the input of the group a material holds, which Blender 4.5's
+    # exporter does not read
+    assert inf.graphs == [("lift", ["blender"]), ("tint", ["blender", "blender cycles", "blender eevee"]),
                           ("soft", ["blender"])]
     # Each against the nodes of its kind: a geometry node in a shader graph is outside
     wrong = parse("shader graph g(mesh: Geometry) -> Geometry {\n  return SetPosition(mesh)\n}\n")

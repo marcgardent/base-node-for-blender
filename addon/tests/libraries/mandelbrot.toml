@@ -11,6 +11,8 @@ license = "GPL-3.0-or-later"
 version = "1.0.3"
 url = "https://extensions.blender.org/download/sha256:db3afe337e319b0a42ca1d4731c281924be16a7f583eb4f9f9ea27d9e9f81947/add-on-i32-the-mandelbrot-set-v1.0.3.zip"
 sha256 = "db3afe337e319b0a42ca1d4731c281924be16a7f583eb4f9f9ea27d9e9f81947"   # of the .zip
+# Its blender_version_min is 5.2.0: an older Blender does not install it.
+blender_min = "5.2"
 
 [generate]
 # Installed in a throwaway user profile, then this operator, with an empty mesh object active.

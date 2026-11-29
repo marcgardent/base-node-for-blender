@@ -1,0 +1,33 @@
+{
+ "library": "OpenVAT",
+ "version": "43b5196",
+ "sha256": "8291679b701642123fd7c99d1e5aa79eb98816e8eae24c76de1e7021309f407b",
+ "blender": "4.5.17 LTS",
+ "summary": "6 ok",
+ "groups": {
+  "ov_calculate-position-vs": {
+   "status": "ok",
+   "text": "9e5590f132678653"
+  },
+  "ov_generated-pos": {
+   "status": "ok",
+   "text": "d1f9d5c2977637b1"
+  },
+  "ov_makeSampleVolume": {
+   "status": "ok",
+   "text": "1a389de0c41fbd6a"
+  },
+  "ov_reconstruct_collection": {
+   "status": "ok",
+   "text": "20358cf39dd24a26"
+  },
+  "ov_sdf": {
+   "status": "ok",
+   "text": "58f70437a24c1e4c"
+  },
+  "ov_vat-decoder-vs": {
+   "status": "ok",
+   "text": "2fdd5a4113bf8b9a"
+  }
+ }
+}

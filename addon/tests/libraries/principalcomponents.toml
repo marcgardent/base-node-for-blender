@@ -10,3 +10,7 @@ version = "Blender 5.3.0"
 bundled = "assets/nodes/principal_components.blend"
 sha256 = "91cb8cada033daab6c6fbb8aef4767782cf75be867a0c2f38ced742160f38a39"
 trees = ["geometry"]
+
+# Blender 4.5 LTS does not ship this file: nothing to read there
+[blender."4.5"]
+skip = "Blender 4.5 does not ship principal_components.blend"

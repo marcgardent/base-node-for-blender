@@ -1119,6 +1119,9 @@ class GraphChecker:
         if made is None:
             return lit
         spec = self.schema.node(self.g.kind, made[0])
+        if spec is None and lit.type == "Color":
+            # Blender 4.5 names the Color node of a shader or a compositor tree RGB
+            spec = self.schema.node(self.g.kind, "RGB")
         if spec is not None and lit.type == "Color" and spec.bl_idname in RGB_NODES:
             made = RGB_NODES[spec.bl_idname]
         if spec is None or spec.bl_idname != made[2]:
@@ -1133,8 +1136,12 @@ class GraphChecker:
             node.out_values[outputs[0].identifier] = value
         else:
             if lit.type == "Vector" and len(value) == 2:
-                # A 2D vector: the node takes two numbers once its dimensions say so
-                node.props["vector_dimensions"] = 2
+                if "vector_dimensions" in spec.props:
+                    # A 2D vector: the node takes two numbers once its dimensions say so
+                    node.props["vector_dimensions"] = 2
+                else:
+                    # A Vector node of Blender 4.5 is 3D: the third number is 0, as a 2D link gives
+                    value = (*value, 0.0)
             node.props[made[1]] = value
         self.nodes.append(node)
         return Const(node.id, outputs, None, stmt.name, lit)
@@ -1957,6 +1964,11 @@ class GraphChecker:
             name = "MixShader" if t == "Shader" else "Mix"
             spec = self.schema.node(self.g.kind, name)
             setting = MIX_TYPES.get(t)
+            if spec is not None and name == "Mix" and "data_type" not in spec.props:
+                # The compositor's Mix of Blender 4.5 is a MixRGB: colours alone, no type to choose
+                self.error(e, f"'? :' is built with a Mix of a data type, which a {self.g.kind} tree of this "
+                              f"Blender has not: write the Mix or the Switch")
+                return None
             if spec is None or name == "Mix" and setting not in spec.props["data_type"].items:
                 takes = [x for x in dict.fromkeys(MIX_TYPES) if x not in ("Int", "Bool")]
                 takes += ["Shader"] if self.schema.node(self.g.kind, "MixShader") is not None else []
@@ -1982,6 +1994,9 @@ class GraphChecker:
         node.n_inputs, node.n_outputs = len(inputs), len(outputs)
         self.nodes.append(node)
         places = ("the condition of '? :'", "the value of '? :' when false", "the value of '? :' when true")
+        if name == "MixShader" and find_socket(inputs, "factor") is None:
+            # The factor of a Mix Shader is its first input: Fac before Blender 5.0
+            named[0] = (inputs[0].key, *named[0][1:])
         for (k, v, a), where in zip(named, places):
             self.connect(node, find_socket(inputs, k), v, a, "? :", where)
         return Out(node.id, outputs, None, "? :")

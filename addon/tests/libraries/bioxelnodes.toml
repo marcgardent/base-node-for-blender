@@ -10,3 +10,6 @@ version = "v2.0.4"
 url = "https://github.com/OmooLab/BioxelNodes/releases/download/v2.0.4/BioxelNodes.v2.0.4.linux-x64.zip"
 member = "assets/O_Bioxel/O_Bioxel_Nodes.blend"
 sha256 = "7768cf857939494c527f223267d08c7ad2da8933188899dadca9949630fd3f87"
+# Its blender_version_min is 5.0.0, and its .blend is saved by Blender 5.0: Blender 4.5 opens it
+# without the socket types and nodes it does not know (an empty socket_type, Undefined nodes).
+blender_min = "5.0"

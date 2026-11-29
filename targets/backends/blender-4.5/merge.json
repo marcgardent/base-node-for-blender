@@ -1,0 +1,162 @@
+{
+ "alpha of": {
+  "geometry": "ok",
+  "shader": "SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "with alpha": {
+  "geometry": "unknown node 'SetAlpha' in a geometry tree",
+  "shader": "unknown node 'SetAlpha' in a shader tree",
+  "compositor": "ok"
+ },
+ "premult": {
+  "geometry": "ok",
+  "shader": "SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "unpremult": {
+  "geometry": "ok",
+  "shader": "SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "copy alpha": {
+  "geometry": "'with_alpha' is a compositor graph that cannot be built in a geometry tree: unknown node 'SetAlpha' in a geometry tree",
+  "shader": "'alpha_of' is a compositor graph that cannot be built in a shader tree: SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "weighted sum": {
+  "geometry": "ok",
+  "shader": "SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "keymix": {
+  "geometry": "ok",
+  "shader": "'weighted_sum' is a compositor graph that cannot be built in a shader tree: SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "channel sqrt": {
+  "geometry": "ok",
+  "shader": "SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "over": {
+  "geometry": "ok",
+  "shader": "'alpha_of' is a compositor graph that cannot be built in a shader tree: SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "under": {
+  "geometry": "ok",
+  "shader": "'alpha_of' is a compositor graph that cannot be built in a shader tree: SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "in": {
+  "geometry": "ok",
+  "shader": "'alpha_of' is a compositor graph that cannot be built in a shader tree: SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "out": {
+  "geometry": "ok",
+  "shader": "'alpha_of' is a compositor graph that cannot be built in a shader tree: SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "atop": {
+  "geometry": "ok",
+  "shader": "'alpha_of' is a compositor graph that cannot be built in a shader tree: SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "exclusive or": {
+  "geometry": "ok",
+  "shader": "'alpha_of' is a compositor graph that cannot be built in a shader tree: SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "stencil": {
+  "geometry": "ok",
+  "shader": "'alpha_of' is a compositor graph that cannot be built in a shader tree: SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "mask": {
+  "geometry": "ok",
+  "shader": "'alpha_of' is a compositor graph that cannot be built in a shader tree: SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "matte": {
+  "geometry": "ok",
+  "shader": "'alpha_of' is a compositor graph that cannot be built in a shader tree: SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "conjoint over": {
+  "geometry": "ok",
+  "shader": "'alpha_of' is a compositor graph that cannot be built in a shader tree: SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "disjoint over": {
+  "geometry": "ok",
+  "shader": "'alpha_of' is a compositor graph that cannot be built in a shader tree: SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "copy": {
+  "geometry": "ok",
+  "shader": "'keymix' is a compositor graph that cannot be built in a shader tree: 'weighted_sum' is a compositor graph that cannot be built in a shader tree: SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "plus": {
+  "geometry": "ok",
+  "shader": "'weighted_sum' is a compositor graph that cannot be built in a shader tree: SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "minus": {
+  "geometry": "ok",
+  "shader": "'weighted_sum' is a compositor graph that cannot be built in a shader tree: SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "from": {
+  "geometry": "ok",
+  "shader": "'weighted_sum' is a compositor graph that cannot be built in a shader tree: SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "average": {
+  "geometry": "ok",
+  "shader": "'weighted_sum' is a compositor graph that cannot be built in a shader tree: SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "multiply": {
+  "geometry": "ok",
+  "shader": "SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "divide": {
+  "geometry": "ok",
+  "shader": "SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "screen": {
+  "geometry": "ok",
+  "shader": "SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "maximum": {
+  "geometry": "ok",
+  "shader": "SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "minimum": {
+  "geometry": "ok",
+  "shader": "SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "difference": {
+  "geometry": "ok",
+  "shader": "SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "hypot": {
+  "geometry": "ok",
+  "shader": "SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ },
+ "geometric": {
+  "geometry": "ok",
+  "shader": "SeparateColor has no output 'alpha'; outputs: red, green, blue",
+  "compositor": "ok"
+ }
+}

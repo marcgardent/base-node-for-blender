@@ -1,0 +1,41 @@
+{
+ "library": "Tessera – Mosaic & Tile Studio",
+ "version": "1.0.0",
+ "sha256": "089e1256f64f79cdab89a70956c9d47f17c5796b0e26a56a4a48e6a357c93000",
+ "blender": "4.5.17 LTS",
+ "summary": "8 ok",
+ "groups": {
+  "Tessera Engine": {
+   "status": "ok",
+   "text": "2ef6f1fed61469fd"
+  },
+  "Tessera · Bed": {
+   "status": "ok",
+   "text": "1f5cebddd339aa6d"
+  },
+  "Tessera · Color": {
+   "status": "ok",
+   "text": "665601783b127a67"
+  },
+  "Tessera · Inset": {
+   "status": "ok",
+   "text": "9918c445f4d05f11"
+  },
+  "Tessera · Map": {
+   "status": "ok",
+   "text": "01c6c38478a43be6"
+  },
+  "Tessera · Pieces": {
+   "status": "ok",
+   "text": "0b57f7adb16ad8cc"
+  },
+  "Tessera · Region": {
+   "status": "ok",
+   "text": "d023297ecc7981e6"
+  },
+  "Tessera · Solidify": {
+   "status": "ok",
+   "text": "3b7b22af13f6de97"
+  }
+ }
+}

@@ -1,5 +1,5 @@
 {
-  "about": "Materials checked against the gltf target, and against Blender's glTF exporter by addon/tests/test_gltf_export.py. A case is a `body` of `shader(material: true) graph <name>() -> (<outputs>)`, or a whole `text` where NAME is its name. `issues` are the links the rules refuse. `gltf` is what the exported material shows: `path` is there, `!path` is not, `path=value` equals it; `mesh.` names an attribute of the mesh, `sampler.` a field of its first sampler, `json.` the whole file. `gltf_warnings` are what Blender's exporter warns about it, each a part of its message: a warning not listed fails the case. An accepted case shows what reached the glTF, a refused one what was lost.",
+  "about": "Materials checked against the gltf target, and against Blender's glTF exporter by addon/tests/test_gltf_export.py. A case is a `body` of `shader(material: true) graph <name>() -> (<outputs>)`, or a whole `text` where NAME is its name. `issues` are the links the rules refuse, against every version `blender` promises: one that some versions have and not all is listed once per version (Blender 4.5's Normal Map has no `convention`, so `NormalMap[DIRECTX]` is the issue of blender@5.2-lts gltf and of blender@5.3 gltf). `since` is the oldest version of Blender that builds the case, when it is not every promised one (Blender 4.5 has no DirectX normal map, no thin wall): an older Blender checks its rules and does not export it. A Mix Shader's factor is written `factor`, as Blender 5 names it; Blender 4.5 builds it as its `fac`. `gltf` is what the exported material shows: `path` is there, `!path` is not, `path=value` equals it; `mesh.` names an attribute of the mesh, `sampler.` a field of its first sampler, `json.` the whole file. `gltf_warnings` are what Blender's exporter warns about it, each a part of its message: a warning not listed fails the case. An accepted case shows what reached the glTF, a refused one what was lost, by the rules of the version that exports it. `blender` has, by version, the `gltf` and `gltf_warnings` of a Blender whose exporter writes something else (Blender 4.5's: no iridescence or dispersion, no factor computed from constants or from an input of a group nothing links, a Mix's factor 0.5 when not given, the first of two Principled BSDF).",
   "images": ["Paint", "Dirt", "Normal"],
   "cases": [
     {
@@ -11,14 +11,22 @@
     {
       "name": "base_times_constant",
       "body": "t = ImageTexture[image: \"Paint\"](vector: UVMap())\nreturn (surface: PrincipledBSDF(base_color: Mix[MULTIPLY](a: (0.8, 0.5, 0.5, 1.0), b: t)))",
+      "issues": ["PrincipledBSDF.base_color ← Mix(ImageTexture)"],
+      "gltf": ["pbrMetallicRoughness.baseColorTexture", "pbrMetallicRoughness.baseColorFactor=[0.8, 0.5, 0.5, 1.0]"],
+      "blender": {"4.5": {"gltf": ["pbrMetallicRoughness.baseColorTexture", "!pbrMetallicRoughness.baseColorFactor"]}}
+    },
+    {
+      "name": "base_times_constant_factor_one",
+      "body": "t = ImageTexture[image: \"Paint\"](vector: UVMap())\nreturn (surface: PrincipledBSDF(base_color: Mix[MULTIPLY](factor: 1.0, a: (0.8, 0.5, 0.5, 1.0), b: t)))",
       "issues": [],
       "gltf": ["pbrMetallicRoughness.baseColorTexture", "pbrMetallicRoughness.baseColorFactor=[0.8, 0.5, 0.5, 1.0]"]
     },
     {
       "name": "base_times_attribute",
       "body": "t = ImageTexture[image: \"Paint\"](vector: UVMap())\nreturn (surface: PrincipledBSDF(base_color: Mix[RGBA, MULTIPLY](a: ColorAttribute().color, b: t.color)))",
-      "issues": [],
-      "gltf": ["pbrMetallicRoughness.baseColorTexture", "mesh.COLOR_0"]
+      "issues": ["PrincipledBSDF.base_color ← Mix(ColorAttribute, ImageTexture)"],
+      "gltf": ["pbrMetallicRoughness.baseColorTexture", "mesh.COLOR_0"],
+      "blender": {"4.5": {"gltf": ["pbrMetallicRoughness.baseColorTexture", "!mesh.COLOR_0"], "gltf_warnings": ["The active Vertex Color will not be exported"]}}
     },
     {
       "name": "base_mix_of_numbers",
@@ -72,8 +80,9 @@
     {
       "name": "rough_constants",
       "body": "return (surface: PrincipledBSDF(roughness: Math[MULTIPLY](Value: 0.5, Value_001: 0.4), base_color: Mix[RGBA](factor: 0.5, a: (1.0, 0.0, 0.0, 1.0), b: (0.0, 0.0, 1.0, 1.0))))",
-      "issues": [],
-      "gltf": ["pbrMetallicRoughness.roughnessFactor=0.2", "pbrMetallicRoughness.baseColorFactor=[0.5, 0.0, 0.5, 1.0]"]
+      "issues": ["PrincipledBSDF.roughness ← Math", "PrincipledBSDF.base_color ← Mix"],
+      "gltf": ["pbrMetallicRoughness.roughnessFactor=0.2", "pbrMetallicRoughness.baseColorFactor=[0.5, 0.0, 0.5, 1.0]"],
+      "blender": {"4.5": {"gltf": ["!pbrMetallicRoughness.roughnessFactor", "!pbrMetallicRoughness.baseColorFactor"]}}
     },
     {
       "name": "channel_of_a_constant",
@@ -216,7 +225,8 @@
     {
       "name": "normal_map_directx",
       "body": "t = ImageTexture[image: \"Normal\"](vector: UVMap())\nreturn (surface: PrincipledBSDF(normal: NormalMap[DIRECTX](color: t.color)))",
-      "issues": ["NormalMap.convention ← DIRECTX"],
+      "since": "5.2",
+      "issues": ["NormalMap.convention ← DIRECTX", "NormalMap.convention ← DIRECTX"],
       "gltf": ["normalTexture", "!normalTexture.extensions"]
     },
     {
@@ -290,8 +300,9 @@
     {
       "name": "unlit_background",
       "body": "t = ImageTexture[image: \"Paint\"](vector: UVMap())\nreturn (surface: Background(color: Mix[RGBA, MULTIPLY](a: ColorAttribute().color, b: t.color)))",
-      "issues": [],
-      "gltf": ["extensions.KHR_materials_unlit", "pbrMetallicRoughness.baseColorTexture", "mesh.COLOR_0"]
+      "issues": ["Background.color ← Mix(ColorAttribute, ImageTexture)"],
+      "gltf": ["extensions.KHR_materials_unlit", "pbrMetallicRoughness.baseColorTexture", "mesh.COLOR_0"],
+      "blender": {"4.5": {"gltf": ["extensions.KHR_materials_unlit", "pbrMetallicRoughness.baseColorTexture", "!mesh.COLOR_0"], "gltf_warnings": ["The active Vertex Color will not be exported"]}}
     },
     {
       "name": "emission_attribute",
@@ -361,8 +372,9 @@
     {
       "name": "group",
       "text": "shader graph tinted(c: Color) -> Color {\n  return Mix[MULTIPLY](a: (0.8, 0.5, 0.5, 1.0), b: c)\n}\n\nshader(material: true) graph NAME() -> (surface: Shader) {\n  t = ImageTexture[image: \"Paint\"](vector: UVMap())\n  return (surface: PrincipledBSDF(base_color: tinted(t.color)))\n}\n",
-      "issues": [],
-      "gltf": ["pbrMetallicRoughness.baseColorTexture", "pbrMetallicRoughness.baseColorFactor=[0.8, 0.5, 0.5, 1.0]"]
+      "issues": ["PrincipledBSDF.base_color ← Mix(ImageTexture)"],
+      "gltf": ["pbrMetallicRoughness.baseColorTexture", "pbrMetallicRoughness.baseColorFactor=[0.8, 0.5, 0.5, 1.0]"],
+      "blender": {"4.5": {"gltf": ["pbrMetallicRoughness.baseColorTexture", "!pbrMetallicRoughness.baseColorFactor"]}}
     },
     {
       "name": "group_vector_math",
@@ -385,14 +397,22 @@
     {
       "name": "group_default",
       "text": "shader graph rough(r: Float = 0.3) -> Shader {\n  return PrincipledBSDF(roughness: r)\n}\n\nshader(material: true) graph NAME() -> (surface: Shader) {\n  return (surface: rough())\n}\n",
+      "issues": ["PrincipledBSDF.roughness ← r (a group input nothing links)"],
+      "gltf": ["pbrMetallicRoughness.roughnessFactor=0.3"],
+      "blender": {"4.5": {"gltf": ["!pbrMetallicRoughness.roughnessFactor"]}}
+    },
+    {
+      "name": "group_value_linked",
+      "text": "shader graph rough(r: Float = 0.3) -> Shader {\n  return PrincipledBSDF(roughness: r)\n}\n\nshader(material: true) graph NAME() -> (surface: Shader) {\n  r = 0.3\n  return (surface: rough(r))\n}\n",
       "issues": [],
       "gltf": ["pbrMetallicRoughness.roughnessFactor=0.3"]
     },
     {
       "name": "group_material",
       "text": "shader graph NAME(r: Float = 0.3) -> Shader {\n  t = ImageTexture[image: \"Paint\"](vector: UVMap())\n  return PrincipledBSDF(roughness: t.alpha * r)\n}\n",
-      "issues": [],
-      "gltf": ["pbrMetallicRoughness.metallicRoughnessTexture", "pbrMetallicRoughness.roughnessFactor=0.3"]
+      "issues": ["PrincipledBSDF.roughness ← Math(ImageTexture, r (a group input nothing links))"],
+      "gltf": ["pbrMetallicRoughness.metallicRoughnessTexture", "pbrMetallicRoughness.roughnessFactor=0.3"],
+      "blender": {"4.5": {"gltf": ["pbrMetallicRoughness.metallicRoughnessTexture", "!pbrMetallicRoughness.roughnessFactor"]}}
     },
     {
       "name": "group_material_transparent",
@@ -451,8 +471,9 @@
     {
       "name": "dispersion",
       "text": "shader graph \"glTF Material Output\"(Occlusion: Float = 1.0, Thickness: Float = 0.0, \"Iridescence Factor\": Float = 0.0, \"Iridescence Thickness Minimum\": Float = 100.0, Dispersion: Float = 0.0) -> (out: Float) {\n  return (out: Occlusion)\n}\n\nshader(material: true) graph NAME() -> (surface: Shader) {\n  g = gltf_material_output(Thickness: 0.5, Dispersion: 0.2)\n  return (surface: PrincipledBSDF(transmission_weight: 1.0))\n}\n",
-      "issues": [],
-      "gltf": ["extensions.KHR_materials_dispersion.dispersion=0.2"]
+      "issues": ["glTFMaterialOutput.Dispersion ← constant"],
+      "gltf": ["extensions.KHR_materials_dispersion.dispersion=0.2"],
+      "blender": {"4.5": {"gltf": ["!extensions.KHR_materials_dispersion"]}}
     },
     {
       "name": "dispersion_without_volume",
@@ -463,8 +484,9 @@
     {
       "name": "iridescence",
       "text": "shader graph \"glTF Material Output\"(Occlusion: Float = 1.0, Thickness: Float = 0.0, \"Iridescence Factor\": Float = 0.0, \"Iridescence Thickness Minimum\": Float = 100.0, Dispersion: Float = 0.0) -> (out: Float) {\n  return (out: Occlusion)\n}\n\nshader(material: true) graph NAME() -> (surface: Shader) {\n  g = gltf_material_output(iridescence_factor: 1.0)\n  return (surface: PrincipledBSDF(thin_film_thickness: 300.0, thin_film_ior: 1.5))\n}\n",
-      "issues": [],
-      "gltf": ["extensions.KHR_materials_iridescence.iridescenceFactor=1.0", "extensions.KHR_materials_iridescence.iridescenceThicknessMaximum=300.0", "extensions.KHR_materials_iridescence.iridescenceIor=1.5"]
+      "issues": ["glTFMaterialOutput.Iridescence Factor ← constant", "PrincipledBSDF.thin_film_thickness ← constant", "PrincipledBSDF.thin_film_ior ← constant"],
+      "gltf": ["extensions.KHR_materials_iridescence.iridescenceFactor=1.0", "extensions.KHR_materials_iridescence.iridescenceThicknessMaximum=300.0", "extensions.KHR_materials_iridescence.iridescenceIor=1.5"],
+      "blender": {"4.5": {"gltf": ["!extensions.KHR_materials_iridescence"]}}
     },
     {
       "name": "iridescence_without_group",
@@ -481,13 +503,14 @@
     {
       "name": "iridescence_texture",
       "text": "shader graph \"glTF Material Output\"(Occlusion: Float = 1.0, Thickness: Float = 0.0, \"Iridescence Factor\": Float = 0.0, \"Iridescence Thickness Minimum\": Float = 100.0, Dispersion: Float = 0.0) -> (out: Float) {\n  return (out: Occlusion)\n}\n\nshader(material: true) graph NAME() -> (surface: Shader) {\n  t = ImageTexture[image: \"Paint\"](vector: UVMap())\n  lo = 150.0\n  hi = 450.0\n  g = gltf_material_output(iridescence_factor: 1.0, iridescence_thickness_minimum: lo)\n  return (surface: PrincipledBSDF(thin_film_thickness: Mix(factor: SeparateColor(color: t.color).red, a: lo, b: hi)))\n}\n",
-      "issues": [],
-      "gltf": ["extensions.KHR_materials_iridescence.iridescenceThicknessTexture", "extensions.KHR_materials_iridescence.iridescenceThicknessMinimum=150.0", "extensions.KHR_materials_iridescence.iridescenceThicknessMaximum=450.0"]
+      "issues": ["glTFMaterialOutput.Iridescence Factor ← constant", "PrincipledBSDF.thin_film_thickness ← Mix(SeparateColor)"],
+      "gltf": ["extensions.KHR_materials_iridescence.iridescenceThicknessTexture", "extensions.KHR_materials_iridescence.iridescenceThicknessMinimum=150.0", "extensions.KHR_materials_iridescence.iridescenceThicknessMaximum=450.0"],
+      "blender": {"4.5": {"gltf": ["!extensions.KHR_materials_iridescence"]}}
     },
     {
       "name": "iridescence_texture_of_numbers",
       "text": "shader graph \"glTF Material Output\"(Occlusion: Float = 1.0, Thickness: Float = 0.0, \"Iridescence Factor\": Float = 0.0, \"Iridescence Thickness Minimum\": Float = 100.0, Dispersion: Float = 0.0) -> (out: Float) {\n  return (out: Occlusion)\n}\n\nshader(material: true) graph NAME() -> (surface: Shader) {\n  t = ImageTexture[image: \"Paint\"](vector: UVMap())\n  g = gltf_material_output(iridescence_factor: 1.0, iridescence_thickness_minimum: 150.0)\n  return (surface: PrincipledBSDF(thin_film_thickness: Mix(factor: SeparateColor(color: t.color).red, a: 150.0, b: 450.0)))\n}\n",
-      "issues": ["PrincipledBSDF.thin_film_thickness ← Mix(SeparateColor)"],
+      "issues": ["glTFMaterialOutput.Iridescence Factor ← constant", "PrincipledBSDF.thin_film_thickness ← Mix(SeparateColor)"],
       "gltf": ["!extensions.KHR_materials_iridescence.iridescenceThicknessTexture"]
     },
     {
@@ -523,6 +546,7 @@
     },
     {
       "name": "thin_wall",
+      "since": "5.2",
       "text": "shader(material: true) graph NAME() -> (surface: Shader) {\n  return (surface: PrincipledBSDF(thin_wall: true))\n}\n",
       "issues": ["PrincipledBSDF.thin_wall ← constant"],
       "gltf": ["!extensions"]
@@ -548,14 +572,16 @@
     {
       "name": "two_principled",
       "text": "shader(material: true) graph NAME() -> (surface: Shader) {\n  return (surface: MixShader(factor: 0.5, a: PrincipledBSDF(base_color: (1.0, 0.0, 0.0, 1.0)), b: PrincipledBSDF(base_color: (0.0, 0.0, 1.0, 1.0))))\n}\n",
-      "issues": ["MixShader(PrincipledBSDF, PrincipledBSDF)", "PrincipledBSDF (not the one read)"],
-      "gltf": ["pbrMetallicRoughness.baseColorFactor=[0.0, 0.0, 1.0, 1.0]"]
+      "issues": ["MixShader(PrincipledBSDF, PrincipledBSDF)", "PrincipledBSDF (not the one read)", "PrincipledBSDF (not the one read)", "PrincipledBSDF (not the one read)"],
+      "gltf": ["pbrMetallicRoughness.baseColorFactor=[0.0, 0.0, 1.0, 1.0]"],
+      "blender": {"4.5": {"gltf": ["pbrMetallicRoughness.baseColorFactor=[1.0, 0.0, 0.0, 1.0]"]}}
     },
     {
       "name": "three_principled",
       "text": "shader(material: true) graph NAME() -> (surface: Shader) {\n  return (surface: MixShader(factor: 0.5, a: PrincipledBSDF(base_color: (1.0, 0.0, 0.0, 1.0)), b: MixShader(factor: 0.5, a: PrincipledBSDF(base_color: (0.0, 1.0, 0.0, 1.0)), b: PrincipledBSDF(base_color: (0.0, 0.0, 1.0, 1.0)))))\n}\n",
-      "issues": ["MixShader(PrincipledBSDF, MixShader)", "MixShader(PrincipledBSDF, PrincipledBSDF)", "PrincipledBSDF (not the one read)", "PrincipledBSDF (not the one read)"],
-      "gltf": ["pbrMetallicRoughness.baseColorFactor=[0.0, 0.0, 1.0, 1.0]"]
+      "issues": ["MixShader(PrincipledBSDF, MixShader)", "MixShader(PrincipledBSDF, PrincipledBSDF)", "PrincipledBSDF (not the one read)", "PrincipledBSDF (not the one read)", "PrincipledBSDF (not the one read)", "PrincipledBSDF (not the one read)"],
+      "gltf": ["pbrMetallicRoughness.baseColorFactor=[0.0, 0.0, 1.0, 1.0]"],
+      "blender": {"4.5": {"gltf": ["pbrMetallicRoughness.baseColorFactor=[1.0, 0.0, 0.0, 1.0]"]}}
     },
     {
       "name": "principled_unlinked",

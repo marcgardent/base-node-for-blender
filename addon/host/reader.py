@@ -469,9 +469,11 @@ class GraphReader:
         return items(root, "INPUT"), items(root, "OUTPUT")
 
     def panel_options(self, panel, given):
-        if panel.identifier in given:
+        # A panel of Blender 4.5 has no identifier: its persistent_uid is as unique
+        key = getattr(panel, "identifier", None) or panel.persistent_uid
+        if key in given:
             return []
-        given.add(panel.identifier)
+        given.add(key)
         out = []
         for option, fresh in PANEL_OPTIONS.items():
             value = getattr(panel, option)

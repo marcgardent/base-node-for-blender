@@ -155,18 +155,18 @@ common ones:
 
 `BLENDER=/path/to/blender make test-blender` runs another Blender.
 
-**Testing on the promised versions.** `blender` is Blender 5.2 LTS and Blender 5.3
+**Testing on the promised versions.** `blender` is Blender 4.5 LTS, Blender 5.2 LTS and Blender 5.3
 (`promised` in [`targets/blender.json`](targets/blender.json)), and the Blender tests run on each:
 
 ```bash
 make test-blender BLENDER=/path/to/blender-5.2/blender     # the add-on's tests, with that Blender
 make test-libraries BLENDER=/path/to/blender-5.2/blender   # the third-party libraries, with that Blender
-make test-promised BLENDERS="/path/to/blender-5.2/blender /path/to/blender-5.3/blender"   # both, with each
+make test-promised BLENDERS="/path/to/blender-4.5/blender /path/to/blender-5.2/blender /path/to/blender-5.3/blender"   # all, with each
 ```
 
 A test that needs what the Blender that runs has not is skipped and says why (a stdlib module that
 promises `blender@5.3` is not built by Blender 5.2); the checks against a file written from Blender
-read the file of the Blender that runs (`targets/backends/blender-<x.y>.json`). The CI runs both.
+read the file of the Blender that runs (`targets/backends/blender-<x.y>.json`). The CI runs all three.
 
 ## Layout
 
@@ -174,7 +174,7 @@ read the file of the Blender that runs (`targets/backends/blender-<x.y>.json`). 
 |---|---|
 | [`python/`](python/) | The Python library `base-node-blender` (`base_node_blender`: Blender's nodes, the checker, the targets, the reference pages, the commands `check`, `fmt --names` and `docs` of `base-node`), without `bpy` |
 | [`rust/`](rust/) | The crate `base-node-blender`, `wasm32`-compatible: target checker and translators, the targets and the stdlib built in, what a file offers the add-on |
-| [`addon/`](addon/) | Blender 5.2+ extension *Base Node* (node tree ⇄ `.bn` text, stdlib bundled) |
+| [`addon/`](addon/) | Blender 4.5+ extension *Base Node* (node tree ⇄ `.bn` text, stdlib bundled) |
 | [`web/`](web/) | `<bn-view>` Web Component: a `.bn` text read-only, its code and node graph (Rust → wasm), copy, enlarge, backend tags |
 | [`targets/`](targets/) | Targets (`blender`, with in `blender/` the catalog of each version of Blender and its variants `gltf`, `eevee`, `cycles`), and in `backends/` the nodes of each kind of tree read from Blender |
 | [`stdlib/`](stdlib/) | Standard `.bn` modules and manifest (`math`, `sdf2d`, `curves2d`, `patterns2d`, `fillet2d`, `planar2d`, `mask2d`, `merge`, `grade`, `stmap`, `qc`) |
@@ -256,10 +256,14 @@ again (`make backend`) and commit them.
 2. Add `"5.2"` to `promised` in `targets/blender.json`: a text that says `blender` now has to fit it too,
    and `make test` holds every module of `stdlib/` to it.
 
-Blender 5.2 LTS and 5.3 are both in: after a change of the stdlib, run `make backend` with each
-(`make backend BLENDER=/path/to/blender-5.2/blender`, then `make backend`). A module that uses what
-5.2 has not promises `blender@5.3`
+Blender 4.5 LTS, 5.2 LTS and 5.3 are in: after a change of the stdlib, run `make backend` with each
+(`make backend BLENDER=/path/to/blender-4.5/blender`, `make backend BLENDER=/path/to/blender-5.2/blender`,
+then `make backend`). A module that uses what 5.2 has not promises `blender@5.3`
 ([what 5.3 has that 5.2 has not](spec/targets.md#what-blender-53-has-that-blender-52-lts-has-not)).
+Blender 4.5 is older than the nodes of Blender 5 (`fac` where 5 says `factor`, a compositor without
+Vector Math): a module that it builds otherwise has its implementation for it, `stdlib/4.5/<module>.bn`,
+with the interface of `stdlib/<module>.bn`, and leaves out the graphs 4.5 cannot have
+([the standard library by version](spec/blender.md#the-standard-library-by-version-of-blender)).
 
 ## Python (`python/`)
 
@@ -363,7 +367,7 @@ make test-rust
 
 ## Blender Extension (`addon/`)
 
-Add-on for Blender 5.2+ (`id = "base_node"`). The node tree is the only data: its `.bn` text is a temporary view of it.
+Add-on for Blender 4.5+ (`id = "base_node"`). The node tree is the only data: its `.bn` text is a temporary view of it.
 
 It reads and writes Geometry Nodes, Shader and Compositor node groups. A shader graph no other graph calls is also a material of its name, its return linked to the Material Output; a compositor graph's Group Output is the Composite, and it becomes the scene's compositor when the scene has none (see [Blender, 3.0](spec/blender.md#30-shader-and-compositor-graphs)). A material's own tree reads as a `shader(material: true)` graph, whose return is its Material Output, and builds back into that material. A Group node whose node group is missing from the file reads as `Group()`, a Group node with no tree, and builds again as such. Color Ramps and curves are written in the text too: `Ramp((0.0, (0.0, 0.0, 0.0, 1.0)), …)`, `Curve((0.0, 0.0), …)` ([Blender, 5](spec/blender.md#5-expressions)).
 

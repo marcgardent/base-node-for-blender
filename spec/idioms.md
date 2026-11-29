@@ -12,7 +12,7 @@ whose values go by position, as `base-node fmt --names` does.
 
 ```bn
 geometry graph "lift by noise"(mesh: Geometry, height: Float = 0.3, scale: Float = 4.0) -> Geometry {
-  n = NoiseTexture(vector: Position(), scale: scale).factor
+  n = VoronoiTexture(vector: Position(), scale: scale).distance
   h = Math[MULTIPLY_ADD](Value: n, Value_001: height, Value_002: -height * 0.5)
   return mesh |> SetPosition(offset: CombineXYZ(z: h))
 }

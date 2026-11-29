@@ -1,0 +1,396 @@
+// Base Node Standard Library — Module grade
+// @module grade
+// @version 1.0.0
+// @target blender@4.5-lts
+// @edition 2026
+// @description Compositor colour tools on premultiplied images: Nuke's Grade and ColorCorrect, saturation by Rec. 709, Rec. 2020 or ACEScg luma, hue shift, exposure in stops, soft clip, clamp, Cineon log2lin and lin2log
+
+// The colour tools of compositing, on premultiplied images as the compositor gives them: each one
+// grades the colours divided by the alpha, multiplies them by it again and leaves the alpha alone.
+// Where the alpha is 0 the colours stay 0. mix and mask fade the result back to the image: the
+// image where they are 0.
+// A parameter given per channel is a Vector of red, green and blue, as x, y and z: a Color would
+// not take a value below 0. A negative value goes through a power as it is, as a gamma leaves it:
+// only the positive part is raised.
+
+use merge (unpremult, premult, with_alpha, alpha_of, keymix)
+
+// The implementation for Blender 4.5 LTS: its compositor has no Vector Math, no Vector Rotate, no
+// smoothstep Map Range and no Float Switch. The arithmetic of colors and vectors is written channel
+// by channel, the turn of hue shift as its rotation matrix around the gray axis, the smoothstep as
+// t t (3 - 2 t), and a choice between two floats by a Switch of two grays. The interface is that of
+// stdlib/grade.bn.
+// Left out: saturation, whose luma input is a Menu, a type the compositor of Blender 4.5 has not.
+
+// ---- Channels ----
+
+compositor graph "signed pow"(x: Float, exponent: Float = 1.0) -> Float {
+  "x to the exponent where it is positive, x itself where it is not"
+  return pow(max(x, 0.0), exponent) + min(x, 0.0)
+}
+
+compositor graph "rec709 luma"(image: Color) -> Float {
+  "Luminance of the colours by the weights of Rec. 709"
+  c = SeparateColor(image)
+  return c.red * 0.2126 + c.green * 0.7152 + c.blue * 0.0722
+}
+
+compositor graph "gray of"(value: Float, alpha: Float = 1.0) -> Color {
+  "A gray of this value on the three channels, with this alpha"
+  return CombineColor(red: value, green: value, blue: value, alpha: alpha)
+}
+
+compositor graph "graded image"(
+    image: Color,
+    graded: Color,
+    mix: Float = 1.0,
+    mask: Float = 1.0
+) -> Color {
+  "The graded colours, straight, made premultiplied and faded back to the image by mix and mask"
+  return keymix(premult(graded), image, mask, mix)
+}
+
+// ---- Grade ----
+
+compositor graph "grade channel"(
+    x: Float,
+    blackpoint: Float,
+    whitepoint: Float = 1.0,
+    lift: Float,
+    gain: Float = 1.0,
+    multiply: Float = 1.0,
+    offset: Float,
+    gamma: Float = 1.0,
+    reverse: Bool,
+    clamp_black: Bool = true,
+    clamp_white: Bool
+) -> Float {
+  "pow(A x + B, 1/gamma), A = multiply (gain - lift) / (whitepoint - blackpoint), B = offset + lift - A blackpoint; reverse undoes it"
+  a = multiply * (gain - lift) / (whitepoint - blackpoint)
+  b = offset + lift - a * blackpoint
+  forward = signed_pow(a * x + b, 1.0 / gamma)
+  backward = (signed_pow(x, gamma) - b) / a
+  y = SeparateColor(Switch(switch: reverse, off: gray_of(forward), on: gray_of(backward))).red
+  low = SeparateColor(Switch(switch: clamp_black, off: gray_of(y), on: gray_of(max(y, 0.0)))).red
+  return SeparateColor(
+    Switch(switch: clamp_white, off: gray_of(low), on: gray_of(min(low, 1.0)))).red
+}
+
+compositor graph grade(
+    image: Color,
+    blackpoint: Vector = (0.0, 0.0, 0.0),
+    whitepoint: Vector = (1.0, 1.0, 1.0),
+    lift: Vector = (0.0, 0.0, 0.0),
+    gain: Vector = (1.0, 1.0, 1.0),
+    multiply: Vector = (1.0, 1.0, 1.0),
+    offset: Vector = (0.0, 0.0, 0.0),
+    gamma: Vector = (1.0, 1.0, 1.0),
+    reverse: Bool,
+    clamp_black: Bool = true,
+    clamp_white: Bool,
+    mix: Float = 1.0 in 0.0..1.0,
+    mask: Float = 1.0 in 0.0..1.0
+) -> Color {
+  "Nuke's Grade: blackpoint to 0 and whitepoint to 1, then lift, gain, multiply, offset and gamma, per channel; reverse undoes it"
+  c = SeparateColor(unpremult(image))
+  k = SeparateXYZ(vector: blackpoint)
+  w = SeparateXYZ(vector: whitepoint)
+  l = SeparateXYZ(vector: lift)
+  g = SeparateXYZ(vector: gain)
+  m = SeparateXYZ(vector: multiply)
+  o = SeparateXYZ(vector: offset)
+  e = SeparateXYZ(vector: gamma)
+  graded = CombineColor(
+    red: grade_channel(c.red, k.x, w.x, l.x, g.x, m.x, o.x, e.x, reverse, clamp_black, clamp_white),
+    green: grade_channel(
+      c.green,
+      k.y,
+      w.y,
+      l.y,
+      g.y,
+      m.y,
+      o.y,
+      e.y,
+      reverse,
+      clamp_black,
+      clamp_white),
+    blue: grade_channel(
+      c.blue,
+      k.z,
+      w.z,
+      l.z,
+      g.z,
+      m.z,
+      o.z,
+      e.z,
+      reverse,
+      clamp_black,
+      clamp_white),
+    alpha: c.alpha)
+  return graded_image(image, graded, mix, mask)
+}
+
+// ---- Colour correct ----
+
+compositor graph "correct channel"(
+    x: Float,
+    luma: Float,
+    saturation: Float = 1.0,
+    contrast: Float = 1.0,
+    gamma: Float = 1.0,
+    gain: Float = 1.0,
+    offset: Float
+) -> Float {
+  "Saturation around the luma, contrast around 0.18, gamma, gain then offset: one range of a colour correct"
+  s = luma + (x - luma) * saturation
+  k = signed_pow(s / 0.18, contrast) * 0.18
+  return signed_pow(k, 1.0 / gamma) * gain + offset
+}
+
+compositor graph "correct range"(
+    image: Color,
+    saturation: Float = 1.0,
+    contrast: Float = 1.0,
+    gamma: Float = 1.0,
+    gain: Float = 1.0,
+    offset: Float
+) -> Color {
+  "The colours of a straight image through one range of a colour correct"
+  c = SeparateColor(image)
+  luma = rec709_luma(image)
+  return CombineColor(
+    red: correct_channel(c.red, luma, saturation, contrast, gamma, gain, offset),
+    green: correct_channel(c.green, luma, saturation, contrast, gamma, gain, offset),
+    blue: correct_channel(c.blue, luma, saturation, contrast, gamma, gain, offset),
+    alpha: c.alpha)
+}
+
+compositor graph "color correct"(
+    image: Color,
+    mix: Float = 1.0 in 0.0..1.0,
+    mask: Float = 1.0 in 0.0..1.0,
+    "Master" {
+        saturation: Float = 1.0 in 0.0..,
+        contrast: Float = 1.0 in 0.0..,
+        gamma: Float = 1.0 in 0.0..,
+        gain: Float = 1.0,
+        offset: Float
+    },
+    "Shadows"(default_closed: true) {
+        "shadows saturation": Float = 1.0 in 0.0..,
+        "shadows contrast": Float = 1.0 in 0.0..,
+        "shadows gamma": Float = 1.0 in 0.0..,
+        "shadows gain": Float = 1.0,
+        "shadows offset": Float
+    },
+    "Midtones"(default_closed: true) {
+        "midtones saturation": Float = 1.0 in 0.0..,
+        "midtones contrast": Float = 1.0 in 0.0..,
+        "midtones gamma": Float = 1.0 in 0.0..,
+        "midtones gain": Float = 1.0,
+        "midtones offset": Float
+    },
+    "Highlights"(default_closed: true) {
+        "highlights saturation": Float = 1.0 in 0.0..,
+        "highlights contrast": Float = 1.0 in 0.0..,
+        "highlights gamma": Float = 1.0 in 0.0..,
+        "highlights gain": Float = 1.0,
+        "highlights offset": Float
+    },
+    "Ranges"(default_closed: true) {
+        "shadows start": Float,
+        "shadows end": Float = 0.09,
+        "highlights start": Float = 0.5,
+        "highlights end": Float = 1.0
+    }
+) -> Color {
+  "Nuke's ColorCorrect: saturation, contrast, gamma, gain and offset of the master times those of the shadows, midtones and highlights, mixed by the luma"
+  c = unpremult(image)
+  luma = rec709_luma(c)
+  ts = Math[operation: DIVIDE, use_clamp: true](
+    Value: luma - shadows_start,
+    Value_001: shadows_end - shadows_start)
+  th = Math[operation: DIVIDE, use_clamp: true](
+    Value: luma - highlights_start,
+    Value_001: highlights_end - highlights_start)
+  low = 1.0 - ts * ts * (3.0 - 2.0 * ts)
+  high = th * th * (3.0 - 2.0 * th)
+  shadows = correct_range(
+    c,
+    saturation * shadows_saturation,
+    contrast * shadows_contrast,
+    gamma * shadows_gamma,
+    gain * shadows_gain,
+    offset + shadows_offset)
+  midtones = correct_range(
+    c,
+    saturation * midtones_saturation,
+    contrast * midtones_contrast,
+    gamma * midtones_gamma,
+    gain * midtones_gain,
+    offset + midtones_offset)
+  highlights = correct_range(
+    c,
+    saturation * highlights_saturation,
+    contrast * highlights_contrast,
+    gamma * highlights_gamma,
+    gain * highlights_gain,
+    offset + highlights_offset)
+  mid = 1.0 - low - high
+  s = SeparateColor(shadows)
+  m = SeparateColor(midtones)
+  h = SeparateColor(highlights)
+  graded = CombineColor(
+    red: s.red * low + m.red * mid + h.red * high,
+    green: s.green * low + m.green * mid + h.green * high,
+    blue: s.blue * low + m.blue * mid + h.blue * high,
+    alpha: alpha_of(image))
+  return graded_image(image, graded, mix, mask)
+}
+
+// ---- Saturation and hue ----
+
+compositor graph "hue shift"(
+    image: Color,
+    angle: Float(subtype: ANGLE),
+    mix: Float = 1.0 in 0.0..1.0,
+    mask: Float = 1.0 in 0.0..1.0
+) -> Color {
+  "The colours turned by angle around the gray axis: red to green to blue for a positive angle"
+  c = SeparateColor(unpremult(image))
+  // The matrix of Vector Rotate around the unit axis (k, k, k), k = 1 / sqrt(3)
+  cosine = cos(angle)
+  sine = sin(angle) * 0.57735026
+  t = (1.0 - cosine) * 0.33333334
+  d = cosine + t
+  e = t - sine
+  f = t + sine
+  turned = CombineColor(
+    red: d * c.red + e * c.green + f * c.blue,
+    green: f * c.red + d * c.green + e * c.blue,
+    blue: e * c.red + f * c.green + d * c.blue,
+    alpha: c.alpha)
+  return graded_image(image, turned, mix, mask)
+}
+
+// ---- Range ----
+
+compositor graph "exposure stops"(
+    image: Color,
+    stops: Float,
+    mix: Float = 1.0 in 0.0..1.0,
+    mask: Float = 1.0 in 0.0..1.0
+) -> Color {
+  "The colours times 2 to the stops: one stop doubles them"
+  c = SeparateColor(unpremult(image))
+  k = pow(2.0, stops)
+  exposed = CombineColor(red: c.red * k, green: c.green * k, blue: c.blue * k, alpha: c.alpha)
+  return graded_image(image, exposed, mix, mask)
+}
+
+compositor graph "soft clip channel"(x: Float, start: Float = 0.8, limit: Float = 1.0) -> Float {
+  "x below start; above, limit - k exp(-(x - start) / k), k = limit - start: nearing limit, never reaching it"
+  k = limit - start
+  return min(x, start) + limit - k * exp((start - max(x, start)) / k) - start
+}
+
+compositor graph "soft clip"(
+    image: Color,
+    start: Float = 0.8,
+    limit: Float = 1.0,
+    mix: Float = 1.0 in 0.0..1.0,
+    mask: Float = 1.0 in 0.0..1.0
+) -> Color {
+  "Colours above start bent smoothly toward limit, never past it, channel by channel"
+  c = SeparateColor(unpremult(image))
+  clipped = CombineColor(
+    red: soft_clip_channel(c.red, start, limit),
+    green: soft_clip_channel(c.green, start, limit),
+    blue: soft_clip_channel(c.blue, start, limit),
+    alpha: c.alpha)
+  return graded_image(image, clipped, mix, mask)
+}
+
+compositor graph "clamp channels"(
+    image: Color,
+    low: Vector = (0.0, 0.0, 0.0),
+    high: Vector = (1.0, 1.0, 1.0),
+    mix: Float = 1.0 in 0.0..1.0,
+    mask: Float = 1.0 in 0.0..1.0
+) -> Color {
+  "The colours kept between low and high, channel by channel"
+  c = SeparateColor(unpremult(image))
+  l = SeparateXYZ(vector: low)
+  h = SeparateXYZ(vector: high)
+  kept = CombineColor(
+    red: max(min(c.red, h.x), l.x),
+    green: max(min(c.green, h.y), l.y),
+    blue: max(min(c.blue, h.z), l.z),
+    alpha: c.alpha)
+  return graded_image(image, kept, mix, mask)
+}
+
+// ---- Cineon ----
+
+compositor graph "cineon offset"(
+    black: Float = 95.0,
+    white: Float = 685.0,
+    gamma: Float = 0.6
+) -> Float {
+  "The linear value of the black of a Cineon log, before it is taken to 0"
+  return pow(10.0, (black - white) * 0.002 / gamma)
+}
+
+compositor graph "log2lin channel"(
+    x: Float,
+    black: Float = 95.0,
+    white: Float = 685.0,
+    gamma: Float = 0.6
+) -> Float {
+  "(10^((1023 x - white) 0.002 / gamma) - offset) / (1 - offset): a Cineon code over 1023 made linear"
+  offset = cineon_offset(black, white, gamma)
+  return (pow(10.0, (x * 1023.0 - white) * 0.002 / gamma) - offset) / (1.0 - offset)
+}
+
+compositor graph "lin2log channel"(
+    x: Float,
+    black: Float = 95.0,
+    white: Float = 685.0,
+    gamma: Float = 0.6
+) -> Float {
+  "(white + log10(x (1 - offset) + offset) gamma / 0.002) / 1023: a linear value made a Cineon code over 1023"
+  offset = cineon_offset(black, white, gamma)
+  return (white + log(x * (1.0 - offset) + offset, 10.0) * gamma / 0.002) / 1023.0
+}
+
+compositor graph log2lin(
+    image: Color,
+    black: Float = 95.0 in 0.0..1023.0,
+    white: Float = 685.0 in 0.0..1023.0,
+    gamma: Float = 0.6 in 0.0..
+) -> Color {
+  "Cineon log colours, codes over 1023, made linear: black to 0, white to 1"
+  c = SeparateColor(unpremult(image))
+  linear = CombineColor(
+    red: log2lin_channel(c.red, black, white, gamma),
+    green: log2lin_channel(c.green, black, white, gamma),
+    blue: log2lin_channel(c.blue, black, white, gamma),
+    alpha: c.alpha)
+  return premult(linear)
+}
+
+compositor graph lin2log(
+    image: Color,
+    black: Float = 95.0 in 0.0..1023.0,
+    white: Float = 685.0 in 0.0..1023.0,
+    gamma: Float = 0.6 in 0.0..
+) -> Color {
+  "Linear colours made Cineon log, codes over 1023: 0 to black, 1 to white"
+  c = SeparateColor(unpremult(image))
+  coded = CombineColor(
+    red: lin2log_channel(c.red, black, white, gamma),
+    green: lin2log_channel(c.green, black, white, gamma),
+    blue: lin2log_channel(c.blue, black, white, gamma),
+    alpha: c.alpha)
+  return premult(coded)
+}

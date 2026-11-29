@@ -41,6 +41,12 @@ def case_text(case):
     return f"shader(material: true) graph {case['name']}() -> ({case.get('outputs', 'surface: Shader')}) {{\n{body}}}\n"
 
 
+def spelled(text):
+    """The text of a case as the Blender that runs names the inputs: the factor of a Mix Shader is
+    `fac` before Blender 5.0. The rules read it the same in every version."""
+    return text.replace("MixShader(factor:", "MixShader(fac:") if bpy.app.version < (5, 0, 0) else text
+
+
 def read_glb(path):
     """The JSON chunk of a .glb."""
     data = Path(path).read_bytes()
@@ -129,7 +135,12 @@ def test_gltf_export():
     print("-> Test: the gltf variant of blender against Blender's glTF exporter...")
     from base_node.host import build_source
     from base_node.lang import parse
-    from base_node.blender.targets import check_target
+    from base_node.blender.targets import blender, check_target
+
+    # The rules of this Blender say what its exporter loses: a case another version accepts may be
+    # refused here, and the other way round
+    version = "%d.%d" % bpy.app.version[:2]
+    here = f"{blender().name(version)} gltf"
 
     corpus = json.loads(CASES.read_text(encoding="utf-8"))
     for name in corpus["images"]:
@@ -138,6 +149,7 @@ def test_gltf_export():
             image.pixels = [0.5] * (8 * 8 * 4)
             image.pack()
     wrong = []
+    older = []
     with tempfile.TemporaryDirectory() as folder:
         for case in corpus["cases"]:
             text = case_text(case)
@@ -146,12 +158,19 @@ def test_gltf_export():
                 wrong.append(f"{case['name']}: the rules say {issues}, the case {case['issues']}")
             if not case.get("gltf"):
                 continue
-            build_source(text, f"{case['name']}.bn")
+            since = case.get("since")
+            if since and bpy.app.version[:2] < tuple(int(n) for n in since.split(".")):
+                # What it writes is of a newer Blender (a setting Blender 4.5's node has not)
+                older.append(case["name"])
+                continue
+            # What this version's exporter writes, when it is not what the newest one does
+            case = {**case, **case.get("blender", {}).get(version, {})}
+            build_source(spelled(text), f"{case['name']}.bn")
             # The mesh has a color attribute for the cases that look at its attributes alone: on the
             # others, the exporter would warn that it drops a color the material does not read
             colored = any(c.lstrip("!").startswith("mesh.") for c in case["gltf"])
             gltf, material, attributes, warnings = export(case["name"], folder, colored)
-            verdict = "accepted" if not case["issues"] else "refused"
+            verdict = "refused" if check_target(parse(text, f"{case['name']}.bn"), here) else "accepted"
             # What the exporter says it loses is part of the case: a warning it does not list fails
             want = case.get("gltf_warnings", [])
             unlisted = [w for w in warnings if not any(part in w for part in want)]
@@ -164,6 +183,8 @@ def test_gltf_export():
                     wrong.append(f"{case['name']} ({verdict}): the glTF does not show {check}: "
                                  f"{json.dumps(material)} {list(attributes)} {gltf.get('samplers')}")
     assert not wrong, "\n".join(wrong)
+    for name in older:
+        print(f"   - {name}: not built by Blender {bpy.app.version_string}, older than the case says (since)")
     print(f"   ✓ {len(corpus['cases'])} cases: the rules take what the exporter reads, and refuse what it loses")
 
 

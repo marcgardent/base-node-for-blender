@@ -15,3 +15,10 @@ trees = ["geometry"]
 [blender."5.2"]
 version = "Blender 5.2.4"
 sha256 = "b69d8bd8975b9db7f89693f8f19dd7fcb241f5a3786d2edfb0a243e91c1109bb"
+
+# Blender 4.5 LTS ships another file, under assets/geometry_nodes/: its own path, hash and record
+# (proceduralhair.baseline-4.5.json)
+[blender."4.5"]
+version = "Blender 4.5.17"
+bundled = "assets/geometry_nodes/procedural_hair_node_assets.blend"
+sha256 = "1d35a46a828a583ea5b9dde52862ee27debab544e1d8769699d6da2138c8bbe2"

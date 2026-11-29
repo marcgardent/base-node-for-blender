@@ -11,6 +11,8 @@ A compositor graph is a compositor node group: in Blender 5, its Group Output is
 Composite, and its first Color input receives the render. When no other graph calls it,
 its first output is a Color and the scene has no compositor effect yet, it becomes the
 scene's compositor: an effect of its name. A scene that already has one keeps it as it is.
+Blender 4.5 composites with the scene's own tree (scene.node_tree, while scene.use_nodes): there the
+group is a Group node of that tree, between the Render Layers and the Composite.
 
 A `shader(material: true)` graph is not a group but a material's own tree, its return
 the Material Output's inputs: none of this applies to it.
@@ -44,20 +46,104 @@ def offer(tree, g, called):
     return compositor(bpy.context.scene, tree)
 
 
+def new_material(name):
+    """A new material that has its node tree: one of Blender 4.5 has none until it uses nodes."""
+    return uses_nodes(bpy.data.materials.new(name))
+
+
+def uses_nodes(mat):
+    """The material, given its node tree if it had none (Blender 4.5, use_nodes off)."""
+    if mat.node_tree is None:
+        mat.use_nodes = True
+    return mat
+
+
+# Blender 4.5: the scene composites with a tree of its own, not with a node group
+OWN_TREE = not {"compositing_node_group", "compositor_effects"} & set(bpy.types.Scene.bl_rna.properties.keys())
+
+
+def scene_compositors(scene):
+    """The compositing groups of a scene: its stack of effects since Blender 5.3, its one group in 5.2,
+    the groups its own tree runs in 4.5 (that tree while it uses nodes)."""
+    effects = getattr(scene, "compositor_effects", None)
+    if effects is not None:
+        return [e.node_group for e in effects]
+    if not OWN_TREE:
+        return [scene.compositing_node_group] if scene.compositing_node_group is not None else []
+    if not scene.use_nodes or scene.node_tree is None:
+        return []
+    return [n.node_tree for n in scene.node_tree.nodes if n.bl_idname == "CompositorNodeGroup" and n.node_tree]
+
+
+def add_compositor(scene, tree):
+    """Make the group a compositor of the scene, after those it has: an effect since Blender 5.3, the
+    one group in 5.2; in 4.5 a Group node of the scene's tree, fed the render by its first Color
+    input, that feeds the Composite (the one before it, when there is one, feeds the group)."""
+    effects = getattr(scene, "compositor_effects", None)
+    if effects is not None:
+        effects.new(name=tree.name).node_group = tree
+        return
+    if not OWN_TREE:
+        scene.compositing_node_group = tree
+        return
+    if not scene.use_nodes:
+        scene.use_nodes = True
+        scene.node_tree.nodes.clear()
+    nodes, links = scene.node_tree.nodes, scene.node_tree.links
+    out = next((n for n in nodes if n.bl_idname == "CompositorNodeComposite"), None) \
+        or nodes.new("CompositorNodeComposite")
+    source = out.inputs[0].links[0].from_socket if out.inputs[0].is_linked else None
+    if source is None:
+        layers = next((n for n in nodes if n.bl_idname == "CompositorNodeRLayers"), None) \
+            or nodes.new("CompositorNodeRLayers")
+        layers.location = (-400.0, 0.0)
+        source = layers.outputs["Image"]
+    group = nodes.new("CompositorNodeGroup")
+    group.node_tree = tree
+    group.location = (out.location.x, out.location.y)
+    out.location.x += 250.0
+    image = next((s for s in group.inputs if s.type == "RGBA"), None)
+    if image is not None:
+        links.new(source, image)
+    shown = next((s for s in group.outputs if s.type != "CUSTOM"), None)
+    if shown is not None:
+        links.new(shown, out.inputs[0])
+
+
+def remove_compositors(scene, keep=()):
+    """Take the scene's compositing groups out, those of `keep` aside."""
+    effects = getattr(scene, "compositor_effects", None)
+    if effects is not None:
+        for e in list(effects):
+            if e.node_group not in keep:
+                effects.remove(e)
+        return
+    if not OWN_TREE:
+        if scene.compositing_node_group not in keep:
+            scene.compositing_node_group = None
+        return
+    if scene.node_tree is None:
+        return
+    nodes = scene.node_tree.nodes
+    for n in [n for n in nodes if n.bl_idname == "CompositorNodeGroup" and n.node_tree not in keep]:
+        # The node before it feeds what it fed
+        before = next((s.links[0].from_socket for s in n.inputs if s.is_linked), None)
+        after = [link.to_socket for s in n.outputs for link in s.links]
+        nodes.remove(n)
+        for to in after if before is not None else ():
+            scene.node_tree.links.new(before, to)
+    if not scene_compositors(scene):
+        scene.use_nodes = False
+
+
 def compositor(scene, tree):
-    """Make the group the scene's compositor when the scene has none yet. Returns the scene, or None."""
+    """Make the group the scene's compositor when the scene has none yet. Returns the scene, or None.
+    A scene of Blender 4.5 that composites with nodes of its own has one."""
     if scene is None:
         return None
-    effects = getattr(scene, "compositor_effects", None)
-    if effects is None:
-        # Before the effect stack, a scene has one compositing group
-        if scene.compositing_node_group is not None:
-            return None
-        scene.compositing_node_group = tree
-        return scene
-    if len(effects):
+    if scene_compositors(scene) or OWN_TREE and scene.use_nodes:
         return None
-    effects.new(name=tree.name).node_group = tree
+    add_compositor(scene, tree)
     return scene
 
 
@@ -96,7 +182,7 @@ def reserve(tree):
     if mat is not None and (mat.library is not None or not is_material_of(mat, tree)):
         return None
     if mat is None:
-        mat = bpy.data.materials.new(tree.name)
+        mat = new_material(tree.name)
         mat[MATERIAL_GROUP] = tree
         mat.node_tree.nodes.clear()
     return mat
@@ -108,6 +194,7 @@ def material(tree):
     mat = reserve(tree)
     if mat is None:
         return None
+    uses_nodes(mat)
     # The group's node is made once the group has its inputs: it takes their defaults
     nodes = mat.node_tree.nodes
     links = mat.node_tree.links

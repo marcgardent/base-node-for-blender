@@ -45,7 +45,7 @@ https://github.com/marcgardent/base-node-for-blender/issues
 
 # Blender version
 
-5.2 LTS and later (tested on 5.2 LTS and 5.3)
+4.5 LTS and later (tested on 4.5 LTS, 5.2 LTS and 5.3)
 
 # Permissions (from the manifest)
 
@@ -105,7 +105,7 @@ First release on Blender Extensions.
 - Copy and paste trees as `.bn` text, node arrangement (on paste too), comments kept in the tree.
 - Import and drag and drop of `.bn` files, Module Folder for your own modules.
 - Standard library of eleven modules: math, sdf2d, curves2d, patterns2d, planar2d, fillet2d, mask2d, merge, grade, stmap, qc.
-- Blender 5.2 LTS and 5.3.
+- Blender 4.5 LTS, 5.2 LTS and 5.3.
 - The `.bn` language is at 1.0.0: its grammar changes only as Semantic Versioning allows.
 
 # Featured image

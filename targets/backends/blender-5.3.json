@@ -109283,5 +109283,53 @@
     ]
    }
   ]
+ },
+ "interface": {
+  "geometry": [
+   "Float",
+   "Int",
+   "Bool",
+   "Vector",
+   "Color",
+   "Rotation",
+   "Matrix",
+   "String",
+   "Menu",
+   "Geometry",
+   "Object",
+   "Collection",
+   "Material",
+   "Image",
+   "Font",
+   "Sound",
+   "Bundle",
+   "Closure"
+  ],
+  "shader": [
+   "Float",
+   "Int",
+   "Bool",
+   "Vector",
+   "Color",
+   "String",
+   "Menu",
+   "Shader",
+   "Bundle",
+   "Closure"
+  ],
+  "compositor": [
+   "Float",
+   "Int",
+   "Bool",
+   "Vector",
+   "Color",
+   "Rotation",
+   "Matrix",
+   "String",
+   "Menu",
+   "Object",
+   "Font",
+   "Bundle"
+  ]
  }
 }

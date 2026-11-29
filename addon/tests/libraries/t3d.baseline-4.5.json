@@ -1,0 +1,421 @@
+{
+ "library": "T3D GN Presets",
+ "version": "v1.6.0",
+ "sha256": "3a4a1645eb0639d55974f469ec274f6b0ade2055ba2f159b768b2a0693bc6d89",
+ "blender": "4.5.17 LTS",
+ "summary": "88 ok",
+ "groups": {
+  "Align Islands": {
+   "status": "ok",
+   "text": "7b69cce15590adf3"
+  },
+  "Align To Spline": {
+   "status": "ok",
+   "text": "2a3483c3159d3b9b"
+  },
+  "Bend": {
+   "status": "ok",
+   "text": "4504e6122cbe2177"
+  },
+  "Boundary Edge Selection": {
+   "status": "ok",
+   "text": "0c3c49a0404c27a7"
+  },
+  "Box Field": {
+   "status": "ok",
+   "text": "8cca0d9c75aa37d6"
+  },
+  "Bulge": {
+   "status": "ok",
+   "text": "a975bf9eec0bcf5a"
+  },
+  "Cartesian to Cylindrical": {
+   "status": "ok",
+   "text": "0abc982db832eaa6"
+  },
+  "Cartesian to Spherical": {
+   "status": "ok",
+   "text": "fd87ad6069f7ccad"
+  },
+  "Center Elements": {
+   "status": "ok",
+   "text": "ac915c51e4c117e0",
+   "warnings": [
+    "frame 'Frame.002' is split: its nodes depend on nodes of another frame that depend on them"
+   ]
+  },
+  "Component Selection": {
+   "status": "ok",
+   "text": "9a66c28f2cf92e7f"
+  },
+  "Curve Ellipse": {
+   "status": "ok",
+   "text": "3025036355031780"
+  },
+  "Cylinder Field": {
+   "status": "ok",
+   "text": "d65d82120cf7c6fd"
+  },
+  "Cylindrical to Cartesian": {
+   "status": "ok",
+   "text": "111a892c0eb31a6e"
+  },
+  "Delete Islands": {
+   "status": "ok",
+   "text": "231268916013aaad"
+  },
+  "Diagonal Matrix": {
+   "status": "ok",
+   "text": "d26a95cb17c948b6"
+  },
+  "Displacer": {
+   "status": "ok",
+   "text": "eee3b18ce5e0b11c"
+  },
+  "Edge Angle Selection": {
+   "status": "ok",
+   "text": "33a2207274b41eb8"
+  },
+  "Edge Path Selection": {
+   "status": "ok",
+   "text": "7e25864179ee2085"
+  },
+  "Extend Curve": {
+   "status": "ok",
+   "text": "beffd1a285b0aa2b"
+  },
+  "Face Sides Selection": {
+   "status": "ok",
+   "text": "26216767f69738f4"
+  },
+  "Flip UV": {
+   "status": "ok",
+   "text": "6fb2d04a4cc0402d"
+  },
+  "Geometry Size": {
+   "status": "ok",
+   "text": "4f52258e90f2cb42"
+  },
+  "Geometry To Spline": {
+   "status": "ok",
+   "text": "e47a58a24389fe3c"
+  },
+  "Grid Instancer": {
+   "status": "ok",
+   "text": "2a1a2403cbcb4361"
+  },
+  "Inset Faces": {
+   "status": "ok",
+   "text": "ba4e887448684265",
+   "warnings": [
+    "frame 'Frame.002' is split: its nodes depend on nodes of another frame that depend on them",
+    "frame 'Frame.004' is split: its nodes depend on nodes of another frame that depend on them"
+   ]
+  },
+  "Is Empty Geometry": {
+   "status": "ok",
+   "text": "353bef201ed34635"
+  },
+  "Is Inside Volume": {
+   "status": "ok",
+   "text": "675904e811078003"
+  },
+  "Is Symmetric Matrix": {
+   "status": "ok",
+   "text": "40e83765d75431d4"
+  },
+  "Is Vector Coplanar": {
+   "status": "ok",
+   "text": "d34f07e3ade9ed8c"
+  },
+  "Island Center": {
+   "status": "ok",
+   "text": "3e3da945ec42f62b"
+  },
+  "Lathe Curve": {
+   "status": "ok",
+   "text": "ab138f32c5a244da"
+  },
+  "Linear Field": {
+   "status": "ok",
+   "text": "661ddb13a31affdf"
+  },
+  "Linear Instancer": {
+   "status": "ok",
+   "text": "f2d61fd9606b79be"
+  },
+  "Logarithmic Spiral": {
+   "status": "ok",
+   "text": "77ccbb71e354b60a"
+  },
+  "Loose Edge Selection": {
+   "status": "ok",
+   "text": "bf81ecc2adcd87a9"
+  },
+  "Match Topology": {
+   "status": "ok",
+   "text": "f84b66f72ec2ecd4"
+  },
+  "Matrix Viewer": {
+   "status": "ok",
+   "text": "00dd7aca3f0eb677"
+  },
+  "Mesh To Field": {
+   "status": "ok",
+   "text": "301c3558f6f7e77e"
+  },
+  "Non-Manifold Edge Selection": {
+   "status": "ok",
+   "text": "d56b7e461227debd"
+  },
+  "Parent To Object": {
+   "status": "ok",
+   "text": "482d680a3dbfff52"
+  },
+  "Phyllotaxis": {
+   "status": "ok",
+   "text": "303a9220ef282da1"
+  },
+  "Point Grid": {
+   "status": "ok",
+   "text": "ac743641b085d12d"
+  },
+  "Point Honeycomb": {
+   "status": "ok",
+   "text": "59c6cb57e24e04b0"
+  },
+  "Poke Faces": {
+   "status": "ok",
+   "text": "7edff63dcc42452b"
+  },
+  "Prism Field": {
+   "status": "ok",
+   "text": "3bc5f08a776c7c7e"
+  },
+  "Radial Instancer": {
+   "status": "ok",
+   "text": "3550c2c030f660da"
+  },
+  "Replace Vector": {
+   "status": "ok",
+   "text": "64b8b02ba6de3733"
+  },
+  "Scalar Matrix": {
+   "status": "ok",
+   "text": "1114373aed8c1d7b"
+  },
+  "Seamless Vector": {
+   "status": "ok",
+   "text": "e76cd70457dd36e0"
+  },
+  "Select Similar Edges": {
+   "status": "ok",
+   "text": "124f2806d81fd5b7"
+  },
+  "Select Similar Faces": {
+   "status": "ok",
+   "text": "258094a9580799e7"
+  },
+  "Select Similar Vertices": {
+   "status": "ok",
+   "text": "ecb71d796ad58d7c"
+  },
+  "Set Geometry Size": {
+   "status": "ok",
+   "text": "fbe8f4aa12bcb128"
+  },
+  "Set Geometry Visibility": {
+   "status": "ok",
+   "text": "53ede9d60654f9fb"
+  },
+  "Shear": {
+   "status": "ok",
+   "text": "0e01d7064abd095e"
+  },
+  "Smooth Geometry": {
+   "status": "ok",
+   "text": "440fffea106ea494",
+   "warnings": [
+    "frame 'Frame' is split: its nodes depend on nodes of another frame that depend on them",
+    "frame 'Frame.003' is split: its nodes depend on nodes of another frame that depend on them"
+   ]
+  },
+  "Spherical Field": {
+   "status": "ok",
+   "text": "92b54bc571ec4711"
+  },
+  "Spherical Instancer": {
+   "status": "ok",
+   "text": "cd5dc4187a7526f3"
+  },
+  "Spherical to Cartesian": {
+   "status": "ok",
+   "text": "a87b50351c28ecb0"
+  },
+  "Spherify": {
+   "status": "ok",
+   "text": "0429927de8741c7e"
+  },
+  "Spirograph": {
+   "status": "ok",
+   "text": "3b581931a5099151"
+  },
+  "Stretch": {
+   "status": "ok",
+   "text": "67e55f63c5acee9f",
+   "warnings": [
+    "frame 'Frame' is split: its nodes depend on nodes of another frame that depend on them",
+    "frame 'Frame.001' is split: its nodes depend on nodes of another frame that depend on them",
+    "frame 'Frame.002' is split: its nodes depend on nodes of another frame that depend on them"
+   ]
+  },
+  "Sweep Curve": {
+   "status": "ok",
+   "text": "105263a10885cabb",
+   "warnings": [
+    "frame 'Frame.001' is split: its nodes depend on nodes of another frame that depend on them"
+   ]
+  },
+  "Taper": {
+   "status": "ok",
+   "text": "96cf1a59b1480fac"
+  },
+  "Torus Field": {
+   "status": "ok",
+   "text": "31ea02ef876321ff"
+  },
+  "Trace Matrix": {
+   "status": "ok",
+   "text": "de01488a05537b07"
+  },
+  "Triangular Matrix": {
+   "status": "ok",
+   "text": "953729f2e57e58d5"
+  },
+  "Twist": {
+   "status": "ok",
+   "text": "6a51968900e3724d"
+  },
+  "UV Deform": {
+   "status": "ok",
+   "text": "5c45989ee291de70",
+   "not_compared": [
+    "mesh caller fed"
+   ]
+  },
+  "UV Displace": {
+   "status": "ok",
+   "text": "31a11f1cf569cf6c"
+  },
+  "UV Project": {
+   "status": "ok",
+   "text": "443309c73449d0c0"
+  },
+  "UV To Mesh": {
+   "status": "ok",
+   "text": "7ac9cd169db381fc"
+  },
+  "Vector Clamp": {
+   "status": "ok",
+   "text": "2397c434faea7586"
+  },
+  "Vector Mapping": {
+   "status": "ok",
+   "text": "28d88be174503a5f"
+  },
+  "Vertex Slide": {
+   "status": "ok",
+   "text": "040238499da8df19"
+  },
+  "Vertex of Edge": {
+   "status": "ok",
+   "text": "64478b5796fc2a13"
+  },
+  "Vertices Manifold": {
+   "status": "ok",
+   "text": "0c995da34bdc1768"
+  },
+  "easeBack": {
+   "status": "ok",
+   "text": "79f0370343cbdc02",
+   "warnings": [
+    "appearance of Group Input not exported: collapsed"
+   ]
+  },
+  "easeBounce": {
+   "status": "ok",
+   "text": "efb3f38ddbe681a9",
+   "warnings": [
+    "appearance of Group Input not exported: collapsed"
+   ]
+  },
+  "easeCirc": {
+   "status": "ok",
+   "text": "12b066ced66e643e",
+   "warnings": [
+    "appearance of Group Input not exported: collapsed"
+   ]
+  },
+  "easeCubic": {
+   "status": "ok",
+   "text": "01a5c2addeb4e4df",
+   "warnings": [
+    "appearance of Group Input not exported: collapsed"
+   ]
+  },
+  "easeElastic": {
+   "status": "ok",
+   "text": "2bc5a8bd778076ef",
+   "warnings": [
+    "appearance of Group Input not exported: collapsed"
+   ]
+  },
+  "easeExpo": {
+   "status": "ok",
+   "text": "eedccad02808ded9",
+   "warnings": [
+    "appearance of Group Input not exported: collapsed"
+   ]
+  },
+  "easeQuad": {
+   "status": "ok",
+   "text": "6e0e6b8fbeafe1e3",
+   "warnings": [
+    "appearance of Group Input not exported: collapsed"
+   ]
+  },
+  "easeQuart": {
+   "status": "ok",
+   "text": "34c9b7a589bf23be",
+   "warnings": [
+    "appearance of Group Input not exported: collapsed"
+   ]
+  },
+  "easeQuint": {
+   "status": "ok",
+   "text": "14f350dde9210880",
+   "warnings": [
+    "appearance of Group Input not exported: collapsed"
+   ]
+  },
+  "easeSine": {
+   "status": "ok",
+   "text": "bfb629abf848dc42",
+   "warnings": [
+    "appearance of Group Input not exported: collapsed"
+   ]
+  },
+  "tams3d": {
+   "status": "ok",
+   "text": "694e73d491313662",
+   "warnings": [
+    "appearance of Group Input not exported: collapsed",
+    "frame 'Frame' is split: its nodes depend on nodes of another frame that depend on them",
+    "frame 'Frame.001' is split: its nodes depend on nodes of another frame that depend on them",
+    "frame 'Frame.002' is split: its nodes depend on nodes of another frame that depend on them",
+    "frame 'Frame.003' is split: its nodes depend on nodes of another frame that depend on them",
+    "frame 'Frame.004' is split: its nodes depend on nodes of another frame that depend on them"
+   ]
+  }
+ }
+}

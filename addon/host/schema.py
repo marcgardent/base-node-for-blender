@@ -10,6 +10,15 @@ import bpy
 from ..blender.schema import (starts_name, ITEM_NODES, ITEM_TYPES, MAPPING_OPTIONS, RAMP_OPTIONS, TYPES, GroupSpec, NodeSpec, Prop,
                            Socket, input_key, interface_keys, key, node_name)
 
+if bpy.app.version < (5, 0, 0) and "GeometryNodeCaptureAttribute" in ITEM_NODES:
+    # The Capture Attribute of Blender 4.5 has no Selection: its Geometry alone comes before the items
+    import dataclasses
+
+    ITEM_NODES["GeometryNodeCaptureAttribute"] = dataclasses.replace(
+        ITEM_NODES["GeometryNodeCaptureAttribute"], inputs=1, outputs=1)
+    # Its Viewer has no items: a Geometry and a Value of its data_type, read as any other node's
+    ITEM_NODES.pop("GeometryNodeViewer", None)
+
 TREE_TYPES = {
     "geometry": "GeometryNodeTree",
     "shader": "ShaderNodeTree",
@@ -23,6 +32,11 @@ PREFIXES = ("GeometryNode", "FunctionNode", "ShaderNode", "CompositorNode", "Tex
 # keeps its former name. Without an entry here the order of PREFIXES decides: Switch in a compositor
 # tree is GeometryNodeSwitch, the one its menu offers, and CompositorNodeSwitch keeps its full bl_idname
 MENU = {("compositor", "RGBCurves"): "CompositorNodeCurveRGB"}
+
+# Before Blender 5.0 the compositor runs its own nodes alone: Python adds a shader Math or a Noise
+# Texture to a compositor tree of Blender 4.5, which does not evaluate it (the node's poll refuses
+# the tree), beside the compositor's own Math
+OTHER_TREES = ("ShaderNode", "GeometryNode", "FunctionNode")
 
 # Handled by the builder, purely visual, or paired zones that v0 does not write
 SKIP = {
@@ -175,9 +189,17 @@ def implicit_field(node, sock):
         return tree_type == "GeometryNodeTree" and item is not None \
             and getattr(item, "default_input", "VALUE") != "VALUE"
     if tree_type == "GeometryNodeTree":
-        return getattr(sock, "inferred_structure_type", None) == "FIELD"
+        return _is_field(sock)
     field = _geometry_field(node.bl_idname, sock.identifier)
     return tree_type == "ShaderNodeTree" if field is None else field
+
+
+def _is_field(sock):
+    """Whether Blender infers a field for the socket of a geometry tree. Blender 4.5 tells Python no
+    structure: it draws a field input as a diamond, one that takes a field or a single value with a dot."""
+    if not hasattr(sock, "inferred_structure_type"):
+        return sock.display_shape == "DIAMOND"
+    return sock.inferred_structure_type == "FIELD"
 
 
 _geometry_fields = {}
@@ -195,7 +217,7 @@ def _geometry_field(bl_idname, identifier):
             node = None  # not in a geometry tree
         try:
             sock = next((s for s in node.inputs if s.identifier == identifier), None) if node else None
-            _geometry_fields[k] = None if sock is None else getattr(sock, "inferred_structure_type", None) == "FIELD"
+            _geometry_fields[k] = None if sock is None else _is_field(sock)
         finally:
             bpy.data.node_groups.remove(tree)
     return _geometry_fields[k]
@@ -238,6 +260,8 @@ class BlenderSchema:
             cls = getattr(bpy.types, idname)
             if (idname in SKIP or idname.endswith(ZONES) or not isinstance(cls, type)
                     or not issubclass(cls, bpy.types.Node) or cls is bpy.types.Node):
+                continue
+            if kind == "compositor" and self.version < (5, 0, 0) and idname.startswith(OTHER_TREES):
                 continue
             try:
                 node = tree.nodes.new(idname)

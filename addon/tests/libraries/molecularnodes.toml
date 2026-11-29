@@ -10,3 +10,6 @@ version = "v520.2.0"
 url = "https://github.com/BradyAJohnston/MolecularNodes/releases/download/v520.2.0/molecularnodes-520.2.0-macos_arm64.zip"
 member = "assets/nodes.blend"
 sha256 = "905e255ddadad7ccf81c8d05063f5df0a227b6b0324afeb3b72143c7003c0644"
+# Its blender_version_min is 5.2.0, and its .blend is saved by Blender 5.2: Blender 4.5 crashes
+# loading it.
+blender_min = "5.2"

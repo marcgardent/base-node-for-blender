@@ -17,8 +17,9 @@ error, the warnings and a hash of its text. The test fails when that changes, fo
 Each promised version of Blender runs the libraries. The baseline is that of the Blender it names
 (`"blender"`); where another version reads a library otherwise, its own record is beside it,
 `<name>.baseline-<x.y>.json`, and that Blender is compared with it. A manifest may say what differs
-for one version in a `[blender."<x.y>"]` table (the `sha256` of a file Blender ships), and the oldest
-Blender that opens the library, `blender_min = "5.3"`: an older one skips it, and says so.
+for one version in a `[blender."<x.y>"]` table (the `sha256` of a file Blender ships, or `skip = "why"`
+when that version cannot read it, a file it does not ship say), and the oldest Blender that opens the
+library, `blender_min = "5.3"`: an older one skips it, and says so.
 
 Run in Blender via:
     blender --background --factory-startup --python-exit-code 1 \
@@ -248,8 +249,8 @@ class Stage:
         for o in (self.obj, self.camera, self.sun):
             scene.collection.objects.link(o)
         scene.camera = self.camera
-        self.wrapper = bpy.data.materials.new(".base_node render")
-        self.plain = bpy.data.materials.new(".base_node render plain")
+        self.wrapper = T.new_material(".base_node render")
+        self.plain = T.new_material(".base_node render plain")
         self.compositor = bpy.data.node_groups.new(".base_node render", "CompositorNodeTree")
         self.compositor.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
 
@@ -260,15 +261,13 @@ class Stage:
 
         self.mesh.materials.clear()
         self.mesh.materials.append(material)
-        # The scene's stack of effects since Blender 5.3, its one compositing group before
-        effects = getattr(self.scene, "compositor_effects", None)
-        if effects is None:
-            self.scene.compositing_node_group = compositor
-        else:
-            for effect in list(effects):
-                effects.remove(effect)
-            if compositor is not None:
-                effects.new(name=compositor.name).node_group = compositor
+        # The scene's stack of effects since Blender 5.3, its one compositing group in 5.2, a Group
+        # node of its own tree in 4.5
+        from base_node.host import outputs
+
+        outputs.remove_compositors(self.scene)
+        if compositor is not None:
+            outputs.add_compositor(self.scene, compositor)
         path = self.dir / "render.exr"
         self.scene.render.filepath = str(path)
         bpy.ops.render.render(write_still=True, scene=self.scene.name)
@@ -571,6 +570,9 @@ def test_library(manifest):
     lib = read_manifest(manifest)
     name = manifest.stem
     print(f"-> {lib['name']} {lib.get('version', '')} ({lib['license']})")
+    if "skip" in lib:
+        # A version that cannot read the library at all (`[blender."<x.y>"] skip = "…"`): why, in its words
+        raise Skipped(f"{lib['name']} on Blender {bpy.app.version_string}: {lib['skip']}")
     oldest = lib.get("blender_min")
     if oldest and bpy.app.version[:2] < tuple(int(x) for x in oldest.split(".")):
         raise Skipped(f"{lib['name']} needs Blender {oldest}, this is {bpy.app.version_string}")

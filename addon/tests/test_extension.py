@@ -44,6 +44,45 @@ def needs_node(kind: str, *names: str) -> None:
         raise Skip(f"no {', '.join(missing)} in a {kind} tree of Blender {bpy.app.version_string}")
 
 
+def needs_socket(kind: str, node: str, key: str, side: str = "input") -> None:
+    """Skip the test when the `node` of a `kind` tree of the Blender that runs has no such input
+    (or output): StringToCurves' font, new in Blender 5.0."""
+    from base_node.host.schema import BlenderSchema
+
+    needs_node(kind, node)
+    with BlenderSchema() as schema:
+        spec = schema.node(kind, node)
+        inputs, outputs = schema.sockets(kind, spec, {})
+    if key not in [s.key for s in (inputs if side == "input" else outputs)]:
+        raise Skip(f"{node} has no {side} '{key}' in a {kind} tree of Blender {bpy.app.version_string}")
+
+
+def blender_promised() -> bool:
+    """Whether `blender` promises the Blender that runs: the texts of the docs are written for those."""
+    from base_node.blender.targets import blender, load_target
+
+    target = load_target("blender")
+    return blender().name(BLENDER_VERSION) in [m.name.split(" ")[0] for m in target.members or [target]]
+
+
+# The Fac socket of the shader nodes (Noise Texture, Color Ramp, Mix Shader…), Factor since Blender 5.0
+FAC = "factor" if bpy.app.version >= (5, 0, 0) else "fac"
+
+
+def fac(text: str) -> str:
+    """The text with `{fac}` spelled as the Blender that runs names the Fac socket of a shader node."""
+    return text.replace("{fac}", FAC)
+
+
+def stdlib_file(module: str) -> Path:
+    """The file of stdlib module `module` the Blender that runs builds: its own implementation
+    (stdlib/<x.y>/), else the module of stdlib/."""
+    from base_node.blender.targets import stdlib_path
+
+    found = stdlib_path(module, BLENDER_VERSION)
+    return Path(found) if found is not None else STDLIB_DIR / f"{module}.bn"
+
+
 def promises_this_blender(module: str) -> bool:
     """Whether the stdlib module's `// @target` holds the Blender that runs: `blender` is every
     promised version, `blender@5.3` that one alone, and a variant (`blender@5.3 eevee`) the
@@ -51,7 +90,7 @@ def promises_this_blender(module: str) -> bool:
     from base_node.blender import header
     from base_node.blender.targets import blender, load_target
 
-    path = STDLIB_DIR / f"{module}.bn"
+    path = stdlib_file(module)
     this = blender().name(BLENDER_VERSION)
     for name in header(path.read_text(encoding="utf-8"), path.name).target:
         target = load_target(name)
@@ -68,7 +107,7 @@ def outside_promise(error) -> str | None:
     from base_node.blender import header
 
     for module in dict.fromkeys(re.findall(r"(\w+)\.bn:\d+:\d+", str(error))):
-        path = STDLIB_DIR / f"{module}.bn"
+        path = stdlib_file(module)
         if path.exists() and not promises_this_blender(module):
             promise = ", ".join(header(path.read_text(encoding="utf-8"), path.name).target)
             return (f"stdlib/{module}.bn promises {promise}, not Blender {bpy.app.version_string}: "
@@ -77,31 +116,31 @@ def outside_promise(error) -> str | None:
 
 
 def scene_compositors(scene) -> list:
-    """The compositing groups of a scene: its stack of effects since Blender 5.3, its one group before."""
-    effects = getattr(scene, "compositor_effects", None)
-    if effects is None:
-        return [scene.compositing_node_group] if scene.compositing_node_group is not None else []
-    return [e.node_group for e in effects]
+    """The compositing groups of a scene: its stack of effects since Blender 5.3, its one group in 5.2,
+    the Group nodes of its own tree in 4.5."""
+    from base_node.host import outputs
+
+    return outputs.scene_compositors(scene)
 
 
 def add_scene_compositor(scene, tree) -> None:
-    effects = getattr(scene, "compositor_effects", None)
-    if effects is None:
-        scene.compositing_node_group = tree
-    else:
-        effects.new(name=tree.name).node_group = tree
+    from base_node.host import outputs
+
+    outputs.add_compositor(scene, tree)
 
 
 def remove_scene_compositors(scene, keep=()) -> None:
     """Take the scene's compositing groups out, those of `keep` aside."""
-    effects = getattr(scene, "compositor_effects", None)
-    if effects is None:
-        if scene.compositing_node_group not in keep:
-            scene.compositing_node_group = None
-        return
-    for e in list(effects):
-        if e.node_group not in keep:
-            effects.remove(e)
+    from base_node.host import outputs
+
+    outputs.remove_compositors(scene, keep)
+
+
+def new_material(name: str):
+    """A new material with its node tree: Blender 4.5 gives one none until it uses nodes."""
+    from base_node.host import outputs
+
+    return outputs.new_material(name)
 
 
 def test_import_and_registration():
@@ -119,26 +158,29 @@ def test_import_and_registration():
 
 
 def test_stdlib_keeps_its_targets():
-    """2. Each stdlib module fits the targets its `// @target` promises, and builds in the Blender
-    that runs when they hold it: a module that promises `blender@5.3` is not built by Blender 5.2."""
+    """2. Each stdlib module fits the targets its `// @target` promises, each version by the
+    implementation it builds, and the Blender that runs builds its implementation when they hold
+    it: a module that promises `blender@5.3` is not built by Blender 5.2."""
     print("-> Test 2: Verifying the targets of the stdlib...")
     from base_node.host.schema import BlenderSchema
-    from base_node.blender import compile_source, header, parse
-    from base_node.blender.targets import check_targets
+    from base_node.blender import compile_source, header
+    from base_node.blender.targets import stdlib_issues
 
     def loader(name: str, _caller: str):
-        p = STDLIB_DIR / f"{name}.bn"
+        p = stdlib_file(name)
         if p.exists():
             return p.read_text(encoding="utf-8"), str(p)
         raise LookupError(f"Module stdlib not found: {name}")
 
     with BlenderSchema() as schema:
-        for filepath in sorted(STDLIB_DIR.glob("*.bn")):
+        for module in sorted(STDLIB_DIR.glob("*.bn")):
+            # The module's promise, kept by the implementation each version builds
+            promised = header(module.read_text(encoding="utf-8"), module.name).target
+            assert promised, f"{module.name} promises no target"
+            issues = stdlib_issues(module.stem, promised)
+            assert issues == [], f"{module.name} outside {promised}:\n" + "\n".join(map(str, issues))
+            filepath = stdlib_file(module.stem)
             source = filepath.read_text(encoding="utf-8")
-            promised = header(source, filepath.name).target
-            assert promised, f"{filepath.name} promises no target"
-            issues = check_targets(parse(source, filepath.name), promised)
-            assert issues == [], f"{filepath.name} outside {promised}:\n" + "\n".join(map(str, issues))
             if not promises_this_blender(filepath.stem):
                 print(f"   - {filepath.name} fits {', '.join(promised)}: not built by Blender {bpy.app.version_string}")
                 continue
@@ -191,6 +233,9 @@ def test_datablock_inputs():
     """A group takes every datablock Blender lets it: a font, a sound… and reads back the same."""
     print("-> Test: datablock inputs (Font, Sound)...")
     from base_node.host import build_source, export_tree
+
+    needs_node("geometry", "SampleSoundFrequencies")
+    needs_socket("geometry", "StringToCurves", "font")
 
     src = '''
 geometry graph datablocks(geometry: Geometry, font: Font = "Bfont Regular", sound: Sound, paint: Material) -> Geometry {
@@ -270,13 +315,18 @@ geometry graph box() -> Geometry {
     assert kinds["offset"] == "FunctionNodeInputVector", kinds
     assert kinds["on"] == "FunctionNodeInputBool", kinds
     assert kinds["tint"] == "FunctionNodeInputColor", kinds
-    # Two numbers: a Vector node in 2D, whose link gives z = 0 to a 3D input
-    assert kinds["flat"] == "FunctionNodeInputVector" and tree.nodes["flat"].vector_dimensions == 2, kinds
+    # Two numbers: a Vector node in 2D, whose link gives z = 0 to a 3D input; before Blender 5.0, whose
+    # vectors are 3D, a Vector node of z = 0
+    dimensions = hasattr(tree.nodes["flat"], "vector_dimensions")
+    assert kinds["flat"] == "FunctionNodeInputVector", kinds
+    assert tree.nodes["flat"].vector_dimensions == 2 if dimensions else \
+        tuple(tree.nodes["flat"].vector) == (0.5, 0.25, 0.0), kinds
+    flat = "flat = (0.5, 0.25)" if dimensions else "flat = (0.5, 0.25, 0.0)"
 
     exported, warnings = export_tree(tree)
     assert not warnings, warnings
     for line in ("size = 10", "scale = 2.5", "offset = (1.0, 2.0, 3.0)", "on = true",
-                 "tint = (1.0, 0.5, 0.0, 1.0)", "flat = (0.5, 0.25)", "-size", "offset + flat"):
+                 "tint = (1.0, 0.5, 0.0, 1.0)", flat, "-size", "offset + flat"):
         assert line in exported, f"'{line}' lost:\n{exported}"
     again, _ = export_tree(build_source(exported, filename="box2.bn")[0])
     assert again == exported, f"not stable:\n{again}"
@@ -315,6 +365,8 @@ def test_builtin_font_by_any_name():
     otherwise not the same in a session that had loaded the font before (T3D GN Presets on the CI)."""
     print("-> Test: the built-in font reads by one name...")
     import tempfile
+
+    needs_socket("geometry", "StringToCurves", "font")
 
     from base_node.host import build_source, export_tree
 
@@ -358,6 +410,9 @@ def test_font_everywhere():
     print("-> Test: fonts in every place...")
     from base_node.host import build_source, export_tree
     from base_node.blender import BnError
+
+    needs_node("geometry", "Font")
+    needs_socket("geometry", "StringToCurves", "font")
 
     other = bundled_font().name
     src = f'''geometry graph fonts(geometry: Geometry, b: Bool) -> Geometry {{
@@ -479,6 +534,19 @@ def test_normal_holds_its_vector():
     print("   ✓ Normal[normal: (…)]() in a shader and a compositor tree")
 
 
+def makes(tree_type: str, bl_idname: str) -> bool:
+    """Whether a `tree_type` tree of the Blender that runs takes a node of that type: Blender 4.5 has
+    no Font node, nor a Rotation in a compositor tree."""
+    tree = bpy.data.node_groups.new(".base_node makes", tree_type)
+    try:
+        tree.nodes.new(bl_idname)
+        return True
+    except RuntimeError:
+        return False
+    finally:
+        bpy.data.node_groups.remove(tree)
+
+
 def test_constant_nodes_by_hand():
     """Every input node that holds one value, made in Blender with a value of its own, reads to a
     text that builds the same node with that value: Rotation, a 4D Vector and an Integer Vector by
@@ -503,6 +571,9 @@ def test_constant_nodes_by_hand():
     ] + [(kind, f"GeometryNodeInput{prop.title()}", prop, stuff[prop], f"NodeSocket{prop.title()}",
           f'(out: {prop.title()}[{prop}: "{stuff[prop].name}"]())') for kind, props in DATABLOCK_KINDS
          for prop in props]
+    # The nodes this Blender has: before 5.0 a Vector is 3D, a compositor tree has no Rotation, no Font
+    dimensions = "vector_dimensions" in bpy.types.FunctionNodeInputVector.bl_rna.properties
+    cases = [c for c in cases if makes(c[0], c[1]) and (dimensions or c[1] != "FunctionNodeInputVector")]
 
     def held(node, prop):
         value = getattr(node, prop)
@@ -532,6 +603,8 @@ def test_constant_nodes_by_hand():
     for kind, props in DATABLOCK_KINDS:
         for prop in props:
             Node, idname = prop.title(), f"GeometryNodeInput{prop.title()}"
+            if not makes(kind, idname):
+                continue
             tree = hand_tree(f"datablock_{prop}", kind)
             tree.interface.new_socket("out", in_out="OUTPUT", socket_type=f"NodeSocket{Node}")
             lone, empty = tree.nodes.new(idname), tree.nodes.new(idname)
@@ -557,6 +630,9 @@ def test_constant_nodes_by_hand():
                 bpy.data.node_groups.remove(t)
     bpy.data.batch_remove([v for k, v in stuff.items() if k != "font"])
 
+    if not makes("GeometryNodeTree", "FunctionNodeInputMenu"):
+        print(f"   ✓ {len(cases)} constant nodes read back with their value (no Menu node in Blender {bpy.app.version_string})")
+        return
     # A Menu node has its items once linked to the menu it feeds: the builder picks its item then
     tree = hand_tree("menu_by_hand")
     tree.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
@@ -787,7 +863,7 @@ def test_error_under_the_cursor():
 
     text = bpy.data.texts.new("cursor_error.bn")
     text.from_string("geometry graph g(geometry: Geometry) -> Geometry {\n"
-                     "  a = SetShadeSmooth(mesh: nope)\n  return a\n}\n")
+                     "  a = SetPosition(geometry: nope)\n  return a\n}\n")
     assert not actions.check_text(text)
     diags = actions.DIAGNOSTICS[text.name]
     col = text.lines[1].body.index("nope")
@@ -822,7 +898,7 @@ def test_toggle_view_keeps_the_editor():
     obj = bpy.data.objects.new("toggle_obj", bpy.data.meshes.new("toggle_mesh"))
     bpy.context.scene.collection.objects.link(obj)
     bpy.context.view_layer.objects.active = obj
-    mat = bpy.data.materials.new("toggle_mat")
+    mat = new_material("toggle_mat")
     obj.data.materials.append(mat)
     area.ui_type = "ShaderNodeTree"
     shown = area.spaces.active.edit_tree
@@ -1477,6 +1553,8 @@ def test_literal_into_an_implicit_input_of_a_shader_or_compositor():
     from base_node.host import build_source, export_tree
     from base_node.host.builder import LITERAL
 
+    needs_node("compositor", "NoiseTexture", "VectorRotate")
+
     shader = """shader graph still_noise() -> Shader {
   return Emission(color: NoiseTexture(vector: (5.0, 3.0, 1.0)).color)
 }
@@ -1698,20 +1776,24 @@ geometry graph contour_in() -> Geometry {
     print("   ✓ planar2d: faces welded, crossings split, even-odd regions picked, the outline offset")
 
 
-RUST = """shader graph rust(uv: Vector) -> Shader {
-  n = NoiseTexture(vector: uv, scale: 8.0)
+RUST = fac("""shader graph rust(uv: Vector) -> Shader {
+  noise = NoiseTexture(vector: uv, scale: 8.0)
   return PrincipledBSDF(
-    base_color: ColorRamp(factor: n.factor).color,
-    roughness: n.factor * 0.5 + 0.4)
+    base_color: ColorRamp({fac}: noise.{fac}).color,
+    roughness: noise.{fac} * 0.5 + 0.4)
 }
-"""
+""")
 
 LOOK = """compositor graph look(image: Color) -> Color {
   return image
     |> Glare(type: "Fog Glow").image
     |> ColorBalance("Base Lift": 0.95)
 }
-"""
+""" if bpy.app.version >= (5, 0, 0) else """compositor graph look(image: Color) -> Color {
+  g = Glare[FOG_GLOW](image)
+  return ColorBalance(image: g.image, "Base Lift": 0.95)
+}
+"""  # Before Blender 5.0 the glare's type is a setting, and the first input of a Color Balance its fac
 
 
 def test_shader_and_compositor():
@@ -1759,7 +1841,7 @@ shader graph bumpy() -> (surface: Shader, displacement: Vector) {
     assert "bumpy_part" not in bpy.data.materials
 
     # A material of that name the builder did not make is left as it is
-    mine = bpy.data.materials.new("mine")
+    mine = new_material("mine")
     nodes = [n.bl_idname for n in mine.node_tree.nodes]
     build_source("shader graph mine() -> Shader {\n  return DiffuseBSDF()\n}\n", "t.bn")
     assert [n.bl_idname for n in mine.node_tree.nodes] == nodes
@@ -1803,9 +1885,10 @@ shader graph bumpy() -> (surface: Shader, displacement: Vector) {
     bpy.data.node_groups.remove(missing)
     # The interface of a shader group takes a String since Blender 5.3
     string = "String, " if bpy.app.version >= (5, 3) else ""
+    # Before Blender 5.0, no Menu, Bundle or Closure either
+    types = f"{string}Menu, Shader, Bundle, Closure" if bpy.app.version >= (5, 0) else "Shader"
     assert error("shader graph g(g: Geometry) -> Shader {\n  return DiffuseBSDF()\n}") \
-        == "t.bn:1:1  'g': a shader tree has no Geometry socket; types: Float, Int, Bool, Vector, Color, " \
-           f"{string}Menu, Shader, Bundle, Closure"
+        == f"t.bn:1:1  'g': a shader tree has no Geometry socket; types: Float, Int, Bool, Vector, Color, {types}"
     assert error("compositor graph c(x: Float) -> Float {\n  s = simulate(v: x) -> {\n    return (v: v)\n  }\n"
                  "  return s.v\n}") == "t.bn:2:7  simulate does not exist in a compositor tree"
 
@@ -1923,8 +2006,13 @@ def test_module_graphs_with_implicit_inputs_in_other_trees():
     print("-> Test: Module graphs with implicit inputs in other kinds of trees...")
     from base_node.host import build_source, export_tree
 
+    from base_node.host.schema import BlenderSchema
+
+    with BlenderSchema() as schema:
+        # math's sdf_circle is vector math: a compositor tree of Blender 4.5 has none
+        kinds = [k for k in ("shader", "compositor") if schema.node(k, "VectorMath") is not None]
     before = set(bpy.data.node_groups)
-    for kind in ("shader", "compositor"):
+    for kind in kinds:
         source = CIRCLE.format(kind=kind)
         tree, = build_source(source, "t.bn")
         text, warnings = export_tree(tree)
@@ -1937,7 +2025,7 @@ def test_module_graphs_with_implicit_inputs_in_other_trees():
         assert f"sdf_circle_{kind}(p: p, radius: r)" in text, text
         build_source(text, "t.bn")
         bpy.data.batch_remove([g for g in bpy.data.node_groups if g not in before])
-    print("   ✓ Module graphs with implicit inputs in other kinds of trees verified")
+    print(f"   ✓ Module graphs with implicit inputs in {' and '.join(kinds)} trees verified")
 
 
 TEMPLATES = """geometry graph attribute_or<T: Float | Vector | Color>(name: String, fallback: T) -> (value: T) {
@@ -2012,9 +2100,17 @@ class CompositorBench:
         scene.collection.objects.link(self.camera)
         scene.camera = self.camera
         self.objects = [self.camera]
-        self.tree = bpy.data.node_groups.new(f".base_node {name}", "CompositorNodeTree")
-        self.tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
-        add_scene_compositor(scene, self.tree)
+        from base_node.host import outputs
+
+        # Blender 4.5 composites with the scene's own tree, where a Render Layers node goes: no group can hold one
+        self.own = outputs.OWN_TREE
+        if self.own:
+            scene.use_nodes = True
+            self.tree = scene.node_tree
+        else:
+            self.tree = bpy.data.node_groups.new(f".base_node {name}", "CompositorNodeTree")
+            self.tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+            add_scene_compositor(scene, self.tree)
         self.name = name
         self.images: dict = {}
         self.path = os.path.join(tempfile.mkdtemp(prefix=f"base-node-{name}-"), f"{name}.exr")
@@ -2049,7 +2145,8 @@ class CompositorBench:
                 tree.links.new(layers.outputs[name], node.inputs[key])
         for k, v in (inputs or {}).items():
             node.inputs[k].default_value = v
-        tree.links.new(node.outputs[output], tree.nodes.new("NodeGroupOutput").inputs[0])
+        out = tree.nodes.new("CompositorNodeComposite" if self.own else "NodeGroupOutput")
+        tree.links.new(node.outputs[output], out.inputs[0])
         r = self.scene.render
         r.filepath = self.path
         bpy.ops.render.render(write_still=True, scene=self.scene.name)
@@ -2065,7 +2162,8 @@ class CompositorBench:
         for obj in self.objects:
             bpy.data.objects.remove(obj)
         bpy.data.batch_remove([i for i in bpy.data.images if i not in self.images_before])
-        bpy.data.node_groups.remove(self.tree)
+        if not self.own:
+            bpy.data.node_groups.remove(self.tree)
 
 
 def assert_close(what: str, got, expected, tolerance: float = 1e-5) -> None:
@@ -2308,6 +2406,12 @@ def test_grade_render():
         ("log2lin", {}, "codes", graded(lin, "codes")),
         ("lin2log", {}, "codes", graded(log, "codes")),
     ]
+    if stdlib_file("grade").parent != STDLIB_DIR:
+        # A version's own grade may leave a graph out (saturation in Blender 4.5: its luma is a Menu)
+        left = sorted({w[0] for w in want if w[0] not in bpy.data.node_groups})
+        want = [w for w in want if w[0] in bpy.data.node_groups]
+        if left:
+            print(f"   - left out by {stdlib_file('grade').relative_to(LIB_ROOT)}: {', '.join(left)}")
     try:
         for group, inputs, source, expected in want:
             # Relative past 1: powers and Cineon codes are large, in 32-bit floats
@@ -2317,6 +2421,13 @@ def test_grade_render():
         bench.close()
         bpy.data.batch_remove([g for g in bpy.data.node_groups if g not in before])
     print(f"   ✓ grade rendered by the compositor: {len(want)} renders, as their formulas say")
+
+
+def offers(module: str, graph: str) -> bool:
+    """Whether the stdlib module, as the Blender that runs builds it, has that graph: a version's own
+    implementation may leave one out (stdlib/4.5/stmap.bn: "stmap apply", its interpolation a Menu).
+    The module of every version has them all: there a missing one is a failure, not a choice."""
+    return stdlib_file(module).parent == STDLIB_DIR or graph in bpy.data.node_groups
 
 
 def test_stmap_render():
@@ -2352,12 +2463,13 @@ def test_stmap_render():
         ramp = render("uv ramp")
         assert_stmap("uv ramp", ramp, u, v)
         bench.image("ramp", ramp)
-        assert_close("identity", render("stmap apply", feed={"image": "image", "stmap": "ramp"}), image)
-        # The coverage, in the STMap's alpha, fades the result
-        half = ramp.copy()
-        half[..., 3] = 0.5
-        bench.image("half", half)
-        assert_close("coverage", render("stmap apply", feed={"image": "image", "stmap": "half"}), image * 0.5)
+        if offers("stmap", "stmap apply"):
+            assert_close("identity", render("stmap apply", feed={"image": "image", "stmap": "ramp"}), image)
+            # The coverage, in the STMap's alpha, fades the result
+            half = ramp.copy()
+            half[..., 3] = 0.5
+            bench.image("half", half)
+            assert_close("coverage", render("stmap apply", feed={"image": "image", "stmap": "half"}), image * 0.5)
 
         def repeat(t, mirror):
             f = t % 1.0
@@ -2379,6 +2491,8 @@ def test_stmap_render():
             flipped = image[::-1 if vert else 1, ::-1 if h else 1]
             assert_close(f"mirror {p}", render("mirror", p), flipped)
 
+        if not offers("stmap", "reformat"):
+            return
         # Reformat to 8 × 8 and to 32 × 8: the image 2:1 fitted, filled, stretched
         for w, h in ((8, 8), (32, 8)):
             cu, cv = centres(w, h)
@@ -2639,6 +2753,8 @@ def test_formula_operands_render():
     import numpy as np
     from base_node.host import build_source, export_tree
 
+    needs_node("compositor", "VectorMath")  # a formula of vectors: no vector math before Blender 5.0
+
     W, H = 8, 6
     before = set(bpy.data.node_groups)
     build_source("compositor graph half_size(image: Color) -> Float {\n"
@@ -2675,6 +2791,8 @@ def test_pipe_through_chosen_output():
     print("-> Test: Pipe through a chosen output...")
     from base_node.host import build_source, export_tree
 
+    needs_node("geometry", "TransferAttributes", "FieldToList")
+
     tree, = build_source(KEPT, "t.bn")
     text, warnings = export_tree(tree)
     assert text == KEPT and not warnings, (text, warnings)
@@ -2689,7 +2807,7 @@ def test_material_tree():
     from base_node.ui import actions
 
     # Made by hand, as a user does: a new material, a noise into its Principled BSDF
-    mat = bpy.data.materials.new("Clay")
+    mat = new_material("Clay")
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     bsdf = next(n for n in nodes if n.bl_idname == "ShaderNodeBsdfPrincipled")
     out = next(n for n in nodes if n.bl_idname == "ShaderNodeOutputMaterial")
@@ -2828,7 +2946,7 @@ def test_material_tree():
     print("   ✓ A material's own tree verified")
 
 
-RAMPS = """shader graph ramps(f: Float, c: Color, v: Vector) -> (shade: Color, bend: Vector) {
+RAMPS = fac("""shader graph ramps(f: Float, c: Color, v: Vector) -> (shade: Color, bend: Vector) {
   r = ColorRamp[
     color_ramp: Ramp(
       (0.0, (0.1, 0.0, 0.0, 1.0)),
@@ -2836,7 +2954,7 @@ RAMPS = """shader graph ramps(f: Float, c: Color, v: Vector) -> (shade: Color, b
       (1.0, (0.0, 0.0, 1.0, 1.0)),
       interpolation: EASE,
       color_mode: HSV,
-      hue_interpolation: FAR)](factor: f)
+      hue_interpolation: FAR)]({fac}: f)
   k = FloatCurve[
     mapping: Curve(
       (0.0, 0.2),
@@ -2851,15 +2969,18 @@ RAMPS = """shader graph ramps(f: Float, c: Color, v: Vector) -> (shade: Color, b
       c: Curve((0.0, 0.1), (1.0, 0.9, AUTO_CLAMPED)),
       black_level: (0.05, 0.05, 0.05))](color: r.color)
   return (
-    shade: MixLegacy(factor: k, color1: s, color2: c),
+    shade: MixLegacy({fac}: k, color1: s, color2: c),
     bend: VectorCurves[mapping: Curves(z: Curve((-1.0, 1.0), (1.0, -1.0)))](vector: v))
 }
-"""
+""")
 
 HUE = """compositor graph hue(image: Color) -> Color {
   return HueCorrect[mapping: Curves(s: Curve((0.0, 0.5), (0.5, 0.8), (1.0, 0.5)))](image)
 }
-"""
+""" if bpy.app.version >= (5, 0, 0) else """compositor graph hue(image: Color) -> Color {
+  return HueCorrect[mapping: Curves(s: Curve((0.0, 0.5), (0.5, 0.8), (1.0, 0.5)))](image: image)
+}
+"""  # its first input is fac before Blender 5.0
 
 
 def test_ramps_and_curves():
@@ -2891,6 +3012,7 @@ def test_ramps_and_curves():
 
     # The shared fixture, a material with its ramp and curve, reads back as written
     fixture = (LIB_ROOT / "python" / "tests" / "fixtures" / "materials.bn").read_text(encoding="utf-8")
+    fixture = fixture.replace("factor", FAC)  # its Noise Texture and Color Ramp
     made = build_source(fixture, "materials.bn")
     assert made[0] == bpy.data.materials["Clay"].node_tree
     assert "\n".join(export_tree(t)[0] for t in made) == fixture
@@ -3012,11 +3134,11 @@ def test_import_files():
     from base_node.ui import actions
 
     # curves2d uses math: found next to it, and kept with its path for a later build
-    trees = actions.import_file(str(STDLIB_DIR / "curves2d.bn"))
+    trees = actions.import_file(str(stdlib_file("curves2d")))
     assert trees and all(t.get(modules.MODULE) is None for t in trees), "curves2d's own graphs became module groups"
     math_groups = [g for g in bpy.data.node_groups if g.get(modules.MODULE) == "math"]
     assert math_groups, "curves2d's use of math built nothing"
-    assert all(os.path.samefile(g[modules.SOURCE], STDLIB_DIR / "math.bn") for g in math_groups)
+    assert all(os.path.samefile(g[modules.SOURCE], stdlib_file("math")) for g in math_groups)
 
     # A text view of a tree that calls math builds again without any math.bn text
     caller = next(t for t in trees if any(n.bl_idname == "GeometryNodeGroup" and n.node_tree in math_groups
@@ -3138,7 +3260,7 @@ def test_copy_paste():
     # A stdlib module File > Import found next to a file keeps that path: the copy still writes a bare use
     for g in bpy.data.node_groups:
         if g.get(modules.MODULE) == "math":
-            g[modules.SOURCE] = os.path.join(modules.STDLIB, "math.bn")
+            g[modules.SOURCE] = str(stdlib_file("math"))  # stdlib/<x.y>/math.bn for a version's own
     assert 'from "' in export_tree(lifted)[0], "the path of the import is no longer written"
     assert actions.copy_text(lifted) == (LIFTED, [])
     forget({"lifted", "lift"})
@@ -3480,6 +3602,8 @@ def test_values_that_are_no_bare_names():
     print("-> Test: Values that are no bare names...")
     from base_node.host import build_source, export_tree
 
+    needs_node("geometry", "Menu")
+
     tree = hand_tree("no_bare_names")
     tree.interface.new_socket("X", in_out="INPUT", socket_type="NodeSocketFloat")
     tree.interface.new_socket("Rotation", in_out="OUTPUT", socket_type="NodeSocketRotation")
@@ -3537,9 +3661,9 @@ def test_smooth_functions_and_shader_keys():
     assert text == smooth, text
     bpy.data.node_groups.remove(tree)
 
-    layers = ("shader graph layers(f: Float = 0.5) -> Shader {\n"
-              "  glow = AddShader(a: DiffuseBSDF(), b: Emission())\n"
-              "  return MixShader(factor: f, a: glow, b: GlossyBSDF())\n}\n")
+    layers = fac("shader graph layers(f: Float = 0.5) -> Shader {\n"
+                 "  glow = AddShader(a: DiffuseBSDF(), b: Emission())\n"
+                 "  return MixShader({fac}: f, a: glow, b: GlossyBSDF())\n}\n")
     tree = build_source(layers, filename="layers.bn")[-1]
     mix = next(n for n in tree.nodes if n.bl_idname == "ShaderNodeMixShader")
     assert [l.from_node.bl_idname for i in mix.inputs[1:] for l in i.links] == \
@@ -3560,7 +3684,7 @@ def test_smooth_functions_and_shader_keys():
         build_source("shader graph g() -> Shader {\n  return MixShader(nope: 1.0)\n}\n", filename="g.bn")
         raise AssertionError("MixShader(nope: …) was built")
     except BnError as err:
-        assert "inputs: factor, a, b" in str(err), err
+        assert f"inputs: {FAC}, a, b" in str(err), err
     print("   ✓ smooth_min, smooth_max, MixShader(a:, b:)")
 
 
@@ -3650,6 +3774,9 @@ def test_ternary():
     with BlenderSchema() as schema:
         shader_switch = schema.node("shader", "Switch") is not None
         compositor_compare = schema.node("compositor", "Compare") is not None
+        # Before Blender 5.0 the compositor's Mix is a MixRGB, of colours alone: no ternary there
+        mix = schema.node("compositor", "Mix")
+        compositor_mix = mix is not None and "data_type" in mix.props
 
     def read(source, check=None):
         tree = build_source(source, filename="g.bn")[-1]
@@ -3703,11 +3830,15 @@ def test_ternary():
     geometry("  return SetPosition(m, offset: Switch(switch: on, true_: a))",
              "  return SetPosition(m, offset: on ? a : 0.0)")
     # …and where it cannot (no geometry), the Switch stays a call
+    tree = bpy.data.node_groups.new(".base_node fresh switch", "GeometryNodeTree")
+    fresh_type = tree.nodes.new("GeometryNodeSwitch").input_type  # GEOMETRY before Blender 5.0, FLOAT since
+    bpy.data.node_groups.remove(tree)
+    geometry_type = "" if fresh_type == "GEOMETRY" else "[GEOMETRY]"  # written when not a new Switch's
     geometry("  return Switch(switch: on, true_: m)",
-             "  return Switch[GEOMETRY](switch: on, true_: m)")
+             f"  return Switch{geometry_type}(switch: on, true_: m)")
     # A Switch nothing switches stays a call
     geometry("  return Switch(false_: m, true_: SubdivideMesh(m))",
-             "  return Switch[GEOMETRY](false_: m, true_: SubdivideMesh(m))")
+             f"  return Switch{geometry_type}(false_: m, true_: SubdivideMesh(m))")
     # A Switch whose type its branches do not give says it, in a call: a Rotation's tuple reads as a Vector
     kept = "  x = Switch[ROTATION](switch: on, false_: (0.0, 0.0, 0.0), true_: r)\n" \
            "  return m\n    |> RotateInstances(rotation: x)"
@@ -3771,9 +3902,12 @@ def test_ternary():
             assert compares == [] and sorted(maths) == ["GREATER_THAN", "GREATER_THAN", "SUBTRACT"], maths
         assert not [n for n in tree.nodes if n.bl_idname in ("GeometryNodeSwitch", "CompositorNodeSwitch")]
 
-    assert read(comp, composite) == comp, read(comp)
-    fails('compositor graph g(on: Bool, s: String) -> Float {\n  x = on ? "a" : s\n  return 1.0\n}\n',
-          "'? :' chooses between Float, Vector, Color and Rotation in a compositor tree, not String")
+    if compositor_mix:
+        assert read(comp, composite) == comp, read(comp)
+        fails('compositor graph g(on: Bool, s: String) -> Float {\n  x = on ? "a" : s\n  return 1.0\n}\n',
+              "'? :' chooses between Float, Vector, Color and Rotation in a compositor tree, not String")
+    else:
+        fails(comp, "'? :' is built with a Mix of a data type, which a compositor tree of this Blender has not")
 
     # What a geometry Switch gives is the branch chosen
     counts = []
@@ -4050,7 +4184,8 @@ def test_shader_constants_and_old_names():
         node.outputs[0].default_value = (1.0, 0.0, 0.0, 1.0)
         tree.links.new(node.outputs[0], tree.nodes.new("NodeGroupOutput").inputs[0])
         text, _ = export_tree(tree)
-        assert "color = (1.0, 0.0, 0.0, 1.0)" in text, text
+        # Named after the node: Color, RGB before Blender 5.0
+        assert f"{node.bl_rna.name.lower()} = (1.0, 0.0, 0.0, 1.0)" in text, text
         bpy.data.node_groups.remove(tree)
         rebuilt = build_source(text, filename="red.bn")[-1]
         colors = [tuple(n.outputs[0].default_value) for n in rebuilt.nodes if n.bl_idname == rgb]
@@ -4131,12 +4266,17 @@ def test_node_names():
         assert name("shader", "ShaderNodeMixRGB") == "MixLegacy" and name("shader", "ShaderNodeMix") == "Mix"
         # A label that is no identifier keeps the former name
         assert name("geometry", "GeometryNodeTool3DCursor") == "Tool3DCursor"
-        # The colliding pairs of a compositor tree: the node of its Add menu takes the UI name
         assert name("compositor", "CompositorNodeCurveRGB") == "RGBCurves"
-        assert name("compositor", "ShaderNodeRGBCurve") == "RGBCurve"
         assert name("shader", "ShaderNodeRGBCurve") == "RGBCurves"
-        assert name("compositor", "GeometryNodeSwitch") == "Switch"
-        assert name("compositor", "CompositorNodeSwitch") == "CompositorNodeSwitch"
+        if schema.node_of("compositor", "GeometryNodeSwitch") is not None:
+            # The colliding pairs of a compositor tree: the node of its Add menu takes the UI name
+            assert name("compositor", "ShaderNodeRGBCurve") == "RGBCurve"
+            assert name("compositor", "GeometryNodeSwitch") == "Switch"
+            assert name("compositor", "CompositorNodeSwitch") == "CompositorNodeSwitch"
+        else:
+            # Before Blender 5.0 a compositor tree has its own nodes alone: no pair collides
+            assert schema.node_of("compositor", "ShaderNodeRGBCurve") is None
+            assert name("compositor", "CompositorNodeSwitch") == "Switch"
         # Names are unique in each kind
         for kind in ("geometry", "shader", "compositor"):
             names = schema.node_names(kind)
@@ -4394,11 +4534,23 @@ def test_idioms_build():
     text = (LIB_ROOT / "spec" / "idioms.md").read_text(encoding="utf-8")
     blocks = re.findall(r"```bn\n(.*?)```", text, re.S)
     assert len(blocks) >= 10, len(blocks)
+    from base_node.blender import BnError
+
+    # The docs are written for the versions `blender` promises: on another, an example that needs what
+    # it has not (a node of a newer Blender) is left out, said
+    left = []
     for i, block in enumerate(blocks):
         before = set(bpy.data.node_groups)
-        build_source(block, f"idiom_{i}.bn")
+        try:
+            build_source(block, f"idiom_{i}.bn")
+        except BnError as e:
+            if blender_promised():
+                raise
+            left.append(str(e).splitlines()[0])
         bpy.data.batch_remove([g for g in bpy.data.node_groups if g not in before])
-    print(f"   ✓ {len(blocks)} examples built")
+    for why in left:
+        print(f"   - left out on Blender {bpy.app.version_string}: {why}")
+    print(f"   ✓ {len(blocks) - len(left)} examples built")
 
 
 def test_the_editor_names_the_inputs():
@@ -4437,6 +4589,20 @@ def test_the_editor_names_the_inputs():
     print("   ✓ Errors, quick fix, Format and suggestions verified")
 
 
+def blend_version(path: Path) -> tuple:
+    """The version of Blender that saved the .blend: that of the library it is, linked a moment."""
+    before = set(bpy.data.libraries)
+    with bpy.data.libraries.load(str(path), link=True) as (src, dst):
+        dst.node_groups = list(src.node_groups)[:1]
+    library = None
+    try:
+        library = next((lib for lib in bpy.data.libraries if lib not in before), None)
+        return tuple(library.version) if library is not None else tuple(bpy.app.version)
+    finally:
+        if library is not None:
+            bpy.data.libraries.remove(library)
+
+
 def test_real_world_assets():
     """8. Third-party assets (tests/fixtures, CC0) read as text, built back, evaluate the same."""
     print("-> Test 8: Real-world assets...")
@@ -4444,6 +4610,11 @@ def test_real_world_assets():
     from base_node.blender.schema import key
 
     fixture = EXT_DIR / "tests" / "fixtures" / "everyday_geometry_nodes.blend"
+    saved = blend_version(fixture)
+    if saved[0] > bpy.app.version[0]:
+        # A Blender of an older major version drops what it does not know of the file's nodes (Blender
+        # 4.5: the closures); one of the same major version reads it
+        raise Skip(f"{fixture.name} is saved by Blender {saved[0]}.{saved[1]}, newer than {bpy.app.version_string}")
     with bpy.data.libraries.load(str(fixture), link=False) as (src, dst):
         dst.node_groups = list(src.node_groups)
     loaded = list(dst.node_groups)
@@ -4682,6 +4853,9 @@ def test_drop_bn():
 
 def test_gltf_export():
     """The gltf variant of the blender target against Blender's glTF exporter (test_gltf_export.py)."""
+    if not blender_promised():
+        # The variant narrows the versions `blender` promises: its cases are what their exporter reads
+        raise Skip(f"the gltf variant is of the versions blender promises, not Blender {bpy.app.version_string}")
     spec = importlib.util.spec_from_file_location("test_gltf_export", EXT_DIR / "tests" / "test_gltf_export.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -4713,6 +4887,10 @@ def test_engine_variants():
     for block in re.findall(r"if cycles_shader_nodes_poll\(context\):\n((?:\s+.*\n)+?)\n", source):
         said["eevee"].update(names[i] for i in re.findall(r'"(ShaderNode\w+)"', block))
     assert said["eevee"] and said["cycles"], "the Add menu of this Blender names no engine: " + str(menu)
+    if not re.search(r"if cycles_shader_nodes_poll\(context\):\n(?:\s+.*\n)*?\s+.*\"ShaderNodeScript\"", source):
+        # Before Blender 5.0 the Add menu offers the Script node (OSL) to every engine, which Cycles
+        # alone runs, and its tooltip does not say so
+        said["eevee"].add(names["ShaderNodeScript"])
     for n in backend["kinds"]["shader"]:
         tooltip = n.get("description") or ""
         if "only supported in Cycles" in tooltip:

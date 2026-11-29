@@ -1,0 +1,273 @@
+{
+ "library": "Material Library VX",
+ "version": "b42d686",
+ "sha256": "bad2b36843daf95f7396bd552939c05849d4e2552378378cdfb3fe203ea4e61c",
+ "blender": "4.5.17 LTS",
+ "summary": "66 ok",
+ "groups": {
+  "Car3Layer.002": {
+   "status": "ok",
+   "text": "d6c39b98c7d67f10"
+  },
+  "Ceramic.001": {
+   "status": "ok",
+   "text": "35a60f304ee8a903"
+  },
+  "Chrome(brushed).002": {
+   "status": "ok",
+   "text": "a58dd1c50a4fe276"
+  },
+  "Coat II.000": {
+   "status": "ok",
+   "text": "b4f416dade511a32"
+  },
+  "Coat II.002": {
+   "status": "ok",
+   "text": "3e82b80221b398a0"
+  },
+  "Coat II.003": {
+   "status": "ok",
+   "text": "b83fe7c5433290db"
+  },
+  "CondFresnel.002": {
+   "status": "ok",
+   "text": "75aa210aedbd381b"
+  },
+  "FlakesHomogeneous.001": {
+   "status": "ok",
+   "text": "4173377a9da9e977"
+  },
+  "FresnelRoughness.001": {
+   "status": "ok",
+   "text": "2f356ab82d233e3f"
+  },
+  "GL_Fresnel.001": {
+   "status": "ok",
+   "text": "3bcced6917697cf2"
+  },
+  "GL_Schlick.001": {
+   "status": "ok",
+   "text": "5efbe350b1b227eb"
+  },
+  "ME_Contrast_Gloss.001": {
+   "status": "ok",
+   "text": "07f278aa3949de1d"
+  },
+  "ME_Spec_Reflection.001": {
+   "status": "ok",
+   "text": "65d7b80b1a97ec5b"
+  },
+  "Math.Root": {
+   "status": "ok",
+   "text": "7d150873de30be91"
+  },
+  "MetalJewelry.002": {
+   "status": "ok",
+   "text": "140488f0a94977bb"
+  },
+  "MetallicPaint..000": {
+   "status": "ok",
+   "text": "57ee11f0a8868e68"
+  },
+  "NanometerColor.000": {
+   "status": "ok",
+   "text": "2b92973ba9387f97"
+  },
+  "Output 1 if input is equal Value.002": {
+   "status": "ok",
+   "text": "189787f69221d308"
+  },
+  "PBR (Specular Setup)": {
+   "status": "ok",
+   "text": "c902c1fbe15a26b8"
+  },
+  "PBR.Fresnel": {
+   "status": "ok",
+   "text": "eefc65ac22b5c03b"
+  },
+  "Paper.002": {
+   "status": "ok",
+   "text": "c49252fbdb5ac52b"
+  },
+  "Plastic III.002": {
+   "status": "ok",
+   "text": "2eb5d2704757ff92"
+  },
+  "SY_CoatedGlossy.000": {
+   "status": "ok",
+   "text": "99749289b5816083"
+  },
+  "Selector.002": {
+   "status": "ok",
+   "text": "67bc811e47367350"
+  },
+  "Selector0-1.002": {
+   "status": "ok",
+   "text": "266c8f09a5d681f1"
+  },
+  "SpecularLayer": {
+   "status": "ok",
+   "text": "fa38e516272ae24a"
+  },
+  "SpecularReflection.001": {
+   "status": "ok",
+   "text": "0fb20ca38751dfaf"
+  },
+  "TE_Crusehd_Velvet_pattern5.002": {
+   "status": "ok",
+   "text": "9fcf6d544feaaf91"
+  },
+  "Wood Texture": {
+   "status": "ok",
+   "text": "c3776fdddd8032ae"
+  },
+  "WoodP.002": {
+   "status": "ok",
+   "text": "199e446dd269a1c2"
+  },
+  "fres rough": {
+   "status": "ok",
+   "text": "957450970d640685"
+  },
+  "material:1970_tiles": {
+   "status": "ok",
+   "text": "40e10a0a14bc1037"
+  },
+  "material:Anodized": {
+   "status": "ok",
+   "text": "4a71a9bf502c3498"
+  },
+  "material:Basic Glass": {
+   "status": "ok",
+   "text": "698efdf305928dc0"
+  },
+  "material:Blaster Bolt (Blue)": {
+   "status": "ok",
+   "text": "8da9d8cbe2b7dc57"
+  },
+  "material:Brushed Metal": {
+   "status": "ok",
+   "text": "ed3ad23ec50e145c"
+  },
+  "material:Building": {
+   "status": "ok",
+   "text": "c7ebf6c6224fc54e"
+  },
+  "material:Car Paint": {
+   "status": "ok",
+   "text": "527fbdd62f1f179c"
+  },
+  "material:Ceramic": {
+   "status": "ok",
+   "text": "b0aebb5477f854bb"
+  },
+  "material:Ceramic Polished": {
+   "status": "ok",
+   "text": "4865048b044fc171"
+  },
+  "material:Chocolate Swirl": {
+   "status": "ok",
+   "text": "bc4de1fac93c706f"
+  },
+  "material:Coated Glossy": {
+   "status": "ok",
+   "text": "3983472864b54e26"
+  },
+  "material:Composite Rubber": {
+   "status": "ok",
+   "text": "5e0883b5dd8cf3de"
+  },
+  "material:Cranberry Juice": {
+   "status": "ok",
+   "text": "8862dce7cb47c3f3"
+  },
+  "material:Crushed Velvet Eevee": {
+   "status": "ok",
+   "text": "4efa4a01cdeb0bb6"
+  },
+  "material:Double  Sided": {
+   "status": "ok",
+   "text": "fe1b8ed9ae89c799"
+  },
+  "material:Facade_Glass": {
+   "status": "ok",
+   "text": "00dfd55dcfda7fc1"
+  },
+  "material:Fake Glass": {
+   "status": "ok",
+   "text": "10fbee51675d3f5c"
+  },
+  "material:Fake Shading": {
+   "status": "ok",
+   "text": "8da05f00e488ae81"
+  },
+  "material:Flaky Tangelo": {
+   "status": "ok",
+   "text": "f6746a08092083db"
+  },
+  "material:Fresnel": {
+   "status": "ok",
+   "text": "2c6b624e1850664d"
+  },
+  "material:Galvanized Steel": {
+   "status": "ok",
+   "text": "7e4883faf7e6eb6b"
+  },
+  "material:Glow Glass": {
+   "status": "ok",
+   "text": "aceb12e44dc58522"
+  },
+  "material:High Gloss Plastic": {
+   "status": "ok",
+   "text": "eb0b9c391f25a781"
+  },
+  "material:Jewelry": {
+   "status": "ok",
+   "text": "6374a5b1065c3ac2"
+  },
+  "material:Lemon": {
+   "status": "ok",
+   "text": "7dcd78588add4081"
+  },
+  "material:Metalic Paint": {
+   "status": "ok",
+   "text": "15707039073b7d29"
+  },
+  "material:Metallic Paint Clean": {
+   "status": "ok",
+   "text": "73a52d6decefaa03"
+  },
+  "material:Molten": {
+   "status": "ok",
+   "text": "1accbb9e98c2ce30"
+  },
+  "material:Polished Walnut": {
+   "status": "ok",
+   "text": "3be9b96783b6d109"
+  },
+  "material:Soap Bubble": {
+   "status": "ok",
+   "text": "cf9d45012326a58e"
+  },
+  "material:Stars": {
+   "status": "ok",
+   "text": "94aebb9bda637fe4"
+  },
+  "material:Wire Musgrave": {
+   "status": "ok",
+   "text": "c4afd768f6895e09"
+  },
+  "material:WoodP": {
+   "status": "ok",
+   "text": "ca66dd26abb141d2"
+  },
+  "material:wood": {
+   "status": "ok",
+   "text": "303ee7dd65a8318f"
+  },
+  "material:wood boards": {
+   "status": "ok",
+   "text": "832de11503595c60"
+  }
+ }
+}

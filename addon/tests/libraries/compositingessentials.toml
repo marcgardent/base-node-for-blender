@@ -25,3 +25,7 @@ trees = ["compositor"]
 [blender."5.2"]
 version = "Blender 5.2.4"
 sha256 = "2ec397d77d2feec13c738a4b8fdf23f9e7e663c61554986618ec9c44ca6c1cbd"
+
+# Blender 4.5 LTS does not ship this file: nothing to read there
+[blender."4.5"]
+skip = "Blender 4.5 does not ship compositing_nodes_essentials.blend"

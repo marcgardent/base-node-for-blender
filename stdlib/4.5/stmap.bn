@@ -1,0 +1,123 @@
+// Base Node Standard Library — Module stmap
+// @module stmap
+// @version 1.0.0
+// @target blender@4.5-lts
+// @edition 2026
+// @description Compositor image remapping by STMaps after Nuke's STMap: the identity UV ramp, an STMap applied with its alpha as coverage, Tile with mirror, Mirror, Reformat to a size by fit, fill or distort, each as its STMap and its image
+
+// Image remapping by STMaps, as Nuke's STMap does it: an STMap is an image whose red and green
+// are, for each of its pixels, the place to take the colour from in another image, from 0 to 1
+// across it, red to the right and green up, at the centres of the pixels: the pixel i of an image
+// of width W is at (i + 0.5) / W. Its alpha is the coverage: 0 where nothing is taken, the result
+// there is transparent. Blue is 0.
+// Each tool comes as its STMap, "… stmap", and as the image remapped by it: the STMap renders
+// the coordinates a tool computes, and can be saved, edited or put together with others.
+// The result has the size of the STMap: an STMap made on a canvas of another size remaps the
+// image to that size.
+// The implementation for Blender 4.5 LTS: its Map UV takes the nearest pixel or filters
+// anisotropically, by a setting, and has no bilinear interpolation: Tile samples the four pixels
+// around each place with the nearest and weighs them as the bilinear interpolation does; Mirror
+// takes pixel centres, where the nearest is the bilinear. The type of its Scale is a setting, its
+// Switch chooses between colors only, the choices of floats are written in arithmetic. The
+// interface is that of stdlib/stmap.bn, without the graphs whose inputs 4.5 cannot have:
+// - "stmap apply": its interpolation is a Menu, and Map UV's is a setting no socket drives;
+// - "reformat stmap" and reformat: their mode is a Menu, a type the 4.5 compositor has not.
+
+// ---- STMaps ----
+
+compositor graph "uv ramp"(image: Color) -> Color {
+  "The identity STMap of the image's size: red is u, green is v, at the centre of each pixel; remapped by it, an image stays as it is"
+  p = ImageCoordinates(image).normalized
+  return CombineColor(red: p.x, green: p.y, blue: 0.0, alpha: 1.0)
+}
+
+compositor graph "stmap of"(u: Float, v: Float, coverage: Float = 1.0) -> Color {
+  "An STMap's pixel: u in red, v in green, the coverage in alpha"
+  return CombineColor(red: u, green: v, blue: 0.0, alpha: coverage)
+}
+
+compositor graph canvas(image: Color, width: Int = 1920, height: Int = 1080) -> Color {
+  "A canvas of this size, in pixels: the image stretched to it, its pixels made by Pixelate, as Scale alone only sets how the image is drawn, then cropped to the size, as Pixelate rounds an odd one up to even"
+  return Crop(
+    Pixelate(Scale[space: ABSOLUTE](image, x: width, y: height), size: 1),
+    x: 0,
+    y: 0,
+    width: width,
+    height: height)
+}
+
+compositor graph "aspect of"(image: Color) -> Float {
+  "The image's width over its height"
+  d = ImageInfo(image).dimensions
+  return d.x / d.y
+}
+
+// ---- Tile and mirror ----
+
+compositor graph "repeat axis"(t: Float, mirror: Bool) -> Float {
+  "The part of t past its floor; in every other tile turned back when mirror is set"
+  f = fract(t)
+  return f + mirror * mod(floor(t), 2.0) * (1.0 - 2.0 * f)
+}
+
+compositor graph "tile stmap"(
+    image: Color,
+    rows: Int = 2 in 1..,
+    columns: Int = 2 in 1..,
+    mirror: Bool
+) -> Color {
+  "The STMap of the image repeated in rows and columns, each tile the whole image; with mirror, every other tile turned over"
+  p = ImageCoordinates(image).normalized
+  return stmap_of(repeat_axis(p.x * columns, mirror), repeat_axis(p.y * rows, mirror))
+}
+
+compositor graph tile(
+    image: Color,
+    rows: Int = 2 in 1..,
+    columns: Int = 2 in 1..,
+    mirror: Bool
+) -> Color {
+  "Nuke's Tile: the image repeated in rows and columns at its own size; with mirror, every other tile turned over"
+  s = SeparateColor(tile_stmap(image, rows, columns, mirror))
+  d = ImageInfo(image).dimensions
+  x = s.red * d.x - 0.5
+  y = s.green * d.y - 0.5
+  fx = x - floor(x)
+  fy = y - floor(y)
+  u0 = (floor(x) + 0.5) / d.x
+  u1 = (floor(x) + 1.5) / d.x
+  v0 = (floor(y) + 0.5) / d.y
+  v1 = (floor(y) + 1.5) / d.y
+  // Map UV's nearest takes the edge's pixel off the image: there the weight is 0, as clipped
+  wx0 = (1.0 - fx) * (u0 > 0.0) * (u0 < 1.0)
+  wx1 = fx * (u1 > 0.0) * (u1 < 1.0)
+  wy0 = s.alpha * (1.0 - fy) * (v0 > 0.0) * (v0 < 1.0)
+  wy1 = s.alpha * fy * (v1 > 0.0) * (v1 < 1.0)
+  c00 = SeparateColor(
+    MapUV[filter_type: NEAREST](image, uv: CombineXYZ(x: u0, y: v0, z: wx0 * wy0)))
+  c10 = SeparateColor(
+    MapUV[filter_type: NEAREST](image, uv: CombineXYZ(x: u1, y: v0, z: wx1 * wy0)))
+  c01 = SeparateColor(
+    MapUV[filter_type: NEAREST](image, uv: CombineXYZ(x: u0, y: v1, z: wx0 * wy1)))
+  c11 = SeparateColor(
+    MapUV[filter_type: NEAREST](image, uv: CombineXYZ(x: u1, y: v1, z: wx1 * wy1)))
+  return CombineColor(
+    red: c00.red + c10.red + c01.red + c11.red,
+    green: c00.green + c10.green + c01.green + c11.green,
+    blue: c00.blue + c10.blue + c01.blue + c11.blue,
+    alpha: c00.alpha + c10.alpha + c01.alpha + c11.alpha)
+}
+
+compositor graph "mirror stmap"(image: Color, horizontal: Bool = true, vertical: Bool) -> Color {
+  "The STMap of the image turned over left to right (horizontal), bottom to top (vertical)"
+  p = ImageCoordinates(image).normalized
+  return stmap_of(
+    (1.0 - horizontal) * p.x + horizontal * (1.0 - p.x),
+    (1.0 - vertical) * p.y + vertical * (1.0 - p.y))
+}
+
+compositor graph mirror(image: Color, horizontal: Bool = true, vertical: Bool) -> Color {
+  "Nuke's Mirror: the image turned over left to right (horizontal), bottom to top (vertical)"
+  s = SeparateColor(mirror_stmap(image, horizontal, vertical))
+  return MapUV[filter_type: NEAREST](image, uv: CombineXYZ(x: s.red, y: s.green, z: s.alpha))
+}

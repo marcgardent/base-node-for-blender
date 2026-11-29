@@ -9,3 +9,5 @@ version = "v1.0.0"
 url = "https://github.com/paraminder-dhiman/unravel/releases/download/v1.0.0/unravel-1.0.0.zip"
 member = "assets/unravel_nodes.blend"
 sha256 = "1498281fae9bad25a63de06633b9029225bcde1762986fe2d24189bf1ef53d40"
+# Its blender_version_min is 5.2.0, and its .blend is saved by Blender 5.2.
+blender_min = "5.2"

@@ -110,8 +110,16 @@ class Target:
     folded: list = field(default_factory=list)
     # Node groups the destination reads as nodes: the start of the group's name -> the node of the rules
     groups: dict = field(default_factory=dict)
-    # The nodes the destination reads one of: the first that reaches the material
+    # The nodes the destination reads one of: the last that reaches the material, the first with
+    # once_first (Blender 4.5's glTF exporter)
     once: list = field(default_factory=list)
+    once_first: bool = False
+    # The defaults of the inputs its rules read that change with the version, node -> input -> value:
+    # a call that does not give one has it (the factor of a Mix is 1.0 from Blender 5.0, 0.5 before)
+    defaults: dict = field(default_factory=dict)
+    # Whether the destination reads the value of an input of a group that nothing links (a number
+    # given to the call, the group's default): Blender 4.5's glTF exporter does not
+    group_values: bool = True
     # Of a target that has several kinds of tree, what each accepts: kind -> its types, zones,
     # implicit inputs and nodes. A graph is checked against the tree of its kind, and the graphs it
     # calls with it: they are built in that tree
@@ -182,6 +190,24 @@ def _json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _over(every, own, path):
+    """The variant of one version: the file of every version, with what that version's file
+    changes. A field it gives replaces the one of every version, or, of a table (`rules`,
+    `inputs`, `patterns`...), adds or replaces its entries; `drop` names, by table, the entries
+    the version has not."""
+    merged = dict(every)
+    for key, value in own.items():
+        if key != "drop":
+            table = isinstance(value, dict) and isinstance(every.get(key), dict)
+            merged[key] = {**every[key], **value} if table else value
+    for key, names in own.get("drop", {}).items():
+        gone = [n for n in names if n not in merged.get(key, {})]
+        if gone:
+            raise ValueError(f"{path}: drop names {key} the variant has not: {', '.join(gone)}")
+        merged[key] = {n: v for n, v in merged[key].items() if n not in names}
+    return merged
+
+
 def _version(version):
     return tuple(int(x) for x in version.split("."))
 
@@ -189,7 +215,8 @@ def _version(version):
 class Blender:
     """The `blender` target as targets/ holds it: targets/blender.json, which says the versions
     promised, the LTS and the variants, a catalog per version (blender/<x.y>.json) and a file per
-    variant (blender/<variant>.json)."""
+    variant (blender/<variant>.json), or of the variant in one version when it differs there
+    (blender/<x.y>/<variant>.json: what Blender 4.5's glTF exporter reads)."""
 
     def __init__(self, root):
         self.root = root
@@ -207,10 +234,17 @@ class Blender:
             self._catalogs[version] = _json(self.root / BLENDER / f"{version}.json")
         return self._catalogs[version]
 
-    def variant(self, name):
-        if name not in self._variants:
-            self._variants[name] = _json(self.root / BLENDER / f"{name}.json")
-        return self._variants[name]
+    def variant_path(self, name, version=None):
+        """The file of a variant in `version`: its own there, else the one of every version."""
+        own = self.root / BLENDER / version / f"{name}.json" if version else None
+        return own if own is not None and own.is_file() else self.root / BLENDER / f"{name}.json"
+
+    def variant(self, name, version=None):
+        path = self.variant_path(name, version)
+        if path not in self._variants:
+            every = self.root / BLENDER / f"{name}.json"
+            self._variants[path] = _json(path) if path == every else _over(_json(every), _json(path), path)
+        return self._variants[path]
 
     def name(self, version):
         """A version as a text names it: an LTS says so."""
@@ -278,11 +312,11 @@ class Blender:
             return Target(name=self.name(version),
                           description=f"Every node of Blender {catalog['blender']}, by kind of tree",
                           kinds=list(trees), trees=trees, enums=enums)
-        data = dict(self.variant(variant))
+        data = dict(self.variant(variant, version))
         data["name"] = f"{self.name(version)} {variant}"
         data["description"] = f"{data.get('description', '')}, in Blender {catalog['blender']}"
         t = Target(**{f.name: data[f.name] for f in fields(Target) if f.name in data and f.name not in NOT_JSON},
-                   path=self.root / BLENDER / f"{variant}.json", enums=enums)
+                   path=self.variant_path(variant, version), enums=enums)
         if t.nodes:
             # A list of its own: the nodes of it this version has
             has = {n for k in t.kinds for n in trees.get(k, {}).get("nodes", [])}
@@ -596,14 +630,36 @@ STDLIB_DIRS = (HERE.parents[1] / "stdlib", HERE.parent / "stdlib")
 _modules = {}
 
 
-def _module(name):
-    """The parsed stdlib module `name`, or None when it is not found."""
-    if name not in _modules:
+def stdlib_path(name, version=None):
+    """The file of stdlib module `name` for Blender `version` ("4.5"): the version's own
+    implementation, stdlib/<x.y>/<name>.bn, else the one of every other version, stdlib/<name>.bn.
+    None when the stdlib has no such module."""
+    for d in STDLIB_DIRS:
+        if version is not None and (d / version / f"{name}.bn").is_file():
+            return d / version / f"{name}.bn"
+        if (d / f"{name}.bn").is_file():
+            return d / f"{name}.bn"
+    return None
+
+
+def _module(name, version=None):
+    """The parsed stdlib module `name` as Blender `version` builds it, or None when it is not found."""
+    k = (name, version)
+    if k not in _modules:
         from ._core import parse
 
-        path = next((d / f"{name}.bn" for d in STDLIB_DIRS if (d / f"{name}.bn").is_file()), None)
-        _modules[name] = parse(path.read_text(encoding="utf-8"), str(path)) if path else None
-    return _modules[name]
+        path = stdlib_path(name, version)
+        _modules[k] = parse(path.read_text(encoding="utf-8"), str(path)) if path else None
+    return _modules[k]
+
+
+def version_of(target):
+    """The version of Blender of a target of one version ("4.5" of `blender@4.5-lts gltf`), else None."""
+    name = target if isinstance(target, str) else target.name
+    m = SPELLING.fullmatch(name.split(" ")[0])
+    if m is None or m.group("name") != BLENDER or m.group("version") is None:
+        return None
+    return m.group("version").removesuffix("-lts")
 
 
 _bridge_files = {}
@@ -627,9 +683,11 @@ def _bridges(target):
 
 
 def _finder(target):
-    """Where a check against `target` finds the module of a `use`: the target's bridges, then the stdlib."""
+    """Where a check against `target` finds the module of a `use`: the target's bridges, then the
+    stdlib, the implementation of the target's version of Blender when it has one of its own."""
     bridges = _bridges(target)
-    return lambda name: bridges[name] if name in bridges else _module(name)
+    version = version_of(target)
+    return lambda name: bridges[name] if name in bridges else _module(name, version)
 
 
 def _callees(graph, file, find=_module):
@@ -726,6 +784,44 @@ def tree_kinds(file, target=BLENDER):
     return [k for k in target.kinds if not any(graph_issues(g, target, file, tree=k) for g in graphs)]
 
 
+def _implementations(module, target):
+    """(a version of `target`, the stdlib module `module` as that version builds it) for each
+    version of Blender of `target`: one for a target of one version, none for a module the stdlib
+    has not."""
+    target = load_target(target)
+    found = [(m, _module(module, version_of(m))) for m in target.members or [target]]
+    return [(m, f) for m, f in found if f is not None]
+
+
+def stdlib_issues(module, targets):
+    """The Issues of stdlib module `module` outside the `targets` its head promises: [] when it keeps
+    its promise, and for a module the stdlib has not. Against each version of Blender, the
+    implementation that version builds is checked (stdlib/<x.y>/<module>.bn when it has one of its
+    own, else stdlib/<module>.bn); a graph a version's implementation leaves out (a break) is none
+    of its issues. As in check_targets, a graph fits when it fits one of `targets`."""
+    common = _module(module)
+    out = []
+    for g in common.graphs if common is not None else []:
+        per = []
+        for t in map(load_target, targets):
+            versions = []
+            for m, f in _implementations(module, t):
+                own = next((h for h in f.graphs if h.name == g.name), None)
+                versions.append(graph_issues(own, m, f) if own is not None else [])
+            per.append(_every(t, versions) if t.members else versions[0])
+        if per and all(per):
+            out += min(per, key=len)
+    return out
+
+
+def stdlib_tree_kinds(module, target=BLENDER):
+    """The kinds of tree of `target` stdlib module `module` builds in, as tree_kinds: those every
+    version of `target` builds each graph of its implementation in."""
+    target = load_target(target)
+    return [k for k in target.kinds
+            if not any(graph_issues(g, m, f, tree=k) for m, f in _implementations(module, target) for g in f.graphs)]
+
+
 def check_targets(file, targets):
     """The Issues of the graphs that fit none of `targets` (a text may promise several, one per graph)."""
     file, graphs = _graphs(file)
@@ -742,6 +838,8 @@ def check_targets(file, targets):
 
 TIMES = "×"
 DEFAULT = object()  # an input the call does not give: its default value, a constant
+# What a group input nothing links holds, to a destination that does not read it (group_values)
+UNLINKED = " (a group input nothing links)"
 ABSENT = object()  # an input of another call the graph does not make: nothing feeds it, not even a value
 # The inputs text names by a key of their own (schema.INPUT_KEYS), by node name: Blender's
 # identifier, which a call may still write, is read as that key
@@ -875,6 +973,9 @@ class _Links:
             self.params[p.name] = self.params[key(p.name)] = p.type
         self.vectors = {v.lower() for v in target.vectors}
         self.compared = {}  # id of a comparison -> (it, the Math nodes it writes where there is no Compare)
+        # Whether the parameters of the graph are the inputs of the group a material holds, which
+        # nothing links, to a destination that does not read them (group_values)
+        self.held = False
 
     def follow(self, e):
         """`e`, through the names it goes by. A comparison, in a target with no Compare node, is the
@@ -899,6 +1000,8 @@ class _Links:
         if isinstance(e, (ast.Number, ast.Bool, ast.String)):
             return True
         if isinstance(e, ast.Ref):  # a parameter, or a setting's value such as MULTIPLY
+            if e.name.endswith(UNLINKED) or (e.name in self.params and self.held):
+                return False  # the input of a group, or of the group the graph is: a value nothing links
             return e.name not in self.values
         if isinstance(e, ast.Tuple):
             return all(self.constant(i) for i in e.items)
@@ -1009,9 +1112,10 @@ class _Links:
             return VECTOR_FUNCS[e.name]
         return self.setting(node, settings, "operation")
 
-    def one(self, v):
+    def one(self, v, node, inp):
+        """Whether input `inp` of `node` is 1: written so, or left to a default of 1."""
         if v is None:
-            return True
+            return self.target.defaults.get(node, {}).get(inp, 1.0) == 1
         v = self.follow(v)
         return isinstance(v, ast.Number) and v.value == 1
 
@@ -1064,7 +1168,7 @@ class _Links:
         if not color and node == "Math" and self.operation(e, node, settings) == "MULTIPLY":
             a, b = "value", "value_001"
         elif (color and node == "Mix" and self.setting(node, settings, "blend_type") == "MULTIPLY"
-              and self.one(given.get("factor")) and self.rgba(node, given, settings)):
+              and self.one(given.get("factor"), node, "factor") and self.rgba(node, given, settings)):
             a, b = "a", "b"
         else:
             return None
@@ -1287,6 +1391,8 @@ class _Links:
 
     def opaque(self, e):
         if isinstance(e, ast.Ref):
+            if e.name in self.params and self.held:
+                return e.name + UNLINKED
             return e.name
         return "tuple" if isinstance(self.follow(e), ast.Tuple) else "value"
 
@@ -1384,6 +1490,18 @@ def _relocate(o, line, col):
         _relocate(getattr(o, f.name), line, col)
 
 
+def _unlinked(v):
+    """Whether a value a call gives a group is held by the group node, nothing linked to it: a
+    literal or a tuple of literals."""
+    if isinstance(v, (ast.Number, ast.Bool, ast.String)):
+        return True
+    if isinstance(v, ast.Neg):
+        return _unlinked(v.value)
+    if isinstance(v, ast.Tuple):
+        return all(_unlinked(i) for i in v.items)
+    return False
+
+
 def _group(name, groups):
     """The node of the rules a group of that name is read as, None for another group."""
     return next((node for start, node in groups.items() if name.lower().startswith(start.lower())), None)
@@ -1439,8 +1557,12 @@ def _inline(graph, file, find=_module, target=None):
                 v = positional[i]
             if v is None and node is not None:
                 v = copy.deepcopy(p.default) if p.default is not None else ast.Number(0.0, False, call.line, call.col)
+            held = v is None  # the group node holds it: its default
             if v is None:
                 v = p.default if p.default is not None else ast.Ref(f"{k}@{n}", call.line, call.col)
+            if node is None and target is not None and not target.group_values and (held or _unlinked(v)):
+                # The group node holds it, and the destination reads no value of a group's input
+                v = ast.Ref(p.name + UNLINKED, call.line, call.col)
             values[k] = values[p.name] = v
             args.append(ast.Arg(p.name if p.name in read else f"{p.name} (not read)", v, call.line, call.col))
         if node is not None:
@@ -1518,6 +1640,7 @@ def link_issues(graph, target, local=frozenset(), file=None):
     output = _material_output(graph, file)
     if output is not None:
         found.append((output, None))
+        links.held = not target.group_values
     def elsewhere(name):
         """The value of `Node.input`: that input of the first call to `Node`, ABSENT without one."""
         node, _, inp = name.partition(".")
@@ -1576,12 +1699,13 @@ def link_issues(graph, target, local=frozenset(), file=None):
             out.append((id(c), Issue(graph.name, "link", f"{c.name}.{inp} ← {what}", c.line, c.col, target.name)))
     out = [i for k, i in out if k not in eaten]
     # Of a node the destination reads once, it reads the last the material reaches, inputs in order
+    # (the first with once_first)
     if output is not None:
         reached = links.reach(output)
         for node in target.once:
             reach = [c for c in reached if c.name == node and id(c) not in eaten]
             out += [Issue(graph.name, "link", f"{node} (not the one read)", c.line, c.col, target.name)
-                    for c in reach[:-1]]
+                    for c in (reach[1:] if target.once_first else reach[:-1])]
     return out
 
 
@@ -1774,7 +1898,7 @@ def catalog(root, version=None):
 
 def blender_catalog(backend):
     """The catalog of one version of Blender, targets/blender/<x.y>.json: for each kind of tree
-    its types, zones, implicit inputs and nodes, and the enum settings of its nodes in Blender's
+    its types (those of its nodes and of a group's interface), zones, implicit inputs and nodes, and the enum settings of its nodes in Blender's
     order with their values: where a setting written by position goes (`setting_of`, which reads no order)."""
     trees = {}
     for kind in BLENDER_KINDS:
@@ -1785,8 +1909,11 @@ def blender_catalog(backend):
                     for s in n.get("settings", []) if s.get("kind") == "ENUM" and s.get("items")}
             if mine:
                 enums[n["name"]] = mine
+        # A type of the group's interface is the tree's, though no node has it (an Int input of a
+        # shader group of Blender 4.5)
+        interface = backend.get("interface", {}).get(kind, [])
         trees[kind] = {
-            "types": sorted({s["type"] for n in nodes for s in n["inputs"] + n["outputs"]}),
+            "types": sorted({s["type"] for n in nodes for s in n["inputs"] + n["outputs"]} | set(interface)),
             "zones": ZONES[kind],
             "implicit": IMPLICIT,
             "nodes": sorted(n["name"] for n in nodes),

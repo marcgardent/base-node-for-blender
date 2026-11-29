@@ -8,8 +8,9 @@ import re
 from pathlib import Path
 
 import base_node
-from base_node_blender import EDITION, STDLIB_VERSION, __version__, check_targets, load_target, parse
+from base_node_blender import EDITION, STDLIB_VERSION, __version__, load_target, parse
 from base_node_blender.manifest import manifest as stdlib_manifest
+from base_node_blender.targets import stdlib_issues
 
 ROOT = Path(__file__).resolve().parents[2]
 STDLIB_DIR = ROOT / "stdlib"
@@ -132,12 +133,13 @@ def test_stdlib_modules_match_manifest_and_headers():
         assert promised == entry["targets"], f"{mod_name}: header targets mismatch"
         assert header_data["edition"] == entry["edition"], f"{mod_name}: header edition mismatch"
 
-        # 3. The targets promised exist, and the module keeps its promise
+        # 3. The targets promised exist, and the module keeps its promise: each version of
+        # Blender promised by the implementation it builds (stdlib/<x.y>/ when it has its own)
         for t in entry["targets"]:
             assert load_target(t).name == t
         ast = parse(text, file_path.name)
         assert len(ast.graphs) > 0
-        issues = check_targets(ast, entry["targets"])
+        issues = stdlib_issues(mod_name, entry["targets"])
         assert issues == [], f"{mod_name} is outside {entry['targets']}: {[str(i) for i in issues]}"
 
 

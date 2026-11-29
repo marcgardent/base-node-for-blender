@@ -1,0 +1,133 @@
+{
+ "library": "Procedural Hair Node Assets",
+ "version": "Blender 4.5.17",
+ "sha256": "1d35a46a828a583ea5b9dde52862ee27debab544e1d8769699d6da2138c8bbe2",
+ "blender": "4.5.17 LTS",
+ "summary": "27 ok",
+ "groups": {
+  "Attach Hair Curves to Surface": {
+   "status": "ok",
+   "text": "7500e54a8700ee84"
+  },
+  "Blend Hair Curves": {
+   "status": "ok",
+   "text": "58df06e883c329b8"
+  },
+  "Braid Hair Curves": {
+   "status": "ok",
+   "text": "7387e09a03f2be2b"
+  },
+  "Clump Hair Curves": {
+   "status": "ok",
+   "text": "0884e7b83c8cc250"
+  },
+  "Create Guide Index Map": {
+   "status": "ok",
+   "text": "3f1107e4ee475f7c"
+  },
+  "Curl Hair Curves": {
+   "status": "ok",
+   "text": "ab2676cf8570f620"
+  },
+  "Curve Info": {
+   "status": "ok",
+   "text": "887fbb194c3e724a"
+  },
+  "Curve Root": {
+   "status": "ok",
+   "text": "3b9adbdcf8653dfc"
+  },
+  "Curve Segment": {
+   "status": "ok",
+   "text": "456991e2c4d8fa5a"
+  },
+  "Curve Tip": {
+   "status": "ok",
+   "text": "aad68bfddab28c69"
+  },
+  "Displace Hair Curves": {
+   "status": "ok",
+   "text": "e91e80bc16e0f629"
+  },
+  "Duplicate Hair Curves": {
+   "status": "ok",
+   "text": "701e3cb62f70766a"
+  },
+  "Frizz Hair Curves": {
+   "status": "ok",
+   "text": "e44a6fb9a59c38b3"
+  },
+  "Generate Hair Curves": {
+   "status": "ok",
+   "text": "a99910ec0c2525e5"
+  },
+  "Hair Attachment Info": {
+   "status": "ok",
+   "text": "2df0fc08f05f7c30"
+  },
+  "Hair Curves Noise": {
+   "status": "ok",
+   "text": "d790cc39ebc93a88"
+  },
+  "Interpolate Hair Curves": {
+   "status": "ok",
+   "text": "48d0ea93c0ab6206",
+   "warnings": [
+    "frame 'Frame.002' is split: its nodes depend on nodes of another frame that depend on them"
+   ]
+  },
+  "Redistribute Curve Points": {
+   "status": "ok",
+   "text": "e60ddca85f989508"
+  },
+  "Restore Curve Segment Length": {
+   "status": "ok",
+   "text": "b2f807498fbc73e6"
+  },
+  "Roll Hair Curves": {
+   "status": "ok",
+   "text": "e2ca238e1c9c218c",
+   "warnings": [
+    "frame 'Optimization' is split: its nodes depend on nodes of another frame that depend on them"
+   ]
+  },
+  "Rotate Hair Curves": {
+   "status": "ok",
+   "text": "35902dc8aa3f0094"
+  },
+  "Set Hair Curve Profile": {
+   "status": "ok",
+   "text": "1ce58aaf8fd7368d"
+  },
+  "Shrinkwrap Hair Curves": {
+   "status": "ok",
+   "text": "be7c73dbe383c350",
+   "warnings": [
+    "frame 'Frame.003' is split: its nodes depend on nodes of another frame that depend on them",
+    "frame 'Frame.004' is split: its nodes depend on nodes of another frame that depend on them"
+   ]
+  },
+  "Smooth Hair Curves": {
+   "status": "ok",
+   "text": "7b0744306bccbaf8",
+   "warnings": [
+    "frame 'Optimization' is split: its nodes depend on nodes of another frame that depend on them"
+   ]
+  },
+  "Straighten Hair Curves": {
+   "status": "ok",
+   "text": "8df2400a3d6033be",
+   "warnings": [
+    "frame 'Optimization' is split: its nodes depend on nodes of another frame that depend on them"
+   ]
+  },
+  "Trim Hair Curves": {
+   "status": "ok",
+   "text": "a0066e065240d6ee"
+  },
+  "shape_range": {
+   "status": "ok",
+   "text": "73f2a94037593f2e"
+  }
+ }
+}

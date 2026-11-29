@@ -1047,6 +1047,14 @@ class Comparator:
             diff(kind, None, f"{item_label(x)}.{p}", vx, vy)
 
 
+def is_field(socket):
+    """Whether Blender infers a field for a socket of a geometry tree. Blender 4.5 tells Python no
+    structure: it draws a field input as a diamond (as addon/host/schema.py reads it)."""
+    if not hasattr(socket, "inferred_structure_type"):
+        return socket.display_shape == "DIAMOND"
+    return socket.inferred_structure_type == "FIELD"
+
+
 def implicit(node, socket):
     """Whether an input is fed, when unlinked, by an implicit field: of the group's interface
     (`Normal: Vector = Normal()`), or of the node itself (ExtrudeMesh's offset, the normal), which
@@ -1060,7 +1068,7 @@ def implicit(node, socket):
         if not socket.hide_value:
             return False
         if tree_type == "GeometryNodeTree":
-            return getattr(socket, "inferred_structure_type", None) == "FIELD"
+            return is_field(socket)
         field = geometry_field(node.bl_idname, socket.identifier)
         return tree_type == "ShaderNodeTree" if field is None else field
     item = next((i for i in tree.interface.items_tree if i.item_type == "SOCKET" and i.in_out == "INPUT"
@@ -1081,7 +1089,7 @@ def geometry_field(bl_idname, identifier):
         try:
             n = t.nodes.new(bl_idname)
             s = next((s for s in n.inputs if s.identifier == identifier), None)
-            _geometry_fields[k] = None if s is None else getattr(s, "inferred_structure_type", None) == "FIELD"
+            _geometry_fields[k] = None if s is None else is_field(s)
         except RuntimeError:
             _geometry_fields[k] = None
         finally:

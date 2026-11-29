@@ -1,7 +1,8 @@
 """Where a `use` finds its module: a text datablock of the .blend, or a .bn file.
 
 `use math` reads the text datablock math.bn, else math.bn in a module folder: the one
-of the preferences, then the stdlib bundled with the add-on;
+of the preferences, then the stdlib bundled with the add-on (its implementation for the Blender that runs,
+stdlib/<x.y>/math.bn, when it has one);
 `use math from "//lib/math.bn"` a file relative to the .blend, and
 `use math from "{project_root}/lib/math.bn"` relative to the Blender 5.3 project
 root (the nearest parent of the .blend holding `.blender_project`), as elsewhere
@@ -38,6 +39,13 @@ STDLIB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 
 # Folders where `use name` looks for name.bn after the texts of the .blend: the preferences set it
 FOLDERS = [STDLIB]
+
+
+def stdlib_folder():
+    """The folder of the stdlib's implementations of the Blender that runs (stdlib/4.5/): a module
+    found there is the one this version builds, with the interface of the module of stdlib/."""
+    major, minor = bpy.app.version[:2]
+    return os.path.join(STDLIB, f"{major}.{minor}")
 
 
 # Real paths of the modules found next to a file the user imported: see `pick`
@@ -116,6 +124,12 @@ def find(name, folders):
         if not folder:
             continue
         base = bpy.path.abspath(folder)
+        if folder == STDLIB or os.path.realpath(base) == os.path.realpath(STDLIB):
+            # The version's own implementation first, whatever path names the stdlib (a file
+            # imported from it finds its modules next to it)
+            own = find(name, [stdlib_folder()]) if os.path.isdir(stdlib_folder()) else None
+            if own is not None:
+                return own
         path = os.path.normpath(os.path.join(base, name + ".bn"))
         if os.path.isfile(path) and _within(base, path):
             return path
@@ -245,8 +259,8 @@ def shared(module):
     .blend, a module folder of the preferences or a file next to the .blend is this user's alone.
     """
     name, source = module
-    stdlib = os.path.join(STDLIB, name + ".bn")
-    if not os.path.isfile(stdlib):
+    stdlib = find(name, [STDLIB])
+    if stdlib is None:
         return None
     if source is None:
         # The texts of the .blend come first: a text of that name is not the stdlib's module

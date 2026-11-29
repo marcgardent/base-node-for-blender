@@ -1,0 +1,87 @@
+{
+ "sdf segment 2d": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "no VectorMath in a compositor tree"
+ },
+ "sdf rounded box 2d": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "no VectorMath in a compositor tree"
+ },
+ "sdf rhombus 2d": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "no VectorMath in a compositor tree"
+ },
+ "sdf equilateral triangle 2d": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "'? :' is built with a Mix of a data type, which a compositor tree of this Blender has not: write the Mix or the Switch"
+ },
+ "sdf hexagon 2d": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "no VectorMath in a compositor tree"
+ },
+ "sdf regular polygon 2d": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "no VectorMath in a compositor tree"
+ },
+ "sdf star 2d": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "no VectorMath in a compositor tree"
+ },
+ "sdf arc 2d": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "no VectorMath in a compositor tree"
+ },
+ "sdf sector 2d": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "no VectorMath in a compositor tree"
+ },
+ "sdf cross 2d": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "'? :' is built with a Mix of a data type, which a compositor tree of this Blender has not: write the Mix or the Switch"
+ },
+ "sdf ring 2d": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "ok"
+ },
+ "sdf chamfer union": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "ok"
+ },
+ "sdf chamfer subtraction": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "ok"
+ },
+ "sdf repeat 2d": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "no VectorMath in a compositor tree"
+ },
+ "sdf limited repeat 2d": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "no VectorMath in a compositor tree"
+ },
+ "sdf polar repeat 2d": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "no VectorMath in a compositor tree"
+ },
+ "sdf isolines": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "ok"
+ }
+}

@@ -55,8 +55,8 @@ def test_the_translator_leads_to_nodes_of_the_target():
 
 ONE_TARGET_PER_GRAPH = """// @target blender gltf, pixels
 
-shader graph tint(c: Color) -> Shader {
-  return Emission(color: c)
+shader graph tint() -> Shader {
+  return Emission(color: (1.0, 0.5, 0.0, 1.0))
 }
 
 pixel graph soft(image: Color) -> Color {
@@ -153,19 +153,31 @@ def test_a_translator_renames_a_node():
 
 
 def test_a_translator_renames_inputs_and_settings():
+    ramp = "Ramp((0.0, (0.0, 0.0, 0.0, 1.0)), (1.0, (1.0, 1.0, 1.0, 1.0)))"
+    # A Mix every promised version has: Blender 4.5's (fac, Image, Image_001), Blender 5's (factor, a, b)
     f = parse(
         "compositor graph g(image: Color) -> Color {\n"
         "  blurred = Blur(image, size: 4.0)\n"
-        "  mixed = MixLegacy[MULTIPLY](color1: image, color2: blurred)\n"
-        "  return ColorRamp[color_ramp: Ramp((0.0, (0.0, 0.0, 0.0, 1.0)), (1.0, (1.0, 1.0, 1.0, 1.0)))](factor: mixed)\n"
+        "  mixed = Mix[MULTIPLY](1.0, image, blurred)\n"
+        f"  return ColorRamp[color_ramp: {ramp}](mixed)\n"
         "}\n"
     )
     text = to_source(translate(f, "blender", "pixels"))
     assert "Blur(image, radius: 4.0)" in text
     # A setting by position stays as it is written, one by name takes its new name
-    assert "Mix[MULTIPLY](a: image, b: blurred)" in text
-    assert "ColorRamp[ramp: Ramp((0.0, (0.0, 0.0, 0.0, 1.0)), (1.0, (1.0, 1.0, 1.0, 1.0)))](" in text
-    assert "image: mixed)" in text
+    assert "Mix[MULTIPLY](1.0, image, blurred)" in text
+    assert f"ColorRamp[ramp: {ramp}](mixed)" in text
+    # The Mix of Blender 5 (MixLegacy, color1 and color2) is not Blender 4.5's: outside `blender`,
+    # it reaches no translator of `blender`
+    legacy = parse(
+        "compositor graph g(image: Color) -> Color {\n"
+        "  blurred = Blur(image, size: 4.0)\n"
+        "  return MixLegacy[MULTIPLY](color1: image, color2: blurred)\n"
+        "}\n"
+    )
+    with pytest.raises(ValueError) as e:
+        translate(legacy, "blender", "pixels")
+    assert str(e.value) == "Graph 'g': node 'MixLegacy' outside target 'blender@4.5-lts' (line 3)"
 
 
 def test_a_target_there_is_already_is_not_added_again(tmp_path):
