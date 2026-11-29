@@ -8,13 +8,13 @@
       "id": "base_node",
       "name": "Base Node",
       "tagline": "Nodes as text (.bn): read and write node trees as functions",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "type": "add-on",
       "maintainer": "Marc Gardent",
       "license": [
         "SPDX:GPL-3.0-or-later"
       ],
-      "blender_version_min": "5.2.0",
+      "blender_version_min": "4.5.0",
       "website": "https://blender.basenode.ludopant.com/",
       "copyright": [
         "2026 Marc Gardent",
@@ -32,16 +32,16 @@
         "Text Editor",
         "Import-Export"
       ],
-      "archive_url": "./base_node-1.0.0.zip",
-      "archive_size": 286881,
-      "archive_hash": "sha256:67e2a9dd2162f2b7d42f842f962b5d0d6773786566ef1dd12484ca7dc360e57b"
+      "archive_url": "./base_node-1.1.0.zip",
+      "archive_size": 326135,
+      "archive_hash": "sha256:64cba58a0d00b1b665a929ae1d16251bfccdcf8810b2df1d40e399f2fc637ce0"
     },
     {
       "schema_version": "1.0.0",
       "id": "base_node_stdlib",
       "name": "Base Node Standard Library",
       "tagline": "The node groups of Base Node's standard library, as assets",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "type": "asset-library",
       "maintainer": "Marc Gardent",
       "license": [
@@ -53,9 +53,9 @@
       "copyright": [
         "2026 Marc Gardent"
       ],
-      "archive_url": "./base_node_stdlib-1.0.0.zip",
-      "archive_size": 604,
-      "archive_hash": "sha256:7957811b12adedf2effe4df9b525c9756e54237fed52fc37a945afe05bb3bee1"
+      "archive_url": "./base_node_stdlib-1.1.0.zip",
+      "archive_size": 605,
+      "archive_hash": "sha256:7a03ff472b329b1e2e42d9a4c4d760a5b3f2ac46489a8c3d2effacd7e4300268"
     }
   ]
 }
