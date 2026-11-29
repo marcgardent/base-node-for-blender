@@ -154,7 +154,7 @@ def worth_it(path: Path) -> bool:
 
 def geometry_rig(scene):
     """An object whose modifier shows a group's geometry, and the nodes to set for each group."""
-    mat = bpy.data.materials.new("preview geometry")
+    mat = new_material("preview geometry")
     mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = COLOR
     mat.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.45
 
@@ -383,7 +383,7 @@ def by_id(sockets, identifier):
 def field_rig(scene):
     """A function of the position to a Float drawn on a grid of the plane z = 0: a signed distance
     with its isolines, inside warm and outside cool (after Inigo Quilez), any other value in grey."""
-    mat = bpy.data.materials.new("preview field")
+    mat = new_material("preview field")
     nt = mat.node_tree
     nt.nodes.clear()
     n, link = nt.nodes, nt.links.new
@@ -520,6 +520,30 @@ def test_pictures():
     return out
 
 
+def new_material(name: str):
+    """A material with its node tree: Blender 4.5 gives one only once it uses nodes."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    return mat
+
+
+def use_compositor(scene, tree) -> None:
+    """Make `tree` (None: no tree) what the scene composites: its compositing group, or in Blender 4.5,
+    which has none, a Group node of it in the scene's own tree, that feeds the Composite."""
+    if hasattr(scene, "compositing_node_group"):
+        scene.compositing_node_group = tree
+        return
+    scene.use_nodes = tree is not None
+    if scene.node_tree is None:
+        return
+    nodes = scene.node_tree.nodes
+    nodes.clear()
+    if tree is not None:
+        group = nodes.new("CompositorNodeGroup")
+        group.node_tree = tree
+        scene.node_tree.links.new(group.outputs[0], nodes.new("CompositorNodeComposite").inputs[0])
+
+
 def compositor_rig():
     t = bpy.data.node_groups.new("preview compositor", "CompositorNodeTree")
     t.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
@@ -538,9 +562,12 @@ def compositor_references(scene, rig, folder):
     t, pictures, group, out = rig
     over = t.nodes.new("CompositorNodeAlphaOver")
     shows = [pictures[0].outputs["Image"], pictures[1].outputs["Image"], over.outputs["Image"]]
-    t.links.new(pictures[1].outputs["Image"], over.inputs["Background"])
-    t.links.new(pictures[0].outputs["Image"], over.inputs["Foreground"])
-    scene.compositing_node_group = t
+    # Blender 4.5 names neither: its inputs are Fac, then the background and the foreground Image
+    background = over.inputs.get("Background") or over.inputs[1]
+    foreground = over.inputs.get("Foreground") or over.inputs[2]
+    t.links.new(pictures[1].outputs["Image"], background)
+    t.links.new(pictures[0].outputs["Image"], foreground)
+    use_compositor(scene, t)
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 1
     scene.render.film_transparent = False
@@ -550,7 +577,7 @@ def compositor_references(scene, rig, folder):
         t.links.new(show, out.inputs[0])
         reference(scene, folder / "reference.png", compositing=True)
     t.nodes.remove(over)
-    scene.compositing_node_group = None
+    use_compositor(scene, None)
 
 
 def render_compositor(scene, rig, g, path):
@@ -567,14 +594,14 @@ def render_compositor(scene, rig, g, path):
     for picture, s in zip(pictures, images):
         t.links.new(picture.outputs["Image"], s)
     t.links.new(result, out.inputs[0])
-    scene.compositing_node_group = t
+    use_compositor(scene, t)
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 1
     scene.render.film_transparent = False
     try:
         return render_to(scene, path, compositing=True)
     finally:
-        scene.compositing_node_group = None
+        use_compositor(scene, None)
 
 
 # ---- Shader ----
@@ -583,7 +610,7 @@ def render_shader(scene, camera, g, path):
     if not any(s.socket_type == "NodeSocketShader" for s in g.interface.items_tree
                if s.item_type == "SOCKET" and s.in_out == "OUTPUT"):
         return None
-    mat = bpy.data.materials.new(f"preview {g.name}")
+    mat = new_material(f"preview {g.name}")
     nodes = mat.node_tree.nodes
     nodes.clear()
     group = nodes.new("ShaderNodeGroup")

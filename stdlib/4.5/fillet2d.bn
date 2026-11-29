@@ -1,6 +1,6 @@
 // Base Node Standard Library — Module fillet2d
 // @module fillet2d
-// @version 1.0.0
+// @version 1.1.0
 // @target blender@4.5-lts
 // @edition 2026
 // @description Fillets, chamfers, and bevels for 2D polygonal curves and corners

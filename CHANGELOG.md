@@ -10,6 +10,8 @@ Versions below 1.0.0 are pre-releases: the text format can change between them.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-29
+
 ### Blender 4.5 LTS
 
 - Added: Blender 4.5 LTS, promised beside 5.2 LTS and 5.3. `blender` is now Blender 4.5 LTS, 5.2 LTS
@@ -102,9 +104,16 @@ Versions below 1.0.0 are pre-releases: the text format can change between them.
   `extensions/index.json`. Blender 5.2, which has no extension of that type, leaves it out and adds
   the library by hand in *Preferences > File Paths > Asset Libraries*.
 - Added: `make assets`, which writes them with each Blender of `BLENDERS`.
+- Added: the library for Blender 4.5 LTS, `site/assets/4.5/base-node-stdlib.blend`, built from the
+  implementations of Blender 4.5 (`stdlib/4.5/`). Blender 4.5 has no remote asset library: the file
+  is downloaded and its folder added in *Preferences > File Paths > Asset Libraries*, and
+  `make assets` writes no index of it. Its compositor groups are laid out in the scene's own
+  compositing tree, Blender 4.5 having no compositing group.
 
 ### Site
 
+- Added: Blender 4.5 LTS on the home page and the Install page (`start/`): its steps, the `.blend`
+  to download, and the add-on from the repository in Blender 4.5 and later.
 - Fixed: `examples/tutorials/page.py` writes and checks the pages `site/tutorials/` has, no longer
   those of the packs' tutorials, whose pages are in the private studio: `--check` passes on a clean
   checkout and writing leaves it clean. Naming tutorials (`page.py toon_lights`) writes theirs alone,

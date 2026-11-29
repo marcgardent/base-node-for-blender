@@ -1,11 +1,13 @@
 """Write a .blend of the standard library, every group open in its editor: the distribution file.
 
-Every module of stdlib/ the Blender that runs promises is built, and each of its groups is put as a
+Every module of stdlib/ the Blender that runs promises is built, from its implementation for that
+version (stdlib/<x.y>/) when it has one, and each of its groups is put as a
 node in the tree of its editor:
 
 - Geometry Nodes: the group "Base Node stdlib geometry" of the modifier of an object "Base Node stdlib";
 - Shader Editor: the material "Base Node stdlib" of that object;
-- Compositor: "Base Node stdlib compositor", the compositing group of the scene.
+- Compositor: "Base Node stdlib compositor", the compositing group of the scene (in Blender 4.5,
+  which has none, the scene's own compositing tree).
 
 They are put in frames, a frame per module and inside it a frame per section of the module (its
 `// ---- Section ----` comments), so that the tree reads as the library does. The workspaces
@@ -210,8 +212,9 @@ def main(out: Path) -> None:
     bpy.ops.wm.read_homefile(use_factory_startup=True)
     order = {}
     built = []
-    for path in sorted(T.STDLIB_DIR.glob("*.bn")):
-        module = path.stem
+    for module in sorted(p.stem for p in T.STDLIB_DIR.glob("*.bn")):
+        # The implementation of the Blender that runs (stdlib/<x.y>/<module>.bn), else the module
+        path = T.stdlib_file(module)
         if not T.promises_this_blender(module):
             print(f"skip {module}: not promised for Blender {VERSION}")
             continue
@@ -251,10 +254,15 @@ def main(out: Path) -> None:
     lay_out(mat.node_tree, [g for g in groups if g.bl_idname == KINDS["shader"]], order)
     mesh.materials.append(mat)
 
-    comp = bpy.data.node_groups.new(f"{NAME} compositor", "CompositorNodeTree")
-    comp.use_fake_user = True
-    lay_out(comp, [g for g in groups if g.bl_idname == KINDS["compositor"]], order)
-    scene.compositing_node_group = comp
+    compositor_groups = [g for g in groups if g.bl_idname == KINDS["compositor"]]
+    if hasattr(scene, "compositing_node_group"):
+        comp = bpy.data.node_groups.new(f"{NAME} compositor", "CompositorNodeTree")
+        comp.use_fake_user = True
+        lay_out(comp, compositor_groups, order)
+        scene.compositing_node_group = comp
+    else:  # Blender 4.5: the scene composites with a tree of its own, not with a node group
+        scene.use_nodes = True
+        lay_out(scene.node_tree, compositor_groups, order)
 
     catalogs = mark_assets(groups, order)
 
