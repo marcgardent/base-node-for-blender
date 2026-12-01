@@ -468,4 +468,13 @@ Blender 5.2 has no extension of type `asset-library`: it leaves the entry out of
 - `addon/tests/fixtures/everyday_geometry_nodes.blend`: [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/), node groups by Cartesian Caramel, from [blender-remote-asset-library-test-v1](https://github.com/cartesiancaramel/blender-remote-asset-library-test-v1) and its `.bn` text in `everyday_geometry_nodes/` (see [their README](addon/tests/fixtures/README.md)).
 - The rest of this repository (`python/`, `rust/`, `web/`, `targets/`, `stdlib/`, `examples/`, `conformance/`, `site/`, `spec/`): [MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE).
 
-Hosted and sponsored by [Ludopant Creative Studio](https://ludopant.com/). The licences above stay as they are.
+<p align="center">
+  <a href="https://ludopant.com/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="site/brand/ludopant-white.svg">
+      <img src="site/brand/ludopant.svg" alt="Ludopant Creative Studio" width="120">
+    </picture>
+  </a>
+  <br>
+  Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a>. The licences above stay as they are.
+</p>
