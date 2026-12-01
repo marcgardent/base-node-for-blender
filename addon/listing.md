@@ -76,7 +76,7 @@ Base Node writes Geometry Nodes, Shader and Compositor node trees as text, and b
 ## Modules and standard library
 
 - `use math` reuses the graphs of another `.bn` file as node groups.
-- Eleven modules are bundled: `math` (shaping curves, waves, vectors, noise), `sdf2d` (2D signed distance fields), `curves2d` (resampling, curvature, path operations), `patterns2d` (tilings, grids, radial arrays), `planar2d` (planar maps: intersections, faces, region boundaries), `fillet2d` (fillets, chamfers and bevels of 2D corners), and for the compositor `mask2d` (masks from signed distance fields), `merge` (over, under, in, out, atop, screen, multiply), `grade` (grade, color correct, saturation, hue shift, soft clip, log to lin), `stmap` (STMap remapping) and `qc` (test patterns and image checks: false color, clipping, NaN, zebra, difference).
+- Twelve modules are bundled: `math` (shaping curves, waves, vectors, noise), `sdf2d` (2D signed distance fields), `curves2d` (resampling, curvature, path operations), `patterns2d` (tilings, grids, radial arrays), `planar2d` (planar maps: intersections, faces, region boundaries), `fillet2d` (fillets, chamfers and bevels of 2D corners), `toon` (EEVEE toon shading light by light, Blender 5.3), and for the compositor `mask2d` (masks from signed distance fields), `merge` (over, under, in, out, atop, screen, multiply), `grade` (grade, color correct, saturation, hue shift, soft clip, log to lin), `stmap` (STMap remapping) and `qc` (test patterns and image checks: false color, clipping, NaN, zebra, difference).
 - A `use` looks in the texts of the .blend, next to the imported file, in a *Module Folder* you choose, then in the bundled library.
 
 ## Import
