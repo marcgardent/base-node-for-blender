@@ -421,7 +421,7 @@ def render(p, site, version, section):
 </div>
 <footer class="site"><div class="in"><nav><a href="@/">Home</a><a href="@/tutorials/">Tutorials</a><a href="@/reference/">Reference</a>
 <a href="@/reference/stdlib/">Standard library</a><a href="@/reference/nodes/geometry/">Nodes</a><a href="@/developers.html">Developers</a>
-<a href="@/state-of-the-art-autumn-2026.html">Compare</a><a href="{REPO}">GitHub</a></nav><span>Generated from the repository by <code>base-node docs</code> · v{esc(version)} · MIT OR Apache-2.0</span></div></footer>
+<a href="@/state-of-the-art-autumn-2026.html">Compare</a><a href="{REPO}">GitHub</a></nav><span>Generated from the repository by <code>base-node docs</code> · v{esc(version)} · MIT OR Apache-2.0 · Hosted and sponsored by <a href="https://ludopant.com/">Ludopant Creative Studio</a></span><a class="studio" href="https://ludopant.com/" title="Ludopant Creative Studio" style="display:block;width:max-content;line-height:0;margin-top:12px"><img src="https://ludopant.com/logo/ludopant-white.svg" alt="Ludopant Creative Studio" width="62" height="64" style="height:64px;width:auto"></a></div></footer>
 </body>
 </html>
 """

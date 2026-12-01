@@ -9,7 +9,7 @@ id = "base_node_stdlib"
 version = "1.1.0"
 name = "Base Node Standard Library"
 tagline = "The node groups of Base Node's standard library, as assets"
-maintainer = "Marc Gardent"
+maintainer = "Ludopant Creative Studio"
 type = "asset-library"
 website = "https://blender.basenode.ludopant.com/"
 
