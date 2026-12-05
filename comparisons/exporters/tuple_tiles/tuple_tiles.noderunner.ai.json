@@ -1,0 +1,641 @@
+{
+  "nodes": {
+    "Group Input": {
+      "type": "NodeGroupInput",
+      "location": [
+        43,
+        -187
+      ],
+      "settings": {
+        "input_order": [],
+        "output_order": [
+          {
+            "type": "NodeSocketInt",
+            "name": "count",
+            "identifier": "Socket_1",
+            "default": 14
+          },
+          {
+            "type": "NodeSocketFloat",
+            "name": "phase",
+            "identifier": "Socket_2",
+            "default": 0.0
+          }
+        ]
+      }
+    },
+    "Group Output": {
+      "type": "NodeGroupOutput",
+      "location": [
+        2455,
+        79
+      ],
+      "settings": {
+        "input_order": [
+          {
+            "type": "NodeSocketGeometry",
+            "name": "Geometry",
+            "identifier": "Socket_0"
+          }
+        ],
+        "output_order": []
+      }
+    },
+    "p": {
+      "type": "GeometryNodeInputPosition",
+      "location": [
+        -147,
+        -810
+      ]
+    },
+    "Index": {
+      "type": "GeometryNodeInputIndex",
+      "location": [
+        270,
+        228
+      ]
+    },
+    "Math": {
+      "type": "ShaderNodeMath",
+      "location": [
+        460,
+        246
+      ],
+      "settings": {
+        "operation": "MODULO"
+      }
+    },
+    "Index.001": {
+      "type": "GeometryNodeInputIndex",
+      "location": [
+        43,
+        125
+      ]
+    },
+    "Math.001": {
+      "type": "ShaderNodeMath",
+      "location": [
+        270,
+        55
+      ],
+      "settings": {
+        "operation": "DIVIDE"
+      }
+    },
+    "Math.002": {
+      "type": "ShaderNodeMath",
+      "location": [
+        460,
+        88
+      ],
+      "settings": {
+        "operation": "FLOOR"
+      }
+    },
+    "cell": {
+      "type": "ShaderNodeMath",
+      "location": [
+        663,
+        211
+      ]
+    },
+    "Separate XYZ": {
+      "type": "ShaderNodeSeparateXYZ",
+      "location": [
+        43,
+        -733
+      ]
+    },
+    "Combine XYZ": {
+      "type": "ShaderNodeCombineXYZ",
+      "location": [
+        270,
+        -700
+      ]
+    },
+    "r": {
+      "type": "ShaderNodeVectorMath",
+      "location": [
+        460,
+        -667
+      ],
+      "settings": {
+        "operation": "LENGTH"
+      }
+    },
+    "Math.003": {
+      "type": "ShaderNodeMath",
+      "location": [
+        853,
+        244
+      ],
+      "settings": {
+        "operation": "MODULO"
+      },
+      "inputs": {
+        "Value": 4.0
+      }
+    },
+    "tint": {
+      "type": "GeometryNodeIndexSwitch",
+      "location": [
+        1043,
+        277
+      ],
+      "settings": {
+        "data_type": "RGBA"
+      },
+      "inputs": {
+        "Input 0": 0,
+        "Input 1": [
+          1.0,
+          0.30000001192092896,
+          0.03999999910593033,
+          1.0
+        ],
+        "Input 2": [
+          0.019999999552965164,
+          0.5,
+          0.75,
+          1.0
+        ],
+        "Input 3": [
+          1.0,
+          0.7200000286102295,
+          0.05999999865889549,
+          1.0
+        ],
+        "Input 4": [
+          0.75,
+          0.05999999865889549,
+          0.23999999463558197,
+          1.0
+        ]
+      }
+    },
+    "Math.004": {
+      "type": "ShaderNodeMath",
+      "location": [
+        663,
+        -39
+      ],
+      "settings": {
+        "operation": "MULTIPLY"
+      },
+      "inputs": {
+        "Value": 0.41999998688697815
+      }
+    },
+    "Math.005": {
+      "type": "ShaderNodeMath",
+      "location": [
+        853,
+        -6
+      ],
+      "settings": {
+        "operation": "SUBTRACT"
+      },
+      "inputs": {
+        "Value": 0.10000000149011612
+      }
+    },
+    "Clamp": {
+      "type": "ShaderNodeClamp",
+      "location": [
+        1043,
+        27
+      ]
+    },
+    "shade": {
+      "type": "ShaderNodeMix",
+      "location": [
+        1245,
+        176
+      ],
+      "settings": {
+        "data_type": "RGBA"
+      },
+      "inputs": {
+        "Factor (float)": 1.0,
+        "A (color)": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "B (color)": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "A (vector)": [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        "B (vector)": [
+          0.03999999910593033,
+          0.05000000074505806,
+          0.07999999821186066,
+          1.0
+        ],
+        "A (rotation)": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "B (rotation)": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "Compare": {
+      "type": "FunctionNodeCompare",
+      "location": [
+        1470,
+        -668
+      ],
+      "settings": {
+        "operation": "LESS_THAN",
+        "data_type": "FLOAT",
+        "mode": "ELEMENT"
+      },
+      "inputs": {
+        "Input 0": 0.0,
+        "Input 1": 1.149999976158142
+      }
+    },
+    "size": {
+      "type": "GeometryNodeSwitch",
+      "location": [
+        1683,
+        -635
+      ],
+      "settings": {
+        "input_type": "VECTOR"
+      },
+      "inputs": {
+        "Input 0": false,
+        "Input 1": [
+          0.23999999463558197,
+          0.23999999463558197,
+          0.07999999821186066
+        ],
+        "Input 2": [
+          0.20000000298023224,
+          0.20000000298023224,
+          0.5
+        ]
+      }
+    },
+    "Math.006": {
+      "type": "ShaderNodeMath",
+      "location": [
+        663,
+        -339
+      ],
+      "settings": {
+        "operation": "MULTIPLY"
+      },
+      "inputs": {
+        "Value": 6.283185005187988
+      }
+    },
+    "Math.007": {
+      "type": "ShaderNodeMath",
+      "location": [
+        663,
+        -497
+      ],
+      "settings": {
+        "operation": "MULTIPLY"
+      },
+      "inputs": {
+        "Value": 2.5999999046325684
+      }
+    },
+    "Math.008": {
+      "type": "ShaderNodeMath",
+      "location": [
+        853,
+        -374
+      ],
+      "settings": {
+        "operation": "SUBTRACT"
+      }
+    },
+    "Math.009": {
+      "type": "ShaderNodeMath",
+      "location": [
+        1043,
+        -341
+      ],
+      "settings": {
+        "operation": "SINE"
+      }
+    },
+    "lift": {
+      "type": "ShaderNodeMath",
+      "location": [
+        1245,
+        -308
+      ],
+      "settings": {
+        "operation": "MULTIPLY"
+      },
+      "inputs": {
+        "Value": 0.11999999731779099
+      }
+    },
+    "Grid": {
+      "type": "GeometryNodeMeshGrid",
+      "location": [
+        270,
+        -154
+      ],
+      "inputs": {
+        "Input 0": 3.9000000953674316,
+        "Input 1": 3.9000000953674316,
+        "Input 2": 3,
+        "Input 3": 3
+      }
+    },
+    "Store Named Attribute": {
+      "type": "GeometryNodeStoreNamedAttribute",
+      "location": [
+        1460,
+        110
+      ],
+      "settings": {
+        "data_type": "FLOAT_COLOR",
+        "domain": "POINT"
+      },
+      "inputs": {
+        "Input 1": true,
+        "Input 2": "tint",
+        "Input 3": [
+          0.800000011920929,
+          0.800000011920929,
+          0.800000011920929,
+          1.0
+        ]
+      }
+    },
+    "Combine XYZ.001": {
+      "type": "ShaderNodeCombineXYZ",
+      "location": [
+        1470,
+        -231
+      ]
+    },
+    "Set Position": {
+      "type": "GeometryNodeSetPosition",
+      "location": [
+        1683,
+        74
+      ],
+      "inputs": {
+        "Input 1": true,
+        "Input 2": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "Input 3": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "Cube": {
+      "type": "GeometryNodeMeshCube",
+      "location": [
+        1683,
+        -130
+      ],
+      "inputs": {
+        "Input 0": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "Input 1": 2,
+        "Input 2": 2,
+        "Input 3": 2
+      }
+    },
+    "Instance on Points": {
+      "type": "GeometryNodeInstanceOnPoints",
+      "location": [
+        1885,
+        2
+      ],
+      "inputs": {
+        "Input 1": true,
+        "Input 3": false,
+        "Input 4": 0,
+        "Input 5": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "Input 6": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "Realize Instances": {
+      "type": "GeometryNodeRealizeInstances",
+      "location": [
+        2075,
+        35
+      ],
+      "settings": {
+        "realize_to_point_domain": false
+      },
+      "inputs": {
+        "Input 1": true,
+        "Input 2": true,
+        "Input 3": 0,
+        "Input 4": false
+      }
+    },
+    "Set Material": {
+      "type": "GeometryNodeSetMaterial",
+      "location": [
+        2265,
+        68
+      ],
+      "inputs": {
+        "Input 1": true
+      }
+    }
+  },
+  "links": [
+    [
+      "Index.Index",
+      "Math.Value"
+    ],
+    [
+      "Group Input.count",
+      "Math.Value 1"
+    ],
+    [
+      "Index.001.Index",
+      "Math.001.Value"
+    ],
+    [
+      "Group Input.count",
+      "Math.001.Value 1"
+    ],
+    [
+      "Math.001.Value",
+      "Math.002.Value"
+    ],
+    [
+      "Math.Value",
+      "cell.Value"
+    ],
+    [
+      "Math.002.Value",
+      "cell.Value 1"
+    ],
+    [
+      "p.Position",
+      "Separate XYZ.Vector"
+    ],
+    [
+      "Separate XYZ.X",
+      "Combine XYZ.X"
+    ],
+    [
+      "Separate XYZ.Y",
+      "Combine XYZ.Y"
+    ],
+    [
+      "Combine XYZ.Vector",
+      "r.Vector"
+    ],
+    [
+      "cell.Value",
+      "Math.003.Value"
+    ],
+    [
+      "Math.003.Value",
+      "tint.Index"
+    ],
+    [
+      "r.Value",
+      "Math.004.Value"
+    ],
+    [
+      "Math.004.Value",
+      "Math.005.Value"
+    ],
+    [
+      "Math.005.Value",
+      "Clamp.Value"
+    ],
+    [
+      "Clamp.Result",
+      "shade.Factor"
+    ],
+    [
+      "tint.Output",
+      "shade.A"
+    ],
+    [
+      "r.Value",
+      "Compare.A"
+    ],
+    [
+      "Compare.Result",
+      "size.Switch"
+    ],
+    [
+      "Group Input.phase",
+      "Math.006.Value"
+    ],
+    [
+      "r.Value",
+      "Math.007.Value"
+    ],
+    [
+      "Math.006.Value",
+      "Math.008.Value"
+    ],
+    [
+      "Math.007.Value",
+      "Math.008.Value 1"
+    ],
+    [
+      "Math.008.Value",
+      "Math.009.Value"
+    ],
+    [
+      "Math.009.Value",
+      "lift.Value"
+    ],
+    [
+      "Group Input.count",
+      "Grid.Vertices X"
+    ],
+    [
+      "Group Input.count",
+      "Grid.Vertices Y"
+    ],
+    [
+      "Grid.Mesh",
+      "Store Named Attribute.Geometry"
+    ],
+    [
+      "shade.Result",
+      "Store Named Attribute.Value"
+    ],
+    [
+      "lift.Value",
+      "Combine XYZ.001.Z"
+    ],
+    [
+      "Store Named Attribute.Geometry",
+      "Set Position.Geometry"
+    ],
+    [
+      "Combine XYZ.001.Vector",
+      "Set Position.Offset"
+    ],
+    [
+      "Set Position.Geometry",
+      "Instance on Points.Points"
+    ],
+    [
+      "Cube.Mesh",
+      "Instance on Points.Instance"
+    ],
+    [
+      "size.Output",
+      "Instance on Points.Scale"
+    ],
+    [
+      "Instance on Points.Instances",
+      "Realize Instances.Geometry"
+    ],
+    [
+      "Realize Instances.Geometry",
+      "Set Material.Geometry"
+    ],
+    [
+      "Set Material.Geometry",
+      "Group Output.Geometry"
+    ]
+  ],
+  "tree_type": "GeometryNodeTree",
+  "name": "tuple tiles",
+  "blender_version": "5.3.0",
+  "export_name": "tuple tiles"
+}
