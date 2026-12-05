@@ -1,0 +1,92 @@
+{
+ "rising": {
+  "geometry": "ok",
+  "shader": "no BooleanMath in a shader tree",
+  "compositor": "no BooleanMath in a compositor tree"
+ },
+ "falling": {
+  "geometry": "ok",
+  "shader": "no BooleanMath in a shader tree",
+  "compositor": "no BooleanMath in a compositor tree"
+ },
+ "toggle": {
+  "geometry": "ok",
+  "shader": "no BooleanMath in a shader tree",
+  "compositor": "no BooleanMath in a compositor tree"
+ },
+ "timer": {
+  "geometry": "ok",
+  "shader": "no BooleanMath in a shader tree",
+  "compositor": "no BooleanMath in a compositor tree"
+ },
+ "cooldown": {
+  "geometry": "ok",
+  "shader": "no BooleanMath in a shader tree",
+  "compositor": "no BooleanMath in a compositor tree"
+ },
+ "pulse": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "ok"
+ },
+ "approach": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "ok"
+ },
+ "approach vector": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "ok"
+ },
+ "damp": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "ok"
+ },
+ "damp vector": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "ok"
+ },
+ "spring": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "ok"
+ },
+ "spring vector": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "ok"
+ },
+ "tween": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "ok"
+ },
+ "random float": {
+  "geometry": "ok",
+  "shader": "unknown node 'RandomValue' in a shader tree; did you mean Value?",
+  "compositor": "unknown node 'RandomValue' in a compositor tree; did you mean Value, StringToValue, Normalize?"
+ },
+ "chance": {
+  "geometry": "ok",
+  "shader": "unknown node 'RandomValue' in a shader tree; did you mean Value?",
+  "compositor": "unknown node 'RandomValue' in a compositor tree; did you mean Value, StringToValue, Normalize?"
+ },
+ "circles overlap": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "ok"
+ },
+ "boxes overlap": {
+  "geometry": "ok",
+  "shader": "no BooleanMath in a shader tree",
+  "compositor": "no BooleanMath in a compositor tree"
+ },
+ "wrap position": {
+  "geometry": "ok",
+  "shader": "ok",
+  "compositor": "ok"
+ }
+}
