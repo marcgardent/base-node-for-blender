@@ -1,5 +1,5 @@
-// Base Node Standard Library — Module interactive
-// @module interactive
+// Base Node Standard Library — Module live
+// @module live
 // @version 1.1.0
 // @target blender
 // @edition 2026
@@ -13,7 +13,7 @@
 // whose delta_time is dt, or the state of a Blade Logic tree.
 // Nothing reads the scene's time: the same inputs give the same outputs, so a session replays.
 // The graphs use arithmetic, comparisons and Random Value only, so that another host than Blender
-// (Blade's interactive plugin) can build them as they are.
+// (Blade, for its Interactive Scenes) can build them as they are.
 
 // ---- Edges: a button this tick against the last one ----
 

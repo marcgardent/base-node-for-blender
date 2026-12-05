@@ -4906,9 +4906,9 @@ def test_engine_variants():
     print("   ✓ Engine variants verified")
 
 
-# The values of the module interactive, computed by Blender: (expression, expected). A Bool is
+# The values of the module live, computed by Blender: (expression, expected). A Bool is
 # stored as 1.0 or 0.0, a tuple as a vector
-INTERACTIVE_VALUES = {
+LIVE_VALUES = {
     "rising_down": ("rising(true, false)", True),
     "rising_held": ("rising(true, true)", False),
     "falling_up": ("falling(false, true)", True),
@@ -4959,36 +4959,36 @@ INTERACTIVE_VALUES = {
 }
 
 
-def test_stdlib_interactive_values():
-    """The graphs of the module interactive give, built in Blender, the values they say."""
-    print("-> Test: the values of stdlib interactive...")
+def test_stdlib_live_values():
+    """The graphs of the module live give, built in Blender, the values they say."""
+    print("-> Test: the values of stdlib live...")
     import re
     from base_node.host import build_source
 
     graph = re.compile(r'(rising|falling|toggle|timer|cooldown|pulse|approach|damp|spring|tween|chance|"[a-z ]+")\(')
     steps = []
-    for name, (expression, expected) in INTERACTIVE_VALUES.items():
-        value = graph.sub(lambda m: f"interactive::{m.group(1)}(", expression)
+    for name, (expression, expected) in LIVE_VALUES.items():
+        value = graph.sub(lambda m: f"live::{m.group(1)}(", expression)
         if isinstance(expected, bool):
             value = f"({value}) ? 1.0 : 0.0"
         kind = "FLOAT_VECTOR" if isinstance(expected, tuple) else "FLOAT"
         steps.append(f'    |> StoreNamedAttribute[{kind}](name: "{name}", value: {value})')
-    src = "\n".join(["use interactive", "", "geometry graph interactive_probe(geometry: Geometry) -> Geometry {",
+    src = "\n".join(["use live", "", "geometry graph live_probe(geometry: Geometry) -> Geometry {",
                      "  return Points(count: 1)", "    |> PointsToVertices()", *steps, "}"])
-    probe = next(t for t in build_source(src, filename="interactive_probe.bn") if t.name == "interactive_probe")
+    probe = next(t for t in build_source(src, filename="live_probe.bn") if t.name == "live_probe")
     probe.is_modifier = True
-    mesh = bpy.data.meshes.new("interactive_probe")
-    ob = bpy.data.objects.new("interactive_probe", mesh)
+    mesh = bpy.data.meshes.new("live_probe")
+    ob = bpy.data.objects.new("live_probe", mesh)
     bpy.context.scene.collection.objects.link(ob)
     try:
         ob.modifiers.new("probe", "NODES").node_group = probe
         evaluated = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
         got = {}
-        for name, (_, expected) in INTERACTIVE_VALUES.items():
+        for name, (_, expected) in LIVE_VALUES.items():
             item = evaluated.attributes[name].data[0]
             got[name] = tuple(item.vector) if isinstance(expected, tuple) else item.value
         wrong = []
-        for name, (_, expected) in INTERACTIVE_VALUES.items():
+        for name, (_, expected) in LIVE_VALUES.items():
             if expected is None:
                 continue
             want = expected if isinstance(expected, tuple) else (float(expected),)
@@ -5004,7 +5004,7 @@ def test_stdlib_interactive_values():
         bpy.data.objects.remove(ob)
         bpy.data.meshes.remove(mesh)
         bpy.data.node_groups.remove(probe)
-    print(f"   ✓ {len(INTERACTIVE_VALUES)} values of interactive")
+    print(f"   ✓ {len(LIVE_VALUES)} values of live")
 
 
 def pack_tests():
@@ -5095,7 +5095,7 @@ def main():
         test_real_world_assets,
         test_gltf_export,
         test_engine_variants,
-        test_stdlib_interactive_values,
+        test_stdlib_live_values,
     ]
     tests += pack_tests()
     from base_node.blender import BnError
