@@ -1,0 +1,198 @@
+// Base Node Standard Library — Module interactive
+// @module interactive
+// @version 1.1.0
+// @target blender
+// @edition 2026
+// @description Pure per-tick helpers for interactive logic (games, toys, configurators): edges of a button, timers and cooldowns, smoothing and springs that do not depend on the frame rate, seeded random, overlap tests
+
+// Interactive logic written in .bn (a game, a toy, a configurator) is a pure function called once
+// per tick: it takes the state and the time step dt, and returns the next state. Every graph here
+// is one step of such a function: what it remembers from tick to tick (the time left on a timer,
+// the velocity of a spring, the button's state at the last tick) comes in as an input and goes out
+// as an output, for the caller to keep in its state: the items of a Simulation zone in Blender,
+// whose delta_time is dt, or the state of a Blade Logic tree.
+// Nothing reads the scene's time: the same inputs give the same outputs, so a session replays.
+// The graphs use arithmetic, comparisons and Random Value only, so that another host than Blender
+// (Blade's interactive plugin) can build them as they are.
+
+// ---- Edges: a button this tick against the last one ----
+
+geometry graph rising(now: Bool, before: Bool) -> Bool {
+  "True on the tick a button goes down: down now, up at the last tick"
+  return now and not before
+}
+
+geometry graph falling(now: Bool, before: Bool) -> Bool {
+  "True on the tick a button goes up: up now, down at the last tick"
+  return before and not now
+}
+
+geometry graph toggle(on: Bool, now: Bool, before: Bool) -> Bool {
+  "Flips a switch each time a button goes down; keep the result as the next tick's on"
+  return now and not before ? not on : on
+}
+
+// ---- Timers: time left, counted down by dt ----
+
+geometry graph timer(
+    left: Float,
+    dt: Float,
+    duration: Float = 1.0 in 0.0..,
+    start: Bool = false
+) -> (left: Float, done: Bool) {
+  "Counts down to zero; done on the tick it gets there. start sets it to duration again"
+  next = max(left - dt, 0.0)
+  return (left: start ? duration : next, done: not start and left > 0.0 and next <= 0.0)
+}
+
+geometry graph cooldown(
+    left: Float,
+    dt: Float,
+    period: Float = 0.25 in 0.0..,
+    request: Bool = false
+) -> (left: Float, fired: Bool) {
+  "Lets an action happen at most once per period: fired when requested and the cooldown is over"
+  fired = request and left <= 0.0
+  return (left: fired ? period : max(left - dt, 0.0), fired: fired)
+}
+
+geometry graph pulse(
+    phase: Float,
+    dt: Float,
+    period: Float = 1.0 in 0.001..
+) -> (phase: Float, beat: Bool) {
+  "Beats once every period, whatever the frame rate; phase is the time since the last beat"
+  t = phase + dt
+  return (phase: mod(t, period), beat: t >= period)
+}
+
+// ---- Smoothing: towards a target, the same at any frame rate ----
+
+geometry graph approach(
+    value: Float,
+    target: Float,
+    speed: Float = 1.0 in 0.0..,
+    dt: Float = 0.0
+) -> Float {
+  "Moves towards target at a constant speed, in units per second, and stops on it"
+  step = speed * dt
+  return min(max(target, value - step), value + step)
+}
+
+geometry graph "approach vector"(
+    value: Vector,
+    target: Vector,
+    speed: Float = 1.0 in 0.0..,
+    dt: Float = 0.0
+) -> Vector {
+  "Moves a vector towards target at a constant speed, in units per second, and stops on it"
+  gap = target - value
+  d = length(gap)
+  return d <= speed * dt ? target : value + gap * (speed * dt / d)
+}
+
+geometry graph damp(
+    value: Float,
+    target: Float,
+    half_life: Float = 0.1 in 0.001..,
+    dt: Float = 0.0
+) -> Float {
+  "Closes half the gap to target every half_life seconds, the same at any frame rate"
+  return target + (value - target) * pow(0.5, dt / half_life)
+}
+
+geometry graph "damp vector"(
+    value: Vector,
+    target: Vector,
+    half_life: Float = 0.1 in 0.001..,
+    dt: Float = 0.0
+) -> Vector {
+  "Closes half the gap to target every half_life seconds, the same at any frame rate"
+  return target + (value - target) * pow(0.5, dt / half_life)
+}
+
+geometry graph spring(
+    value: Float,
+    velocity: Float,
+    target: Float,
+    stiffness: Float = 100.0 in 0.0..,
+    damping: Float = 10.0 in 0.0..,
+    dt: Float = 0.0
+) -> (value: Float, velocity: Float) {
+  "A damped spring pulling value to target (semi-implicit Euler); keep value and velocity"
+  v = velocity + ((target - value) * stiffness - velocity * damping) * dt
+  return (value: value + v * dt, velocity: v)
+}
+
+geometry graph "spring vector"(
+    value: Vector,
+    velocity: Vector,
+    target: Vector,
+    stiffness: Float = 100.0 in 0.0..,
+    damping: Float = 10.0 in 0.0..,
+    dt: Float = 0.0
+) -> (value: Vector, velocity: Vector) {
+  "A damped spring pulling a vector to target (semi-implicit Euler); keep value and velocity"
+  v = velocity + ((target - value) * stiffness - velocity * damping) * dt
+  return (value: value + v * dt, velocity: v)
+}
+
+geometry graph tween(
+    from: Float,
+    to: Float,
+    elapsed: Float,
+    duration: Float = 1.0 in 0.001..
+) -> (value: Float, done: Bool) {
+  "From from to to over duration seconds, easing in and out (smoothstep); elapsed is the time spent"
+  t = min(max(elapsed / duration, 0.0), 1.0)
+  return (value: from + (to - from) * (t * t * (3.0 - 2.0 * t)), done: elapsed >= duration)
+}
+
+// ---- Random: seeded by the tick, so a session replays ----
+
+geometry graph "random float"(
+    seed: Int,
+    tick: Int,
+    id: Int = 0,
+    min: Float = 0.0,
+    max: Float = 1.0
+) -> Float {
+  "A number between min and max, the same for the same seed, tick and id"
+  return RandomValue[FLOAT](min: min, max: max, id: tick, seed: seed + id * 7919)
+}
+
+geometry graph chance(
+    seed: Int,
+    tick: Int,
+    id: Int = 0,
+    probability: Float = 0.5 in 0.0..1.0
+) -> Bool {
+  "True with the given probability, the same for the same seed, tick and id"
+  return RandomValue[BOOLEAN](probability: probability, id: tick, seed: seed + id * 7919)
+}
+
+// ---- Space: overlaps and wrapping ----
+
+geometry graph "circles overlap"(a: Vector, a_radius: Float, b: Vector, b_radius: Float) -> Bool {
+  "True where two circles (or spheres) touch"
+  return distance(a, b) <= a_radius + b_radius
+}
+
+geometry graph "boxes overlap"(a_min: Vector, a_max: Vector, b_min: Vector, b_max: Vector) -> Bool {
+  "True where two axis-aligned boxes touch"
+  x = a_min.x <= b_max.x and b_min.x <= a_max.x
+  y = a_min.y <= b_max.y and b_min.y <= a_max.y
+  z = a_min.z <= b_max.z and b_min.z <= a_max.z
+  return x and y and z
+}
+
+geometry graph "wrap position"(
+    position: Vector,
+    low: Vector = (0.0, 0.0, 0.0),
+    high: Vector = (1.0, 1.0, 1.0)
+) -> Vector {
+  "Brings a position leaving the box back in on the other side, as in a screen that wraps"
+  size = high - low
+  offset = position - low
+  return low + offset - size * floor(offset / size)
+}

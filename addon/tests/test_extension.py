@@ -4906,6 +4906,107 @@ def test_engine_variants():
     print("   ✓ Engine variants verified")
 
 
+# The values of the module interactive, computed by Blender: (expression, expected). A Bool is
+# stored as 1.0 or 0.0, a tuple as a vector
+INTERACTIVE_VALUES = {
+    "rising_down": ("rising(true, false)", True),
+    "rising_held": ("rising(true, true)", False),
+    "falling_up": ("falling(false, true)", True),
+    "toggle_flips": ("toggle(false, true, false)", True),
+    "toggle_held": ("toggle(true, true, true)", True),
+    "timer_ends": ("timer(0.05, 0.1, 1.0, false).left", 0.0),
+    "timer_done": ("timer(0.05, 0.1, 1.0, false).done", True),
+    "timer_runs": ("timer(0.5, 0.1, 1.0, false).left", 0.4),
+    "timer_not_done": ("timer(0.5, 0.1, 1.0, false).done", False),
+    "timer_idle": ("timer(0.0, 0.1, 1.0, false).done", False),
+    "timer_start": ("timer(0.3, 0.1, 2.0, true).left", 2.0),
+    "cooldown_fires": ("cooldown(0.0, 0.1, 0.25, true).fired", True),
+    "cooldown_rearms": ("cooldown(0.0, 0.1, 0.25, true).left", 0.25),
+    "cooldown_waits": ("cooldown(0.2, 0.1, 0.25, true).fired", False),
+    "cooldown_counts": ("cooldown(0.2, 0.1, 0.25, true).left", 0.1),
+    "pulse_phase": ("pulse(0.95, 0.1, 1.0).phase", 0.05),
+    "pulse_beats": ("pulse(0.95, 0.1, 1.0).beat", True),
+    "pulse_quiet": ("pulse(0.2, 0.1, 1.0).beat", False),
+    "approach_steps": ("approach(0.0, 10.0, 2.0, 0.5)", 1.0),
+    "approach_stops": ("approach(9.5, 10.0, 2.0, 0.5)", 10.0),
+    "approach_down": ("approach(5.0, 0.0, 2.0, 0.5)", 4.0),
+    "approach_vector": ('"approach vector"((0.0, 0.0, 0.0), (3.0, 4.0, 0.0), 1.0, 1.0)', (0.6, 0.8, 0.0)),
+    "approach_vector_stops": ('"approach vector"((2.9, 3.9, 0.0), (3.0, 4.0, 0.0), 1.0, 1.0)', (3.0, 4.0, 0.0)),
+    "damp": ("damp(0.0, 1.0, 0.1, 0.1)", 0.5),
+    "damp_vector": ('"damp vector"((0.0, 0.0, 0.0), (2.0, 0.0, 4.0), 0.1, 0.2)', (1.5, 0.0, 3.0)),
+    "spring_velocity": ("spring(0.0, 0.0, 1.0, 100.0, 10.0, 0.01).velocity", 1.0),
+    "spring_value": ("spring(0.0, 0.0, 1.0, 100.0, 10.0, 0.01).value", 0.01),
+    "spring_vector": (
+        '"spring vector"((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (1.0, 0.0, 0.0), 100.0, 10.0, 0.01).value',
+        (0.01, 0.0, 0.0)),
+    "tween_half": ("tween(0.0, 10.0, 0.5, 1.0).value", 5.0),
+    "tween_quarter": ("tween(0.0, 10.0, 0.25, 1.0).value", 1.5625),
+    "tween_after": ("tween(0.0, 10.0, 2.0, 1.0).value", 10.0),
+    "tween_done": ("tween(0.0, 10.0, 2.0, 1.0).done", True),
+    "chance_sure": ("chance(1, 3, 0, 1.0)", True),
+    "chance_never": ("chance(1, 3, 0, 0.0)", False),
+    "circles_touch": ('"circles overlap"((0.0, 0.0, 0.0), 1.0, (1.5, 0.0, 0.0), 0.6)', True),
+    "circles_apart": ('"circles overlap"((0.0, 0.0, 0.0), 1.0, (3.0, 0.0, 0.0), 0.6)', False),
+    "boxes_touch": (
+        '"boxes overlap"((0.0, 0.0, 0.0), (1.0, 1.0, 1.0), (0.5, 0.5, 0.5), (2.0, 2.0, 2.0))', True),
+    "boxes_apart": (
+        '"boxes overlap"((0.0, 0.0, 0.0), (1.0, 1.0, 1.0), (0.5, 1.5, 0.5), (2.0, 2.0, 2.0))', False),
+    "wrap": ('"wrap position"((1.25, -0.25, 0.5), (0.0, 0.0, 0.0), (1.0, 1.0, 1.0))', (0.25, 0.75, 0.5)),
+    "random": ('"random float"(1, 3, 0, 2.0, 5.0)', None),
+    "random_again": ('"random float"(1, 3, 0, 2.0, 5.0)', None),
+    "random_next_tick": ('"random float"(1, 4, 0, 2.0, 5.0)', None),
+    "random_other_id": ('"random float"(1, 3, 1, 2.0, 5.0)', None),
+}
+
+
+def test_stdlib_interactive_values():
+    """The graphs of the module interactive give, built in Blender, the values they say."""
+    print("-> Test: the values of stdlib interactive...")
+    import re
+    from base_node.host import build_source
+
+    graph = re.compile(r'(rising|falling|toggle|timer|cooldown|pulse|approach|damp|spring|tween|chance|"[a-z ]+")\(')
+    steps = []
+    for name, (expression, expected) in INTERACTIVE_VALUES.items():
+        value = graph.sub(lambda m: f"interactive::{m.group(1)}(", expression)
+        if isinstance(expected, bool):
+            value = f"({value}) ? 1.0 : 0.0"
+        kind = "FLOAT_VECTOR" if isinstance(expected, tuple) else "FLOAT"
+        steps.append(f'    |> StoreNamedAttribute[{kind}](name: "{name}", value: {value})')
+    src = "\n".join(["use interactive", "", "geometry graph interactive_probe(geometry: Geometry) -> Geometry {",
+                     "  return Points(count: 1)", "    |> PointsToVertices()", *steps, "}"])
+    probe = next(t for t in build_source(src, filename="interactive_probe.bn") if t.name == "interactive_probe")
+    probe.is_modifier = True
+    mesh = bpy.data.meshes.new("interactive_probe")
+    ob = bpy.data.objects.new("interactive_probe", mesh)
+    bpy.context.scene.collection.objects.link(ob)
+    try:
+        ob.modifiers.new("probe", "NODES").node_group = probe
+        evaluated = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+        got = {}
+        for name, (_, expected) in INTERACTIVE_VALUES.items():
+            item = evaluated.attributes[name].data[0]
+            got[name] = tuple(item.vector) if isinstance(expected, tuple) else item.value
+        wrong = []
+        for name, (_, expected) in INTERACTIVE_VALUES.items():
+            if expected is None:
+                continue
+            want = expected if isinstance(expected, tuple) else (float(expected),)
+            have = got[name] if isinstance(expected, tuple) else (got[name],)
+            if any(abs(a - b) > 1e-4 for a, b in zip(have, want)):
+                wrong.append(f"{name}: {have}, not {want}")
+        r = got["random"]
+        if not (2.0 <= r <= 5.0 and r == got["random_again"]
+                and r != got["random_next_tick"] and r != got["random_other_id"]):
+            wrong.append("random float: the same seed, tick and id give one value in [2, 5], others another")
+        assert not wrong, "\n".join(wrong)
+    finally:
+        bpy.data.objects.remove(ob)
+        bpy.data.meshes.remove(mesh)
+        bpy.data.node_groups.remove(probe)
+    print(f"   ✓ {len(INTERACTIVE_VALUES)} values of interactive")
+
+
 def pack_tests():
     """The test_* functions of tests/packs/test_*.py, file by file, in the order they are written.
 
@@ -4994,6 +5095,7 @@ def main():
         test_real_world_assets,
         test_gltf_export,
         test_engine_variants,
+        test_stdlib_interactive_values,
     ]
     tests += pack_tests()
     from base_node.blender import BnError
