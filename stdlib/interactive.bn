@@ -3,7 +3,7 @@
 // @version 1.1.0
 // @target blender
 // @edition 2026
-// @description Pure per-tick helpers for interactive logic (games, toys, configurators): edges of a button, timers and cooldowns, smoothing and springs that do not depend on the frame rate, seeded random, overlap tests
+// @description Pure per-tick helpers for Simulation zones and interactive logic (secondary motion, emitters, games): edges of a button, timers and cooldowns, smoothing and springs that do not depend on the frame rate, seeded random, overlap tests
 
 // Interactive logic written in .bn (a game, a toy, a configurator) is a pure function called once
 // per tick: it takes the state and the time step dt, and returns the next state. Every graph here
