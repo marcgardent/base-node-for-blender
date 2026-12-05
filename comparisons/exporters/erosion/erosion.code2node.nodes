@@ -1,0 +1,4412 @@
+tree "erode" [GeometryNodeTree] {
+  interface {
+    inputs {
+      "terrain": [NodeSocketGeometry],
+      "iterations": [NodeSocketInt] = 50,
+      "rain": [NodeSocketFloat] = 0.009999999776482582,
+      "evaporation": [NodeSocketFloat] = 0.5,
+      "capacity": [NodeSocketFloat] = 10.0,
+      "erosion": [NodeSocketFloat] = 0.019999999552965164,
+      "deposition": [NodeSocketFloat] = 0.019999999552965164,
+      "courant": [NodeSocketFloat] = 0.25,
+      "slope": [NodeSocketFloat] = 1.0,
+      "thermal": [NodeSocketFloat] = 0.05000000074505806,
+    }
+    outputs {
+      "Geometry": [NodeSocketGeometry],
+    }
+  }
+
+  frame "Flow" {
+    children {
+      "Position",
+      "Separate XYZ.002",
+      "surface",
+      "Math.008",
+      "side",
+      "Math.009",
+      "diagonal",
+      "Group",
+      "Math.010",
+      "Math.011",
+      "Math.012",
+      "fl",
+      "Group.001",
+      "Math.013",
+      "Math.014",
+      "Math.015",
+      "fr",
+      "Group.002",
+      "Math.016",
+      "Math.017",
+      "Math.018",
+      "fd",
+      "Group.003",
+      "Math.019",
+      "Math.020",
+      "Math.021",
+      "fu",
+      "Group.004",
+      "Math.022",
+      "Math.023",
+      "Math.024",
+      "fdl",
+      "Group.005",
+      "Math.025",
+      "Math.026",
+      "Math.027",
+      "fur",
+      "Group.006",
+      "Math.028",
+      "Math.029",
+      "Math.030",
+      "fdr",
+      "Group.007",
+      "Math.031",
+      "Math.032",
+      "Math.033",
+      "ful",
+      "Math.034",
+      "Math.035",
+      "Math.036",
+      "Math.037",
+      "Math.038",
+      "Math.039",
+      "Math.040",
+      "Math.041",
+      "Math.042",
+      "Math.043",
+      "Math.044",
+      "Math.045",
+      "k",
+      "Math.046",
+      "Math.047",
+      "Math.048",
+      "Math.049",
+      "Combine Color",
+      "Math.050",
+      "Math.051",
+      "Math.052",
+      "Math.053",
+      "Combine Color.001",
+      "c",
+      "Store Named Attribute",
+      "flowing",
+    }
+  }
+
+  frame "Water, sediment and velocity" {
+    children {
+      "flow",
+      "Math.054",
+      "Math.055",
+      "Math.056",
+      "Math.057",
+      "Math.058",
+      "depth",
+      "Math.059",
+      "Math.060",
+      "Math.061",
+      "Math.062",
+      "Math.063",
+      "carried",
+      "Math.064",
+      "Math.065",
+      "mean",
+      "Math.066",
+      "Math.067",
+      "Store Named Attribute.001",
+      "Combine XYZ",
+      "Vector Math",
+      "Math.068",
+      "Math.069",
+      "Math.070",
+      "Store Named Attribute.002",
+      "moving",
+    }
+  }
+
+  frame "Erosion and deposition" {
+    children {
+      "Normal",
+      "Separate XYZ.003",
+      "Normal.001",
+      "Separate XYZ.004",
+      "Math.071",
+      "Math.072",
+      "Math.073",
+      "tilt",
+      "Math.074",
+      "Named Attribute.002",
+      "Math.075",
+      "carry",
+      "Compare",
+      "Switch",
+      "Math.076",
+      "taken",
+      "e",
+      "Math.077",
+      "Combine XYZ.001",
+      "Set Position",
+      "Math.078",
+      "Store Named Attribute.003",
+      "Math.079",
+      "Math.080",
+      "Math.081",
+      "settled",
+    }
+  }
+
+  frame "Thermal erosion" {
+    children {
+      "t",
+      "Group.008",
+      "Group.009",
+      "Math.082",
+      "Group.010",
+      "Math.083",
+      "Group.011",
+      "Math.084",
+      "Group.012",
+      "Math.085",
+      "Group.013",
+      "Math.086",
+      "Group.014",
+      "Math.087",
+      "Group.015",
+      "fall",
+      "Math.088",
+      "Combine XYZ.002",
+      "slid",
+    }
+  }
+
+  node "Group Input" [NodeGroupInput] @(-3236, -3520) {
+    outputs {
+      (1: "iterations") = 0,
+      (2: "rain") = 0.0,
+      (3: "evaporation") = 0.0,
+      (4: "capacity") = 0.0,
+      (5: "erosion") = 0.0,
+      (6: "deposition") = 0.0,
+      (7: "courant") = 0.0,
+      (8: "slope") = 0.0,
+      (9: "thermal") = 0.0,
+    }
+  }
+
+  node "Group Output" [NodeGroupOutput] @(14070, -3076) {
+    inputs {
+      (0: "Geometry") -> "Repeat"(0: "ground"),
+    }
+  }
+
+  node "Domain Size" [GeometryNodeAttributeDomainSize] @(-2946, -1551) {
+    inputs {
+      (0: "Geometry") -> "Group Input"(0: "terrain"),
+    }
+  }
+
+  node "Math" [ShaderNodeMath] @(-2756, -1518) {
+    operation = "SQRT"
+    inputs {
+      (0: "Value") -> "Domain Size"(0: "Point Count"),
+    }
+  }
+
+  node "Math.001" [ShaderNodeMath] @(-2566, -1485) {
+    inputs {
+      (0: "Value") -> "Math"(0: "Value"),
+    }
+  }
+
+  node "n" [ShaderNodeMath] @(-2364, -1452) {
+    operation = "FLOOR"
+    inputs {
+      (0: "Value") -> "Math.001"(0: "Value"),
+    }
+  }
+
+  node "box" [GeometryNodeBoundBox] @(-2566, -1127) {
+    inputs {
+      (0: "Geometry") -> "Group Input"(0: "terrain"),
+    }
+  }
+
+  node "Separate XYZ" [ShaderNodeSeparateXYZ] @(-2364, -1094) {
+    inputs {
+      (0: "Vector") -> "box"(2: "Max"),
+    }
+  }
+
+  node "Separate XYZ.001" [ShaderNodeSeparateXYZ] @(-2364, -1273) {
+    inputs {
+      (0: "Vector") -> "box"(1: "Min"),
+    }
+  }
+
+  node "Math.002" [ShaderNodeMath] @(-2149, -1061) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "Separate XYZ"(0: "X"),
+      (1: "Value") -> "Separate XYZ.001"(0: "X"),
+    }
+  }
+
+  node "Math.003" [ShaderNodeMath] @(-2149, -1419) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "n"(0: "Value"),
+      (1: "Value") = 1.0,
+    }
+  }
+
+  node "l" [ShaderNodeMath] @(-1946, -1028) {
+    operation = "DIVIDE"
+    inputs {
+      (0: "Value") -> "Math.002"(0: "Value"),
+      (1: "Value") -> "Math.003"(0: "Value"),
+    }
+  }
+
+  node "Math.004" [ShaderNodeMath] @(-1744, -995) {
+    operation = "DIVIDE"
+    inputs {
+      (0: "Value") -> "l"(0: "Value"),
+      (1: "Value") = 9.8100004196167,
+    }
+  }
+
+  node "Math.005" [ShaderNodeMath] @(-1554, -962) {
+    operation = "SQRT"
+    inputs {
+      (0: "Value") -> "Math.004"(0: "Value"),
+    }
+  }
+
+  node "dt" [ShaderNodeMath] @(-1351, -907) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Group Input"(7: "courant"),
+      (1: "Value") -> "Math.005"(0: "Value"),
+    }
+  }
+
+  node "water" [GeometryNodeInputNamedAttribute] @(-1136, -2569) {
+    inputs {
+      (0: "Name") = "water",
+    }
+  }
+
+  node "sediment" [GeometryNodeInputNamedAttribute] @(2166, -3225) {
+    inputs {
+      (0: "Name") = "sediment",
+    }
+  }
+
+  node "Named Attribute" [GeometryNodeInputNamedAttribute] @(-921, -586) {
+    data_type = "FLOAT_COLOR"
+    inputs {
+      (0: "Name") = "flux",
+    }
+  }
+
+  node "a" [FunctionNodeSeparateColor] @(-721, -487) {
+    inputs {
+      (0: "Color") -> "Named Attribute"(0: "Attribute"),
+    }
+  }
+
+  node "Named Attribute.001" [GeometryNodeInputNamedAttribute] @(-921, -3232) {
+    data_type = "FLOAT_COLOR"
+    inputs {
+      (0: "Name") = "diagonal flux",
+    }
+  }
+
+  node "d" [FunctionNodeSeparateColor] @(-721, -3133) {
+    inputs {
+      (0: "Color") -> "Named Attribute.001"(0: "Attribute"),
+    }
+  }
+
+  node "Math.006" [ShaderNodeMath] @(-1136, -852) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Group Input"(2: "rain"),
+      (1: "Value") -> "dt"(0: "Value"),
+    }
+  }
+
+  node "Math.007" [ShaderNodeMath] @(-921, -797) {
+    inputs {
+      (0: "Value") -> "water"(0: "Attribute"),
+      (1: "Value") -> "Math.006"(0: "Value"),
+    }
+  }
+
+  node "Position" [GeometryNodeInputPosition] @(-389, -2048) {
+  }
+
+  node "Separate XYZ.002" [ShaderNodeSeparateXYZ] @(-199, -1971) {
+    inputs {
+      (0: "Vector") -> "Position"(0: "Position"),
+    }
+  }
+
+  node "surface" [ShaderNodeMath] @(-9, -1982) {
+    inputs {
+      (0: "Value") -> "Separate XYZ.002"(2: "Z"),
+      (1: "Value") -> "water"(0: "Attribute"),
+    }
+  }
+
+  node "Math.008" [ShaderNodeMath] @(281, -847) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "dt"(0: "Value"),
+      (1: "Value") = 9.8100004196167,
+    }
+  }
+
+  node "side" [ShaderNodeMath] @(571, -814) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Math.008"(0: "Value"),
+      (1: "Value") -> "l"(0: "Value"),
+    }
+  }
+
+  node "Math.009" [ShaderNodeMath] @(1026, -2245) {
+    operation = "SQRT"
+    inputs {
+      (0: "Value") = 2.0,
+    }
+  }
+
+  node "diagonal" [ShaderNodeMath] @(1216, -2238) {
+    operation = "DIVIDE"
+    inputs {
+      (0: "Value") -> "side"(0: "Value"),
+      (1: "Value") -> "Math.009"(0: "Value"),
+    }
+  }
+
+  node "Math.034" [ShaderNodeMath] @(2973, -1735) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "water"(0: "Attribute"),
+      (1: "Value") -> "l"(0: "Value"),
+    }
+  }
+
+  node "Math.035" [ShaderNodeMath] @(3163, -1702) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Math.034"(0: "Value"),
+      (1: "Value") -> "l"(0: "Value"),
+    }
+  }
+
+  node "Math.056" [ShaderNodeMath] @(5455, -2827) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "l"(0: "Value"),
+      (1: "Value") -> "l"(0: "Value"),
+    }
+  }
+
+  node "Math.059" [ShaderNodeMath] @(6025, -2391) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "sediment"(0: "Attribute"),
+      (1: "Value") -> "dt"(0: "Value"),
+    }
+  }
+
+  node "Math.060" [ShaderNodeMath] @(5645, -2299) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "water"(0: "Attribute"),
+      (1: "Value") -> "l"(0: "Value"),
+    }
+  }
+
+  node "Math.061" [ShaderNodeMath] @(5835, -2266) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Math.060"(0: "Value"),
+      (1: "Value") -> "l"(0: "Value"),
+    }
+  }
+
+  node "Math.062" [ShaderNodeMath] @(6025, -2233) {
+    operation = "MAXIMUM"
+    inputs {
+      (0: "Value") -> "Math.061"(0: "Value"),
+      (1: "Value") = 9.999999717180685e-10,
+    }
+  }
+
+  node "Math.063" [ShaderNodeMath] @(6215, -2268) {
+    operation = "DIVIDE"
+    inputs {
+      (0: "Value") -> "Math.059"(0: "Value"),
+      (1: "Value") -> "Math.062"(0: "Value"),
+    }
+  }
+
+  node "Normal" [GeometryNodeInputNormal] @(7819, -3262) {
+  }
+
+  node "Separate XYZ.003" [ShaderNodeSeparateXYZ] @(8009, -3184) {
+    inputs {
+      (0: "Vector") -> "Normal"(0: "Normal"),
+    }
+  }
+
+  node "Normal.001" [GeometryNodeInputNormal] @(7819, -3440) {
+  }
+
+  node "Separate XYZ.004" [ShaderNodeSeparateXYZ] @(8009, -3364) {
+    inputs {
+      (0: "Vector") -> "Normal.001"(0: "Normal"),
+    }
+  }
+
+  node "Math.071" [ShaderNodeMath] @(8199, -3274) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Separate XYZ.003"(2: "Z"),
+      (1: "Value") -> "Separate XYZ.004"(2: "Z"),
+    }
+  }
+
+  node "Math.072" [ShaderNodeMath] @(8389, -3219) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") = 1.0,
+      (1: "Value") -> "Math.071"(0: "Value"),
+    }
+  }
+
+  node "Math.073" [ShaderNodeMath] @(8579, -3186) {
+    operation = "SQRT"
+    inputs {
+      (0: "Value") -> "Math.072"(0: "Value"),
+    }
+  }
+
+  node "tilt" [ShaderNodeMath] @(8769, -3153) {
+    operation = "MAXIMUM"
+    inputs {
+      (0: "Value") -> "Math.073"(0: "Value"),
+      (1: "Value") = 0.05000000074505806,
+    }
+  }
+
+  node "Math.074" [ShaderNodeMath] @(8959, -3098) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Group Input"(4: "capacity"),
+      (1: "Value") -> "tilt"(0: "Value"),
+    }
+  }
+
+  node "Named Attribute.002" [GeometryNodeInputNamedAttribute] @(8959, -3256) {
+    inputs {
+      (0: "Name") = "speed",
+    }
+  }
+
+  node "Math.075" [ShaderNodeMath] @(9149, -3160) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Math.074"(0: "Value"),
+      (1: "Value") -> "Named Attribute.002"(0: "Attribute"),
+    }
+  }
+
+  node "carry" [ShaderNodeMath] @(9339, -3128) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Math.075"(0: "Value"),
+      (1: "Value") -> "water"(0: "Attribute"),
+    }
+  }
+
+  node "Compare" [FunctionNodeCompare] @(9529, -2993) {
+    inputs {
+      (0: "A") -> "carry"(0: "Value"),
+      (1: "B") -> "sediment"(0: "Attribute"),
+    }
+  }
+
+  node "Switch" [GeometryNodeSwitch] @(9719, -2960) {
+    inputs {
+      (0: "Switch") -> "Compare"(0: "Result"),
+      (1: "False") -> "Group Input"(6: "deposition"),
+      (2: "True") -> "Group Input"(5: "erosion"),
+    }
+  }
+
+  node "Math.076" [ShaderNodeMath] @(9719, -3141) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "carry"(0: "Value"),
+      (1: "Value") -> "sediment"(0: "Attribute"),
+    }
+  }
+
+  node "taken" [ShaderNodeMath] @(9909, -3040) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Switch"(0: "Output"),
+      (1: "Value") -> "Math.076"(0: "Value"),
+    }
+  }
+
+  node "Math.079" [ShaderNodeMath] @(10479, -3194) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Group Input"(3: "evaporation"),
+      (1: "Value") -> "dt"(0: "Value"),
+    }
+  }
+
+  node "Math.080" [ShaderNodeMath] @(10669, -3140) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") = 1.0,
+      (1: "Value") -> "Math.079"(0: "Value"),
+    }
+  }
+
+  node "Math.081" [ShaderNodeMath] @(10869, -3084) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "water"(0: "Attribute"),
+      (1: "Value") -> "Math.080"(0: "Value"),
+    }
+  }
+
+  node "t" [ShaderNodeMath] @(11455, -3552) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Group Input"(8: "slope"),
+      (1: "Value") -> "l"(0: "Value"),
+    }
+  }
+
+  repeat "Repeat" @(-2946, -699) {
+    iterations -> "Group Input"(1: "iterations")
+    items {
+      "ground": [NodeSocketGeometry] -> "Group Input"(0: "terrain"),
+    }
+
+    node "wet" [GeometryNodeStoreNamedAttribute] @(-731, -688) {
+      inputs {
+        (0: "Geometry") -> "repeat"(0: "ground"),
+        (2: "Name") = "water",
+        (3: "Value") -> "Math.007"(0: "Value"),
+      }
+    }
+
+    node "Group" [GeometryNodeGroup] @(281, -472) {
+      node_tree = "neighbour"
+      inputs {
+        (0: "grid") -> "wet"(0: "Geometry"),
+        (1: "v") -> "surface"(0: "Value"),
+        (2: "di") = -1,
+        (3: "dj") = 0,
+        (4: "n") -> "n"(0: "Value"),
+        (5: "edge") -> "surface"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.010" [ShaderNodeMath] @(571, -417) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "surface"(0: "Value"),
+        (1: "Value") -> "Group"(0: "Float"),
+      }
+    }
+
+    node "Math.011" [ShaderNodeMath] @(836, -362) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "side"(0: "Value"),
+        (1: "Value") -> "Math.010"(0: "Value"),
+      }
+    }
+
+    node "Math.012" [ShaderNodeMath] @(1026, -307) {
+      inputs {
+        (0: "Value") -> "a"(0: "Red"),
+        (1: "Value") -> "Math.011"(0: "Value"),
+      }
+    }
+
+    node "fl" [ShaderNodeMath] @(1216, -274) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.012"(0: "Value"),
+        (1: "Value") = 0.0,
+      }
+    }
+
+    node "Group.001" [GeometryNodeGroup] @(281, -1027) {
+      node_tree = "neighbour"
+      inputs {
+        (0: "grid") -> "wet"(0: "Geometry"),
+        (1: "v") -> "surface"(0: "Value"),
+        (2: "di") = 1,
+        (3: "dj") = 0,
+        (4: "n") -> "n"(0: "Value"),
+        (5: "edge") -> "surface"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.013" [ShaderNodeMath] @(571, -972) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "surface"(0: "Value"),
+        (1: "Value") -> "Group.001"(0: "Float"),
+      }
+    }
+
+    node "Math.014" [ShaderNodeMath] @(836, -724) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "side"(0: "Value"),
+        (1: "Value") -> "Math.013"(0: "Value"),
+      }
+    }
+
+    node "Math.015" [ShaderNodeMath] @(1026, -669) {
+      inputs {
+        (0: "Value") -> "a"(1: "Green"),
+        (1: "Value") -> "Math.014"(0: "Value"),
+      }
+    }
+
+    node "fr" [ShaderNodeMath] @(1216, -636) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.015"(0: "Value"),
+        (1: "Value") = 0.0,
+      }
+    }
+
+    node "Group.002" [GeometryNodeGroup] @(281, -1277) {
+      node_tree = "neighbour"
+      inputs {
+        (0: "grid") -> "wet"(0: "Geometry"),
+        (1: "v") -> "surface"(0: "Value"),
+        (2: "di") = 0,
+        (3: "dj") = -1,
+        (4: "n") -> "n"(0: "Value"),
+        (5: "edge") -> "surface"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.016" [ShaderNodeMath] @(571, -1434) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "surface"(0: "Value"),
+        (1: "Value") -> "Group.002"(0: "Float"),
+      }
+    }
+
+    node "Math.017" [ShaderNodeMath] @(836, -1148) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "side"(0: "Value"),
+        (1: "Value") -> "Math.016"(0: "Value"),
+      }
+    }
+
+    node "Math.018" [ShaderNodeMath] @(1216, -1093) {
+      inputs {
+        (0: "Value") -> "a"(2: "Blue"),
+        (1: "Value") -> "Math.017"(0: "Value"),
+      }
+    }
+
+    node "fd" [ShaderNodeMath] @(1468, -1060) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.018"(0: "Value"),
+        (1: "Value") = 0.0,
+      }
+    }
+
+    node "Group.003" [GeometryNodeGroup] @(281, -222) {
+      node_tree = "neighbour"
+      inputs {
+        (0: "grid") -> "wet"(0: "Geometry"),
+        (1: "v") -> "surface"(0: "Value"),
+        (2: "di") = 0,
+        (3: "dj") = 1,
+        (4: "n") -> "n"(0: "Value"),
+        (5: "edge") -> "surface"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.019" [ShaderNodeMath] @(571, -167) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "surface"(0: "Value"),
+        (1: "Value") -> "Group.003"(0: "Float"),
+      }
+    }
+
+    node "Math.020" [ShaderNodeMath] @(836, -112) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "side"(0: "Value"),
+        (1: "Value") -> "Math.019"(0: "Value"),
+      }
+    }
+
+    node "Math.021" [ShaderNodeMath] @(1468, -778) {
+      inputs {
+        (0: "Value") -> "a"(3: "Alpha"),
+        (1: "Value") -> "Math.020"(0: "Value"),
+      }
+    }
+
+    node "fu" [ShaderNodeMath] @(1696, -1003) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.021"(0: "Value"),
+        (1: "Value") = 0.0,
+      }
+    }
+
+    node "Group.004" [GeometryNodeGroup] @(281, -1940) {
+      node_tree = "neighbour"
+      inputs {
+        (0: "grid") -> "wet"(0: "Geometry"),
+        (1: "v") -> "surface"(0: "Value"),
+        (2: "di") = -1,
+        (3: "dj") = -1,
+        (4: "n") -> "n"(0: "Value"),
+        (5: "edge") -> "surface"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.022" [ShaderNodeMath] @(571, -1866) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "surface"(0: "Value"),
+        (1: "Value") -> "Group.004"(0: "Float"),
+      }
+    }
+
+    node "Math.023" [ShaderNodeMath] @(1468, -1779) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "diagonal"(0: "Value"),
+        (1: "Value") -> "Math.022"(0: "Value"),
+      }
+    }
+
+    node "Math.024" [ShaderNodeMath] @(1696, -1724) {
+      inputs {
+        (0: "Value") -> "d"(0: "Red"),
+        (1: "Value") -> "Math.023"(0: "Value"),
+      }
+    }
+
+    node "fdl" [ShaderNodeMath] @(1898, -1691) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.024"(0: "Value"),
+        (1: "Value") = 0.0,
+      }
+    }
+
+    node "Group.005" [GeometryNodeGroup] @(281, -2477) {
+      node_tree = "neighbour"
+      inputs {
+        (0: "grid") -> "wet"(0: "Geometry"),
+        (1: "v") -> "surface"(0: "Value"),
+        (2: "di") = 1,
+        (3: "dj") = 1,
+        (4: "n") -> "n"(0: "Value"),
+        (5: "edge") -> "surface"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.025" [ShaderNodeMath] @(571, -2422) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "surface"(0: "Value"),
+        (1: "Value") -> "Group.005"(0: "Float"),
+      }
+    }
+
+    node "Math.026" [ShaderNodeMath] @(1468, -2301) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "diagonal"(0: "Value"),
+        (1: "Value") -> "Math.025"(0: "Value"),
+      }
+    }
+
+    node "Math.027" [ShaderNodeMath] @(1898, -2246) {
+      inputs {
+        (0: "Value") -> "d"(1: "Green"),
+        (1: "Value") -> "Math.026"(0: "Value"),
+      }
+    }
+
+    node "fur" [ShaderNodeMath] @(2113, -2213) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.027"(0: "Value"),
+        (1: "Value") = 0.0,
+      }
+    }
+
+    node "Group.006" [GeometryNodeGroup] @(281, -2190) {
+      node_tree = "neighbour"
+      inputs {
+        (0: "grid") -> "wet"(0: "Geometry"),
+        (1: "v") -> "surface"(0: "Value"),
+        (2: "di") = 1,
+        (3: "dj") = -1,
+        (4: "n") -> "n"(0: "Value"),
+        (5: "edge") -> "surface"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.028" [ShaderNodeMath] @(571, -2135) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "surface"(0: "Value"),
+        (1: "Value") -> "Group.006"(0: "Float"),
+      }
+    }
+
+    node "Math.029" [ShaderNodeMath] @(1468, -2110) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "diagonal"(0: "Value"),
+        (1: "Value") -> "Math.028"(0: "Value"),
+      }
+    }
+
+    node "Math.030" [ShaderNodeMath] @(2113, -2055) {
+      inputs {
+        (0: "Value") -> "d"(2: "Blue"),
+        (1: "Value") -> "Math.029"(0: "Value"),
+      }
+    }
+
+    node "fdr" [ShaderNodeMath] @(2341, -2180) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.030"(0: "Value"),
+        (1: "Value") = 0.0,
+      }
+    }
+
+    node "Group.007" [GeometryNodeGroup] @(281, -2727) {
+      node_tree = "neighbour"
+      inputs {
+        (0: "grid") -> "wet"(0: "Geometry"),
+        (1: "v") -> "surface"(0: "Value"),
+        (2: "di") = -1,
+        (3: "dj") = 1,
+        (4: "n") -> "n"(0: "Value"),
+        (5: "edge") -> "surface"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.031" [ShaderNodeMath] @(571, -2672) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "surface"(0: "Value"),
+        (1: "Value") -> "Group.007"(0: "Float"),
+      }
+    }
+
+    node "Math.032" [ShaderNodeMath] @(1468, -2617) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "diagonal"(0: "Value"),
+        (1: "Value") -> "Math.031"(0: "Value"),
+      }
+    }
+
+    node "Math.033" [ShaderNodeMath] @(2341, -2562) {
+      inputs {
+        (0: "Value") -> "d"(3: "Alpha"),
+        (1: "Value") -> "Math.032"(0: "Value"),
+      }
+    }
+
+    node "ful" [ShaderNodeMath] @(2556, -2529) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.033"(0: "Value"),
+        (1: "Value") = 0.0,
+      }
+    }
+
+    node "Math.036" [ShaderNodeMath] @(1468, -1580) {
+      inputs {
+        (0: "Value") -> "fl"(0: "Value"),
+        (1: "Value") -> "fr"(0: "Value"),
+      }
+    }
+
+    node "Math.037" [ShaderNodeMath] @(1696, -1457) {
+      inputs {
+        (0: "Value") -> "Math.036"(0: "Value"),
+        (1: "Value") -> "fd"(0: "Value"),
+      }
+    }
+
+    node "Math.038" [ShaderNodeMath] @(1898, -1424) {
+      inputs {
+        (0: "Value") -> "Math.037"(0: "Value"),
+        (1: "Value") -> "fu"(0: "Value"),
+      }
+    }
+
+    node "Math.039" [ShaderNodeMath] @(2113, -1459) {
+      inputs {
+        (0: "Value") -> "Math.038"(0: "Value"),
+        (1: "Value") -> "fdl"(0: "Value"),
+      }
+    }
+
+    node "Math.040" [ShaderNodeMath] @(2341, -1539) {
+      inputs {
+        (0: "Value") -> "Math.039"(0: "Value"),
+        (1: "Value") -> "fur"(0: "Value"),
+      }
+    }
+
+    node "Math.041" [ShaderNodeMath] @(2556, -1506) {
+      inputs {
+        (0: "Value") -> "Math.040"(0: "Value"),
+        (1: "Value") -> "fdr"(0: "Value"),
+      }
+    }
+
+    node "Math.042" [ShaderNodeMath] @(2783, -1926) {
+      inputs {
+        (0: "Value") -> "Math.041"(0: "Value"),
+        (1: "Value") -> "ful"(0: "Value"),
+      }
+    }
+
+    node "Math.043" [ShaderNodeMath] @(2973, -1893) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "Math.042"(0: "Value"),
+        (1: "Value") -> "dt"(0: "Value"),
+      }
+    }
+
+    node "Math.044" [ShaderNodeMath] @(3163, -1860) {
+      inputs {
+        (0: "Value") -> "Math.043"(0: "Value"),
+        (1: "Value") = 9.999999974752427e-07,
+      }
+    }
+
+    node "Math.045" [ShaderNodeMath] @(3353, -1737) {
+      operation = "DIVIDE"
+      inputs {
+        (0: "Value") -> "Math.035"(0: "Value"),
+        (1: "Value") -> "Math.044"(0: "Value"),
+      }
+    }
+
+    node "k" [ShaderNodeMath] @(3543, -1704) {
+      operation = "MINIMUM"
+      inputs {
+        (0: "Value") -> "Math.045"(0: "Value"),
+        (1: "Value") = 1.0,
+      }
+    }
+
+    node "Math.046" [ShaderNodeMath] @(3833, -241) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "fl"(0: "Value"),
+        (1: "Value") -> "k"(0: "Value"),
+      }
+    }
+
+    node "Math.047" [ShaderNodeMath] @(3833, -540) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "fr"(0: "Value"),
+        (1: "Value") -> "k"(0: "Value"),
+      }
+    }
+
+    node "Math.048" [ShaderNodeMath] @(3833, -812) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "fd"(0: "Value"),
+        (1: "Value") -> "k"(0: "Value"),
+      }
+    }
+
+    node "Math.049" [ShaderNodeMath] @(3833, -1570) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "fu"(0: "Value"),
+        (1: "Value") -> "k"(0: "Value"),
+      }
+    }
+
+    node "Combine Color" [FunctionNodeCombineColor] @(4086, -417) {
+      inputs {
+        (0: "Red") -> "Math.046"(0: "Value"),
+        (1: "Green") -> "Math.047"(0: "Value"),
+        (2: "Blue") -> "Math.048"(0: "Value"),
+        (3: "Alpha") -> "Math.049"(0: "Value"),
+      }
+    }
+
+    node "Math.050" [ShaderNodeMath] @(3833, -1830) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "fdl"(0: "Value"),
+        (1: "Value") -> "k"(0: "Value"),
+      }
+    }
+
+    node "Math.051" [ShaderNodeMath] @(3833, -2719) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "fur"(0: "Value"),
+        (1: "Value") -> "k"(0: "Value"),
+      }
+    }
+
+    node "Math.052" [ShaderNodeMath] @(3833, -2877) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "fdr"(0: "Value"),
+        (1: "Value") -> "k"(0: "Value"),
+      }
+    }
+
+    node "Math.053" [ShaderNodeMath] @(3833, -3035) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "ful"(0: "Value"),
+        (1: "Value") -> "k"(0: "Value"),
+      }
+    }
+
+    node "Combine Color.001" [FunctionNodeCombineColor] @(4086, -2729) {
+      inputs {
+        (0: "Red") -> "Math.050"(0: "Value"),
+        (1: "Green") -> "Math.051"(0: "Value"),
+        (2: "Blue") -> "Math.052"(0: "Value"),
+        (3: "Alpha") -> "Math.053"(0: "Value"),
+      }
+    }
+
+    node "c" [GeometryNodeCaptureAttribute] @(4301, -1395) {
+      active_index = 1
+      inputs {
+        (0: "Geometry") -> "wet"(0: "Geometry"),
+        "sides": [NodeSocketBool],
+        "diagonals": [NodeSocketColor] -> "Combine Color"(0: "Color"),
+        (3: "diagonals") -> "Combine Color.001"(0: "Color"),
+      }
+      outputs {
+        "sides": [NodeSocketBool],
+        "diagonals": [NodeSocketColor],
+        (3: "diagonals") = (0.800000011920929, 0.800000011920929, 0.800000011920929, 1.0),
+      }
+    }
+
+    node "Store Named Attribute" [GeometryNodeStoreNamedAttribute] @(4491, -1334) {
+      data_type = "FLOAT_COLOR"
+      inputs {
+        (0: "Geometry") -> "c"(0: "Geometry"),
+        (2: "Name") = "flux",
+        (3: "Value") -> "c"(2: "sides"),
+      }
+    }
+
+    node "flowing" [GeometryNodeStoreNamedAttribute] @(4701, -1340) {
+      data_type = "FLOAT_COLOR"
+      inputs {
+        (0: "Geometry") -> "Store Named Attribute"(0: "Geometry"),
+        (2: "Name") = "diagonal flux",
+        (3: "Value") -> "c"(3: "diagonals"),
+      }
+    }
+
+    node "flow" [GeometryNodeGroup] @(5075, -2835) {
+      node_tree = "pipes"
+      inputs {
+        (0: "grid") -> "flowing"(0: "Geometry"),
+        (1: "n") -> "n"(0: "Value"),
+        (2: "scale") = 1.0,
+      }
+      outputs {
+        (0: "in_") = 0.0,
+        (1: "out") = 0.0,
+        (2: "x") = 0.0,
+        (3: "y") = 0.0,
+      }
+    }
+
+    node "Math.054" [ShaderNodeMath] @(5265, -2724) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "flow"(0: "in_"),
+        (1: "Value") -> "flow"(1: "out"),
+      }
+    }
+
+    node "Math.055" [ShaderNodeMath] @(5455, -2669) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "dt"(0: "Value"),
+        (1: "Value") -> "Math.054"(0: "Value"),
+      }
+    }
+
+    node "Math.057" [ShaderNodeMath] @(5645, -2704) {
+      operation = "DIVIDE"
+      inputs {
+        (0: "Value") -> "Math.055"(0: "Value"),
+        (1: "Value") -> "Math.056"(0: "Value"),
+      }
+    }
+
+    node "Math.058" [ShaderNodeMath] @(5835, -2649) {
+      inputs {
+        (0: "Value") -> "water"(0: "Attribute"),
+        (1: "Value") -> "Math.057"(0: "Value"),
+      }
+    }
+
+    node "depth" [ShaderNodeMath] @(6025, -2616) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.058"(0: "Value"),
+        (1: "Value") = 0.0,
+      }
+    }
+
+    node "carried" [GeometryNodeGroup] @(6405, -2125) {
+      node_tree = "pipes"
+      inputs {
+        (0: "grid") -> "flowing"(0: "Geometry"),
+        (1: "n") -> "n"(0: "Value"),
+        (2: "scale") -> "Math.063"(0: "Value"),
+      }
+      outputs {
+        (0: "in_") = 0.0,
+        (1: "out") = 0.0,
+        (2: "x") = 0.0,
+        (3: "y") = 0.0,
+      }
+    }
+
+    node "Math.064" [ShaderNodeMath] @(6215, -2505) {
+      inputs {
+        (0: "Value") -> "water"(0: "Attribute"),
+        (1: "Value") -> "depth"(0: "Value"),
+      }
+    }
+
+    node "Math.065" [ShaderNodeMath] @(6405, -2472) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "Math.064"(0: "Value"),
+      }
+    }
+
+    node "mean" [ShaderNodeMath] @(6607, -2439) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.065"(0: "Value"),
+        (1: "Value") = 0.0010000000474974513,
+      }
+    }
+
+    node "Math.066" [ShaderNodeMath] @(6607, -2059) {
+      inputs {
+        (0: "Value") -> "sediment"(0: "Attribute"),
+        (1: "Value") -> "carried"(0: "in_"),
+      }
+    }
+
+    node "Math.067" [ShaderNodeMath] @(6797, -2064) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "Math.066"(0: "Value"),
+        (1: "Value") -> "carried"(1: "out"),
+      }
+    }
+
+    node "Store Named Attribute.001" [GeometryNodeStoreNamedAttribute] @(6987, -1965) {
+      inputs {
+        (0: "Geometry") -> "flowing"(0: "Geometry"),
+        (2: "Name") = "sediment",
+        (3: "Value") -> "Math.067"(0: "Value"),
+      }
+    }
+
+    node "Combine XYZ" [ShaderNodeCombineXYZ] @(5265, -2925) {
+      inputs {
+        (0: "X") -> "flow"(2: "x"),
+        (1: "Y") -> "flow"(3: "y"),
+      }
+    }
+
+    node "Vector Math" [ShaderNodeVectorMath] @(6607, -2597) {
+      operation = "LENGTH"
+      inputs {
+        (0: "Vector") -> "Combine XYZ"(0: "Vector"),
+      }
+    }
+
+    node "Math.068" [ShaderNodeMath] @(6797, -2564) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "Vector Math"(1: "Value"),
+      }
+    }
+
+    node "Math.069" [ShaderNodeMath] @(6797, -2384) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "l"(0: "Value"),
+        (1: "Value") -> "mean"(0: "Value"),
+      }
+    }
+
+    node "Math.070" [ShaderNodeMath] @(6997, -2430) {
+      operation = "DIVIDE"
+      inputs {
+        (0: "Value") -> "Math.068"(0: "Value"),
+        (1: "Value") -> "Math.069"(0: "Value"),
+      }
+    }
+
+    node "Store Named Attribute.002" [GeometryNodeStoreNamedAttribute] @(7222, -2129) {
+      inputs {
+        (0: "Geometry") -> "Store Named Attribute.001"(0: "Geometry"),
+        (2: "Name") = "speed",
+        (3: "Value") -> "Math.070"(0: "Value"),
+      }
+    }
+
+    node "moving" [GeometryNodeStoreNamedAttribute] @(7445, -2183) {
+      inputs {
+        (0: "Geometry") -> "Store Named Attribute.002"(0: "Geometry"),
+        (2: "Name") = "water",
+        (3: "Value") -> "depth"(0: "Value"),
+      }
+    }
+
+    node "e" [GeometryNodeCaptureAttribute] @(10099, -2896) {
+      inputs {
+        (0: "Geometry") -> "moving"(0: "Geometry"),
+        "taken": [NodeSocketBool],
+        (2: "taken") -> "taken"(0: "Value"),
+      }
+      outputs {
+        "taken": [NodeSocketBool],
+        (2: "taken") = 0.0,
+      }
+    }
+
+    node "Math.077" [ShaderNodeMath] @(10289, -2938) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "e"(2: "taken"),
+        (1: "Value") = -1.0,
+      }
+    }
+
+    node "Combine XYZ.001" [ShaderNodeCombineXYZ] @(10479, -2860) {
+      inputs {
+        (2: "Z") -> "Math.077"(0: "Value"),
+      }
+    }
+
+    node "Set Position" [GeometryNodeSetPosition] @(10669, -2764) {
+      inputs {
+        (0: "Geometry") -> "e"(0: "Geometry"),
+        (3: "Offset") -> "Combine XYZ.001"(0: "Vector"),
+      }
+    }
+
+    node "Math.078" [ShaderNodeMath] @(10669, -2980) {
+      inputs {
+        (0: "Value") -> "sediment"(0: "Attribute"),
+        (1: "Value") -> "e"(2: "taken"),
+      }
+    }
+
+    node "Store Named Attribute.003" [GeometryNodeStoreNamedAttribute] @(10859, -2776) {
+      inputs {
+        (0: "Geometry") -> "Set Position"(0: "Geometry"),
+        (2: "Name") = "sediment",
+        (3: "Value") -> "Math.078"(0: "Value"),
+      }
+    }
+
+    node "settled" [GeometryNodeStoreNamedAttribute] @(11081, -2812) {
+      inputs {
+        (0: "Geometry") -> "Store Named Attribute.003"(0: "Geometry"),
+        (2: "Name") = "water",
+        (3: "Value") -> "Math.081"(0: "Value"),
+      }
+    }
+
+    node "Group.008" [GeometryNodeGroup] @(11670, -3098) {
+      node_tree = "slide"
+      inputs {
+        (0: "grid") -> "settled"(0: "Geometry"),
+        (1: "di") = -1,
+        (2: "dj") = 0,
+        (3: "n") -> "n"(0: "Value"),
+        (4: "talus") -> "t"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Group.009" [GeometryNodeGroup] @(11670, -3325) {
+      node_tree = "slide"
+      inputs {
+        (0: "grid") -> "settled"(0: "Geometry"),
+        (1: "di") = 1,
+        (2: "dj") = 0,
+        (3: "n") -> "n"(0: "Value"),
+        (4: "talus") -> "t"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.082" [ShaderNodeMath] @(11873, -3168) {
+      inputs {
+        (0: "Value") -> "Group.008"(0: "Float"),
+        (1: "Value") -> "Group.009"(0: "Float"),
+      }
+    }
+
+    node "Group.010" [GeometryNodeGroup] @(11873, -3400) {
+      node_tree = "slide"
+      inputs {
+        (0: "grid") -> "settled"(0: "Geometry"),
+        (1: "di") = 0,
+        (2: "dj") = -1,
+        (3: "n") -> "n"(0: "Value"),
+        (4: "talus") -> "t"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.083" [ShaderNodeMath] @(12075, -3202) {
+      inputs {
+        (0: "Value") -> "Math.082"(0: "Value"),
+        (1: "Value") -> "Group.010"(0: "Float"),
+      }
+    }
+
+    node "Group.011" [GeometryNodeGroup] @(12075, -3474) {
+      node_tree = "slide"
+      inputs {
+        (0: "grid") -> "settled"(0: "Geometry"),
+        (1: "di") = 0,
+        (2: "dj") = 1,
+        (3: "n") -> "n"(0: "Value"),
+        (4: "talus") -> "t"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.084" [ShaderNodeMath] @(12278, -3219) {
+      inputs {
+        (0: "Value") -> "Math.083"(0: "Value"),
+        (1: "Value") -> "Group.011"(0: "Float"),
+      }
+    }
+
+    node "Group.012" [GeometryNodeGroup] @(12278, -3548) {
+      node_tree = "slide"
+      inputs {
+        (0: "grid") -> "settled"(0: "Geometry"),
+        (1: "di") = -1,
+        (2: "dj") = -1,
+        (3: "n") -> "n"(0: "Value"),
+        (4: "talus") -> "t"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.085" [ShaderNodeMath] @(12480, -3246) {
+      inputs {
+        (0: "Value") -> "Math.084"(0: "Value"),
+        (1: "Value") -> "Group.012"(0: "Float"),
+      }
+    }
+
+    node "Group.013" [GeometryNodeGroup] @(12480, -3623) {
+      node_tree = "slide"
+      inputs {
+        (0: "grid") -> "settled"(0: "Geometry"),
+        (1: "di") = 1,
+        (2: "dj") = 1,
+        (3: "n") -> "n"(0: "Value"),
+        (4: "talus") -> "t"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.086" [ShaderNodeMath] @(12683, -3282) {
+      inputs {
+        (0: "Value") -> "Math.085"(0: "Value"),
+        (1: "Value") -> "Group.013"(0: "Float"),
+      }
+    }
+
+    node "Group.014" [GeometryNodeGroup] @(12683, -3698) {
+      node_tree = "slide"
+      inputs {
+        (0: "grid") -> "settled"(0: "Geometry"),
+        (1: "di") = 1,
+        (2: "dj") = -1,
+        (3: "n") -> "n"(0: "Value"),
+        (4: "talus") -> "t"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.087" [ShaderNodeMath] @(12885, -3316) {
+      inputs {
+        (0: "Value") -> "Math.086"(0: "Value"),
+        (1: "Value") -> "Group.014"(0: "Float"),
+      }
+    }
+
+    node "Group.015" [GeometryNodeGroup] @(12885, -3772) {
+      node_tree = "slide"
+      inputs {
+        (0: "grid") -> "settled"(0: "Geometry"),
+        (1: "di") = -1,
+        (2: "dj") = 1,
+        (3: "n") -> "n"(0: "Value"),
+        (4: "talus") -> "t"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "fall" [ShaderNodeMath] @(13088, -3352) {
+      inputs {
+        (0: "Value") -> "Math.087"(0: "Value"),
+        (1: "Value") -> "Group.015"(0: "Float"),
+      }
+    }
+
+    node "Math.088" [ShaderNodeMath] @(13278, -3318) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "fall"(0: "Value"),
+        (1: "Value") -> "Group Input"(9: "thermal"),
+      }
+    }
+
+    node "Combine XYZ.002" [ShaderNodeCombineXYZ] @(13468, -3242) {
+      inputs {
+        (2: "Z") -> "Math.088"(0: "Value"),
+      }
+    }
+
+    node "slid" [GeometryNodeSetPosition] @(13658, -3142) {
+      inputs {
+        (0: "Geometry") -> "settled"(0: "Geometry"),
+        (3: "Offset") -> "Combine XYZ.002"(0: "Vector"),
+      }
+    }
+
+    outputs {
+      "ground" -> "slid"(0: "Geometry"),
+    }
+  }
+}
+tree "erode" [GeometryNodeTree] {
+  interface {
+    inputs {
+      "terrain": [NodeSocketGeometry],
+      "iterations": [NodeSocketInt] = 50,
+      "rain": [NodeSocketFloat] = 0.009999999776482582,
+      "evaporation": [NodeSocketFloat] = 0.5,
+      "capacity": [NodeSocketFloat] = 10.0,
+      "erosion": [NodeSocketFloat] = 0.019999999552965164,
+      "deposition": [NodeSocketFloat] = 0.019999999552965164,
+      "courant": [NodeSocketFloat] = 0.25,
+      "slope": [NodeSocketFloat] = 1.0,
+      "thermal": [NodeSocketFloat] = 0.05000000074505806,
+    }
+    outputs {
+      "Geometry": [NodeSocketGeometry],
+    }
+  }
+
+  frame "Flow" {
+    children {
+      "Position",
+      "Separate XYZ.002",
+      "surface",
+      "Math.008",
+      "side",
+      "Math.009",
+      "diagonal",
+      "Group",
+      "Math.010",
+      "Math.011",
+      "Math.012",
+      "fl",
+      "Group.001",
+      "Math.013",
+      "Math.014",
+      "Math.015",
+      "fr",
+      "Group.002",
+      "Math.016",
+      "Math.017",
+      "Math.018",
+      "fd",
+      "Group.003",
+      "Math.019",
+      "Math.020",
+      "Math.021",
+      "fu",
+      "Group.004",
+      "Math.022",
+      "Math.023",
+      "Math.024",
+      "fdl",
+      "Group.005",
+      "Math.025",
+      "Math.026",
+      "Math.027",
+      "fur",
+      "Group.006",
+      "Math.028",
+      "Math.029",
+      "Math.030",
+      "fdr",
+      "Group.007",
+      "Math.031",
+      "Math.032",
+      "Math.033",
+      "ful",
+      "Math.034",
+      "Math.035",
+      "Math.036",
+      "Math.037",
+      "Math.038",
+      "Math.039",
+      "Math.040",
+      "Math.041",
+      "Math.042",
+      "Math.043",
+      "Math.044",
+      "Math.045",
+      "k",
+      "Math.046",
+      "Math.047",
+      "Math.048",
+      "Math.049",
+      "Combine Color",
+      "Math.050",
+      "Math.051",
+      "Math.052",
+      "Math.053",
+      "Combine Color.001",
+      "c",
+      "Store Named Attribute",
+      "flowing",
+    }
+  }
+
+  frame "Water, sediment and velocity" {
+    children {
+      "flow",
+      "Math.054",
+      "Math.055",
+      "Math.056",
+      "Math.057",
+      "Math.058",
+      "depth",
+      "Math.059",
+      "Math.060",
+      "Math.061",
+      "Math.062",
+      "Math.063",
+      "carried",
+      "Math.064",
+      "Math.065",
+      "mean",
+      "Math.066",
+      "Math.067",
+      "Store Named Attribute.001",
+      "Combine XYZ",
+      "Vector Math",
+      "Math.068",
+      "Math.069",
+      "Math.070",
+      "Store Named Attribute.002",
+      "moving",
+    }
+  }
+
+  frame "Erosion and deposition" {
+    children {
+      "Normal",
+      "Separate XYZ.003",
+      "Normal.001",
+      "Separate XYZ.004",
+      "Math.071",
+      "Math.072",
+      "Math.073",
+      "tilt",
+      "Math.074",
+      "Named Attribute.002",
+      "Math.075",
+      "carry",
+      "Compare",
+      "Switch",
+      "Math.076",
+      "taken",
+      "e",
+      "Math.077",
+      "Combine XYZ.001",
+      "Set Position",
+      "Math.078",
+      "Store Named Attribute.003",
+      "Math.079",
+      "Math.080",
+      "Math.081",
+      "settled",
+    }
+  }
+
+  frame "Thermal erosion" {
+    children {
+      "t",
+      "Group.008",
+      "Group.009",
+      "Math.082",
+      "Group.010",
+      "Math.083",
+      "Group.011",
+      "Math.084",
+      "Group.012",
+      "Math.085",
+      "Group.013",
+      "Math.086",
+      "Group.014",
+      "Math.087",
+      "Group.015",
+      "fall",
+      "Math.088",
+      "Combine XYZ.002",
+      "slid",
+    }
+  }
+
+  node "Group Input" [NodeGroupInput] @(-3236, -3520) {
+    outputs {
+      (1: "iterations") = 0,
+      (2: "rain") = 0.0,
+      (3: "evaporation") = 0.0,
+      (4: "capacity") = 0.0,
+      (5: "erosion") = 0.0,
+      (6: "deposition") = 0.0,
+      (7: "courant") = 0.0,
+      (8: "slope") = 0.0,
+      (9: "thermal") = 0.0,
+    }
+  }
+
+  node "Group Output" [NodeGroupOutput] @(14070, -3076) {
+    inputs {
+      (0: "Geometry") -> "Repeat"(0: "ground"),
+    }
+  }
+
+  node "Domain Size" [GeometryNodeAttributeDomainSize] @(-2946, -1551) {
+    inputs {
+      (0: "Geometry") -> "Group Input"(0: "terrain"),
+    }
+  }
+
+  node "Math" [ShaderNodeMath] @(-2756, -1518) {
+    operation = "SQRT"
+    inputs {
+      (0: "Value") -> "Domain Size"(0: "Point Count"),
+    }
+  }
+
+  node "Math.001" [ShaderNodeMath] @(-2566, -1485) {
+    inputs {
+      (0: "Value") -> "Math"(0: "Value"),
+    }
+  }
+
+  node "n" [ShaderNodeMath] @(-2364, -1452) {
+    operation = "FLOOR"
+    inputs {
+      (0: "Value") -> "Math.001"(0: "Value"),
+    }
+  }
+
+  node "box" [GeometryNodeBoundBox] @(-2566, -1127) {
+    inputs {
+      (0: "Geometry") -> "Group Input"(0: "terrain"),
+    }
+  }
+
+  node "Separate XYZ" [ShaderNodeSeparateXYZ] @(-2364, -1094) {
+    inputs {
+      (0: "Vector") -> "box"(2: "Max"),
+    }
+  }
+
+  node "Separate XYZ.001" [ShaderNodeSeparateXYZ] @(-2364, -1273) {
+    inputs {
+      (0: "Vector") -> "box"(1: "Min"),
+    }
+  }
+
+  node "Math.002" [ShaderNodeMath] @(-2149, -1061) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "Separate XYZ"(0: "X"),
+      (1: "Value") -> "Separate XYZ.001"(0: "X"),
+    }
+  }
+
+  node "Math.003" [ShaderNodeMath] @(-2149, -1419) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "n"(0: "Value"),
+      (1: "Value") = 1.0,
+    }
+  }
+
+  node "l" [ShaderNodeMath] @(-1946, -1028) {
+    operation = "DIVIDE"
+    inputs {
+      (0: "Value") -> "Math.002"(0: "Value"),
+      (1: "Value") -> "Math.003"(0: "Value"),
+    }
+  }
+
+  node "Math.004" [ShaderNodeMath] @(-1744, -995) {
+    operation = "DIVIDE"
+    inputs {
+      (0: "Value") -> "l"(0: "Value"),
+      (1: "Value") = 9.8100004196167,
+    }
+  }
+
+  node "Math.005" [ShaderNodeMath] @(-1554, -962) {
+    operation = "SQRT"
+    inputs {
+      (0: "Value") -> "Math.004"(0: "Value"),
+    }
+  }
+
+  node "dt" [ShaderNodeMath] @(-1351, -907) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Group Input"(7: "courant"),
+      (1: "Value") -> "Math.005"(0: "Value"),
+    }
+  }
+
+  node "water" [GeometryNodeInputNamedAttribute] @(-1136, -2569) {
+    inputs {
+      (0: "Name") = "water",
+    }
+  }
+
+  node "sediment" [GeometryNodeInputNamedAttribute] @(2166, -3225) {
+    inputs {
+      (0: "Name") = "sediment",
+    }
+  }
+
+  node "Named Attribute" [GeometryNodeInputNamedAttribute] @(-921, -586) {
+    data_type = "FLOAT_COLOR"
+    inputs {
+      (0: "Name") = "flux",
+    }
+  }
+
+  node "a" [FunctionNodeSeparateColor] @(-721, -487) {
+    inputs {
+      (0: "Color") -> "Named Attribute"(0: "Attribute"),
+    }
+  }
+
+  node "Named Attribute.001" [GeometryNodeInputNamedAttribute] @(-921, -3232) {
+    data_type = "FLOAT_COLOR"
+    inputs {
+      (0: "Name") = "diagonal flux",
+    }
+  }
+
+  node "d" [FunctionNodeSeparateColor] @(-721, -3133) {
+    inputs {
+      (0: "Color") -> "Named Attribute.001"(0: "Attribute"),
+    }
+  }
+
+  node "Math.006" [ShaderNodeMath] @(-1136, -852) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Group Input"(2: "rain"),
+      (1: "Value") -> "dt"(0: "Value"),
+    }
+  }
+
+  node "Math.007" [ShaderNodeMath] @(-921, -797) {
+    inputs {
+      (0: "Value") -> "water"(0: "Attribute"),
+      (1: "Value") -> "Math.006"(0: "Value"),
+    }
+  }
+
+  node "Position" [GeometryNodeInputPosition] @(-389, -2048) {
+  }
+
+  node "Separate XYZ.002" [ShaderNodeSeparateXYZ] @(-199, -1971) {
+    inputs {
+      (0: "Vector") -> "Position"(0: "Position"),
+    }
+  }
+
+  node "surface" [ShaderNodeMath] @(-9, -1982) {
+    inputs {
+      (0: "Value") -> "Separate XYZ.002"(2: "Z"),
+      (1: "Value") -> "water"(0: "Attribute"),
+    }
+  }
+
+  node "Math.008" [ShaderNodeMath] @(281, -847) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "dt"(0: "Value"),
+      (1: "Value") = 9.8100004196167,
+    }
+  }
+
+  node "side" [ShaderNodeMath] @(571, -814) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Math.008"(0: "Value"),
+      (1: "Value") -> "l"(0: "Value"),
+    }
+  }
+
+  node "Math.009" [ShaderNodeMath] @(1026, -2245) {
+    operation = "SQRT"
+    inputs {
+      (0: "Value") = 2.0,
+    }
+  }
+
+  node "diagonal" [ShaderNodeMath] @(1216, -2238) {
+    operation = "DIVIDE"
+    inputs {
+      (0: "Value") -> "side"(0: "Value"),
+      (1: "Value") -> "Math.009"(0: "Value"),
+    }
+  }
+
+  node "Math.034" [ShaderNodeMath] @(2973, -1735) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "water"(0: "Attribute"),
+      (1: "Value") -> "l"(0: "Value"),
+    }
+  }
+
+  node "Math.035" [ShaderNodeMath] @(3163, -1702) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Math.034"(0: "Value"),
+      (1: "Value") -> "l"(0: "Value"),
+    }
+  }
+
+  node "Math.056" [ShaderNodeMath] @(5455, -2827) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "l"(0: "Value"),
+      (1: "Value") -> "l"(0: "Value"),
+    }
+  }
+
+  node "Math.059" [ShaderNodeMath] @(6025, -2391) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "sediment"(0: "Attribute"),
+      (1: "Value") -> "dt"(0: "Value"),
+    }
+  }
+
+  node "Math.060" [ShaderNodeMath] @(5645, -2299) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "water"(0: "Attribute"),
+      (1: "Value") -> "l"(0: "Value"),
+    }
+  }
+
+  node "Math.061" [ShaderNodeMath] @(5835, -2266) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Math.060"(0: "Value"),
+      (1: "Value") -> "l"(0: "Value"),
+    }
+  }
+
+  node "Math.062" [ShaderNodeMath] @(6025, -2233) {
+    operation = "MAXIMUM"
+    inputs {
+      (0: "Value") -> "Math.061"(0: "Value"),
+      (1: "Value") = 9.999999717180685e-10,
+    }
+  }
+
+  node "Math.063" [ShaderNodeMath] @(6215, -2268) {
+    operation = "DIVIDE"
+    inputs {
+      (0: "Value") -> "Math.059"(0: "Value"),
+      (1: "Value") -> "Math.062"(0: "Value"),
+    }
+  }
+
+  node "Normal" [GeometryNodeInputNormal] @(7819, -3262) {
+  }
+
+  node "Separate XYZ.003" [ShaderNodeSeparateXYZ] @(8009, -3184) {
+    inputs {
+      (0: "Vector") -> "Normal"(0: "Normal"),
+    }
+  }
+
+  node "Normal.001" [GeometryNodeInputNormal] @(7819, -3440) {
+  }
+
+  node "Separate XYZ.004" [ShaderNodeSeparateXYZ] @(8009, -3364) {
+    inputs {
+      (0: "Vector") -> "Normal.001"(0: "Normal"),
+    }
+  }
+
+  node "Math.071" [ShaderNodeMath] @(8199, -3274) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Separate XYZ.003"(2: "Z"),
+      (1: "Value") -> "Separate XYZ.004"(2: "Z"),
+    }
+  }
+
+  node "Math.072" [ShaderNodeMath] @(8389, -3219) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") = 1.0,
+      (1: "Value") -> "Math.071"(0: "Value"),
+    }
+  }
+
+  node "Math.073" [ShaderNodeMath] @(8579, -3186) {
+    operation = "SQRT"
+    inputs {
+      (0: "Value") -> "Math.072"(0: "Value"),
+    }
+  }
+
+  node "tilt" [ShaderNodeMath] @(8769, -3153) {
+    operation = "MAXIMUM"
+    inputs {
+      (0: "Value") -> "Math.073"(0: "Value"),
+      (1: "Value") = 0.05000000074505806,
+    }
+  }
+
+  node "Math.074" [ShaderNodeMath] @(8959, -3098) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Group Input"(4: "capacity"),
+      (1: "Value") -> "tilt"(0: "Value"),
+    }
+  }
+
+  node "Named Attribute.002" [GeometryNodeInputNamedAttribute] @(8959, -3256) {
+    inputs {
+      (0: "Name") = "speed",
+    }
+  }
+
+  node "Math.075" [ShaderNodeMath] @(9149, -3160) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Math.074"(0: "Value"),
+      (1: "Value") -> "Named Attribute.002"(0: "Attribute"),
+    }
+  }
+
+  node "carry" [ShaderNodeMath] @(9339, -3128) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Math.075"(0: "Value"),
+      (1: "Value") -> "water"(0: "Attribute"),
+    }
+  }
+
+  node "Compare" [FunctionNodeCompare] @(9529, -2993) {
+    inputs {
+      (0: "A") -> "carry"(0: "Value"),
+      (1: "B") -> "sediment"(0: "Attribute"),
+    }
+  }
+
+  node "Switch" [GeometryNodeSwitch] @(9719, -2960) {
+    inputs {
+      (0: "Switch") -> "Compare"(0: "Result"),
+      (1: "False") -> "Group Input"(6: "deposition"),
+      (2: "True") -> "Group Input"(5: "erosion"),
+    }
+  }
+
+  node "Math.076" [ShaderNodeMath] @(9719, -3141) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "carry"(0: "Value"),
+      (1: "Value") -> "sediment"(0: "Attribute"),
+    }
+  }
+
+  node "taken" [ShaderNodeMath] @(9909, -3040) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Switch"(0: "Output"),
+      (1: "Value") -> "Math.076"(0: "Value"),
+    }
+  }
+
+  node "Math.079" [ShaderNodeMath] @(10479, -3194) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Group Input"(3: "evaporation"),
+      (1: "Value") -> "dt"(0: "Value"),
+    }
+  }
+
+  node "Math.080" [ShaderNodeMath] @(10669, -3140) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") = 1.0,
+      (1: "Value") -> "Math.079"(0: "Value"),
+    }
+  }
+
+  node "Math.081" [ShaderNodeMath] @(10869, -3084) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "water"(0: "Attribute"),
+      (1: "Value") -> "Math.080"(0: "Value"),
+    }
+  }
+
+  node "t" [ShaderNodeMath] @(11455, -3552) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Group Input"(8: "slope"),
+      (1: "Value") -> "l"(0: "Value"),
+    }
+  }
+
+  repeat "Repeat" @(-2946, -699) {
+    iterations -> "Group Input"(1: "iterations")
+    items {
+      "ground": [NodeSocketGeometry] -> "Group Input"(0: "terrain"),
+    }
+
+    node "wet" [GeometryNodeStoreNamedAttribute] @(-731, -688) {
+      inputs {
+        (0: "Geometry") -> "repeat"(0: "ground"),
+        (2: "Name") = "water",
+        (3: "Value") -> "Math.007"(0: "Value"),
+      }
+    }
+
+    node "Group" [GeometryNodeGroup] @(281, -472) {
+      node_tree = "neighbour"
+      inputs {
+        (0: "grid") -> "wet"(0: "Geometry"),
+        (1: "v") -> "surface"(0: "Value"),
+        (2: "di") = -1,
+        (3: "dj") = 0,
+        (4: "n") -> "n"(0: "Value"),
+        (5: "edge") -> "surface"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.010" [ShaderNodeMath] @(571, -417) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "surface"(0: "Value"),
+        (1: "Value") -> "Group"(0: "Float"),
+      }
+    }
+
+    node "Math.011" [ShaderNodeMath] @(836, -362) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "side"(0: "Value"),
+        (1: "Value") -> "Math.010"(0: "Value"),
+      }
+    }
+
+    node "Math.012" [ShaderNodeMath] @(1026, -307) {
+      inputs {
+        (0: "Value") -> "a"(0: "Red"),
+        (1: "Value") -> "Math.011"(0: "Value"),
+      }
+    }
+
+    node "fl" [ShaderNodeMath] @(1216, -274) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.012"(0: "Value"),
+        (1: "Value") = 0.0,
+      }
+    }
+
+    node "Group.001" [GeometryNodeGroup] @(281, -1027) {
+      node_tree = "neighbour"
+      inputs {
+        (0: "grid") -> "wet"(0: "Geometry"),
+        (1: "v") -> "surface"(0: "Value"),
+        (2: "di") = 1,
+        (3: "dj") = 0,
+        (4: "n") -> "n"(0: "Value"),
+        (5: "edge") -> "surface"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.013" [ShaderNodeMath] @(571, -972) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "surface"(0: "Value"),
+        (1: "Value") -> "Group.001"(0: "Float"),
+      }
+    }
+
+    node "Math.014" [ShaderNodeMath] @(836, -724) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "side"(0: "Value"),
+        (1: "Value") -> "Math.013"(0: "Value"),
+      }
+    }
+
+    node "Math.015" [ShaderNodeMath] @(1026, -669) {
+      inputs {
+        (0: "Value") -> "a"(1: "Green"),
+        (1: "Value") -> "Math.014"(0: "Value"),
+      }
+    }
+
+    node "fr" [ShaderNodeMath] @(1216, -636) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.015"(0: "Value"),
+        (1: "Value") = 0.0,
+      }
+    }
+
+    node "Group.002" [GeometryNodeGroup] @(281, -1277) {
+      node_tree = "neighbour"
+      inputs {
+        (0: "grid") -> "wet"(0: "Geometry"),
+        (1: "v") -> "surface"(0: "Value"),
+        (2: "di") = 0,
+        (3: "dj") = -1,
+        (4: "n") -> "n"(0: "Value"),
+        (5: "edge") -> "surface"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.016" [ShaderNodeMath] @(571, -1434) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "surface"(0: "Value"),
+        (1: "Value") -> "Group.002"(0: "Float"),
+      }
+    }
+
+    node "Math.017" [ShaderNodeMath] @(836, -1148) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "side"(0: "Value"),
+        (1: "Value") -> "Math.016"(0: "Value"),
+      }
+    }
+
+    node "Math.018" [ShaderNodeMath] @(1216, -1093) {
+      inputs {
+        (0: "Value") -> "a"(2: "Blue"),
+        (1: "Value") -> "Math.017"(0: "Value"),
+      }
+    }
+
+    node "fd" [ShaderNodeMath] @(1468, -1060) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.018"(0: "Value"),
+        (1: "Value") = 0.0,
+      }
+    }
+
+    node "Group.003" [GeometryNodeGroup] @(281, -222) {
+      node_tree = "neighbour"
+      inputs {
+        (0: "grid") -> "wet"(0: "Geometry"),
+        (1: "v") -> "surface"(0: "Value"),
+        (2: "di") = 0,
+        (3: "dj") = 1,
+        (4: "n") -> "n"(0: "Value"),
+        (5: "edge") -> "surface"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.019" [ShaderNodeMath] @(571, -167) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "surface"(0: "Value"),
+        (1: "Value") -> "Group.003"(0: "Float"),
+      }
+    }
+
+    node "Math.020" [ShaderNodeMath] @(836, -112) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "side"(0: "Value"),
+        (1: "Value") -> "Math.019"(0: "Value"),
+      }
+    }
+
+    node "Math.021" [ShaderNodeMath] @(1468, -778) {
+      inputs {
+        (0: "Value") -> "a"(3: "Alpha"),
+        (1: "Value") -> "Math.020"(0: "Value"),
+      }
+    }
+
+    node "fu" [ShaderNodeMath] @(1696, -1003) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.021"(0: "Value"),
+        (1: "Value") = 0.0,
+      }
+    }
+
+    node "Group.004" [GeometryNodeGroup] @(281, -1940) {
+      node_tree = "neighbour"
+      inputs {
+        (0: "grid") -> "wet"(0: "Geometry"),
+        (1: "v") -> "surface"(0: "Value"),
+        (2: "di") = -1,
+        (3: "dj") = -1,
+        (4: "n") -> "n"(0: "Value"),
+        (5: "edge") -> "surface"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.022" [ShaderNodeMath] @(571, -1866) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "surface"(0: "Value"),
+        (1: "Value") -> "Group.004"(0: "Float"),
+      }
+    }
+
+    node "Math.023" [ShaderNodeMath] @(1468, -1779) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "diagonal"(0: "Value"),
+        (1: "Value") -> "Math.022"(0: "Value"),
+      }
+    }
+
+    node "Math.024" [ShaderNodeMath] @(1696, -1724) {
+      inputs {
+        (0: "Value") -> "d"(0: "Red"),
+        (1: "Value") -> "Math.023"(0: "Value"),
+      }
+    }
+
+    node "fdl" [ShaderNodeMath] @(1898, -1691) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.024"(0: "Value"),
+        (1: "Value") = 0.0,
+      }
+    }
+
+    node "Group.005" [GeometryNodeGroup] @(281, -2477) {
+      node_tree = "neighbour"
+      inputs {
+        (0: "grid") -> "wet"(0: "Geometry"),
+        (1: "v") -> "surface"(0: "Value"),
+        (2: "di") = 1,
+        (3: "dj") = 1,
+        (4: "n") -> "n"(0: "Value"),
+        (5: "edge") -> "surface"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.025" [ShaderNodeMath] @(571, -2422) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "surface"(0: "Value"),
+        (1: "Value") -> "Group.005"(0: "Float"),
+      }
+    }
+
+    node "Math.026" [ShaderNodeMath] @(1468, -2301) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "diagonal"(0: "Value"),
+        (1: "Value") -> "Math.025"(0: "Value"),
+      }
+    }
+
+    node "Math.027" [ShaderNodeMath] @(1898, -2246) {
+      inputs {
+        (0: "Value") -> "d"(1: "Green"),
+        (1: "Value") -> "Math.026"(0: "Value"),
+      }
+    }
+
+    node "fur" [ShaderNodeMath] @(2113, -2213) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.027"(0: "Value"),
+        (1: "Value") = 0.0,
+      }
+    }
+
+    node "Group.006" [GeometryNodeGroup] @(281, -2190) {
+      node_tree = "neighbour"
+      inputs {
+        (0: "grid") -> "wet"(0: "Geometry"),
+        (1: "v") -> "surface"(0: "Value"),
+        (2: "di") = 1,
+        (3: "dj") = -1,
+        (4: "n") -> "n"(0: "Value"),
+        (5: "edge") -> "surface"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.028" [ShaderNodeMath] @(571, -2135) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "surface"(0: "Value"),
+        (1: "Value") -> "Group.006"(0: "Float"),
+      }
+    }
+
+    node "Math.029" [ShaderNodeMath] @(1468, -2110) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "diagonal"(0: "Value"),
+        (1: "Value") -> "Math.028"(0: "Value"),
+      }
+    }
+
+    node "Math.030" [ShaderNodeMath] @(2113, -2055) {
+      inputs {
+        (0: "Value") -> "d"(2: "Blue"),
+        (1: "Value") -> "Math.029"(0: "Value"),
+      }
+    }
+
+    node "fdr" [ShaderNodeMath] @(2341, -2180) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.030"(0: "Value"),
+        (1: "Value") = 0.0,
+      }
+    }
+
+    node "Group.007" [GeometryNodeGroup] @(281, -2727) {
+      node_tree = "neighbour"
+      inputs {
+        (0: "grid") -> "wet"(0: "Geometry"),
+        (1: "v") -> "surface"(0: "Value"),
+        (2: "di") = -1,
+        (3: "dj") = 1,
+        (4: "n") -> "n"(0: "Value"),
+        (5: "edge") -> "surface"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.031" [ShaderNodeMath] @(571, -2672) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "surface"(0: "Value"),
+        (1: "Value") -> "Group.007"(0: "Float"),
+      }
+    }
+
+    node "Math.032" [ShaderNodeMath] @(1468, -2617) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "diagonal"(0: "Value"),
+        (1: "Value") -> "Math.031"(0: "Value"),
+      }
+    }
+
+    node "Math.033" [ShaderNodeMath] @(2341, -2562) {
+      inputs {
+        (0: "Value") -> "d"(3: "Alpha"),
+        (1: "Value") -> "Math.032"(0: "Value"),
+      }
+    }
+
+    node "ful" [ShaderNodeMath] @(2556, -2529) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.033"(0: "Value"),
+        (1: "Value") = 0.0,
+      }
+    }
+
+    node "Math.036" [ShaderNodeMath] @(1468, -1580) {
+      inputs {
+        (0: "Value") -> "fl"(0: "Value"),
+        (1: "Value") -> "fr"(0: "Value"),
+      }
+    }
+
+    node "Math.037" [ShaderNodeMath] @(1696, -1457) {
+      inputs {
+        (0: "Value") -> "Math.036"(0: "Value"),
+        (1: "Value") -> "fd"(0: "Value"),
+      }
+    }
+
+    node "Math.038" [ShaderNodeMath] @(1898, -1424) {
+      inputs {
+        (0: "Value") -> "Math.037"(0: "Value"),
+        (1: "Value") -> "fu"(0: "Value"),
+      }
+    }
+
+    node "Math.039" [ShaderNodeMath] @(2113, -1459) {
+      inputs {
+        (0: "Value") -> "Math.038"(0: "Value"),
+        (1: "Value") -> "fdl"(0: "Value"),
+      }
+    }
+
+    node "Math.040" [ShaderNodeMath] @(2341, -1539) {
+      inputs {
+        (0: "Value") -> "Math.039"(0: "Value"),
+        (1: "Value") -> "fur"(0: "Value"),
+      }
+    }
+
+    node "Math.041" [ShaderNodeMath] @(2556, -1506) {
+      inputs {
+        (0: "Value") -> "Math.040"(0: "Value"),
+        (1: "Value") -> "fdr"(0: "Value"),
+      }
+    }
+
+    node "Math.042" [ShaderNodeMath] @(2783, -1926) {
+      inputs {
+        (0: "Value") -> "Math.041"(0: "Value"),
+        (1: "Value") -> "ful"(0: "Value"),
+      }
+    }
+
+    node "Math.043" [ShaderNodeMath] @(2973, -1893) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "Math.042"(0: "Value"),
+        (1: "Value") -> "dt"(0: "Value"),
+      }
+    }
+
+    node "Math.044" [ShaderNodeMath] @(3163, -1860) {
+      inputs {
+        (0: "Value") -> "Math.043"(0: "Value"),
+        (1: "Value") = 9.999999974752427e-07,
+      }
+    }
+
+    node "Math.045" [ShaderNodeMath] @(3353, -1737) {
+      operation = "DIVIDE"
+      inputs {
+        (0: "Value") -> "Math.035"(0: "Value"),
+        (1: "Value") -> "Math.044"(0: "Value"),
+      }
+    }
+
+    node "k" [ShaderNodeMath] @(3543, -1704) {
+      operation = "MINIMUM"
+      inputs {
+        (0: "Value") -> "Math.045"(0: "Value"),
+        (1: "Value") = 1.0,
+      }
+    }
+
+    node "Math.046" [ShaderNodeMath] @(3833, -241) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "fl"(0: "Value"),
+        (1: "Value") -> "k"(0: "Value"),
+      }
+    }
+
+    node "Math.047" [ShaderNodeMath] @(3833, -540) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "fr"(0: "Value"),
+        (1: "Value") -> "k"(0: "Value"),
+      }
+    }
+
+    node "Math.048" [ShaderNodeMath] @(3833, -812) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "fd"(0: "Value"),
+        (1: "Value") -> "k"(0: "Value"),
+      }
+    }
+
+    node "Math.049" [ShaderNodeMath] @(3833, -1570) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "fu"(0: "Value"),
+        (1: "Value") -> "k"(0: "Value"),
+      }
+    }
+
+    node "Combine Color" [FunctionNodeCombineColor] @(4086, -417) {
+      inputs {
+        (0: "Red") -> "Math.046"(0: "Value"),
+        (1: "Green") -> "Math.047"(0: "Value"),
+        (2: "Blue") -> "Math.048"(0: "Value"),
+        (3: "Alpha") -> "Math.049"(0: "Value"),
+      }
+    }
+
+    node "Math.050" [ShaderNodeMath] @(3833, -1830) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "fdl"(0: "Value"),
+        (1: "Value") -> "k"(0: "Value"),
+      }
+    }
+
+    node "Math.051" [ShaderNodeMath] @(3833, -2719) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "fur"(0: "Value"),
+        (1: "Value") -> "k"(0: "Value"),
+      }
+    }
+
+    node "Math.052" [ShaderNodeMath] @(3833, -2877) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "fdr"(0: "Value"),
+        (1: "Value") -> "k"(0: "Value"),
+      }
+    }
+
+    node "Math.053" [ShaderNodeMath] @(3833, -3035) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "ful"(0: "Value"),
+        (1: "Value") -> "k"(0: "Value"),
+      }
+    }
+
+    node "Combine Color.001" [FunctionNodeCombineColor] @(4086, -2729) {
+      inputs {
+        (0: "Red") -> "Math.050"(0: "Value"),
+        (1: "Green") -> "Math.051"(0: "Value"),
+        (2: "Blue") -> "Math.052"(0: "Value"),
+        (3: "Alpha") -> "Math.053"(0: "Value"),
+      }
+    }
+
+    node "c" [GeometryNodeCaptureAttribute] @(4301, -1395) {
+      active_index = 1
+      inputs {
+        (0: "Geometry") -> "wet"(0: "Geometry"),
+        "sides": [NodeSocketBool],
+        "diagonals": [NodeSocketColor] -> "Combine Color"(0: "Color"),
+        (3: "diagonals") -> "Combine Color.001"(0: "Color"),
+      }
+      outputs {
+        "sides": [NodeSocketBool],
+        "diagonals": [NodeSocketColor],
+        (3: "diagonals") = (0.800000011920929, 0.800000011920929, 0.800000011920929, 1.0),
+      }
+    }
+
+    node "Store Named Attribute" [GeometryNodeStoreNamedAttribute] @(4491, -1334) {
+      data_type = "FLOAT_COLOR"
+      inputs {
+        (0: "Geometry") -> "c"(0: "Geometry"),
+        (2: "Name") = "flux",
+        (3: "Value") -> "c"(2: "sides"),
+      }
+    }
+
+    node "flowing" [GeometryNodeStoreNamedAttribute] @(4701, -1340) {
+      data_type = "FLOAT_COLOR"
+      inputs {
+        (0: "Geometry") -> "Store Named Attribute"(0: "Geometry"),
+        (2: "Name") = "diagonal flux",
+        (3: "Value") -> "c"(3: "diagonals"),
+      }
+    }
+
+    node "flow" [GeometryNodeGroup] @(5075, -2835) {
+      node_tree = "pipes"
+      inputs {
+        (0: "grid") -> "flowing"(0: "Geometry"),
+        (1: "n") -> "n"(0: "Value"),
+        (2: "scale") = 1.0,
+      }
+      outputs {
+        (0: "in_") = 0.0,
+        (1: "out") = 0.0,
+        (2: "x") = 0.0,
+        (3: "y") = 0.0,
+      }
+    }
+
+    node "Math.054" [ShaderNodeMath] @(5265, -2724) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "flow"(0: "in_"),
+        (1: "Value") -> "flow"(1: "out"),
+      }
+    }
+
+    node "Math.055" [ShaderNodeMath] @(5455, -2669) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "dt"(0: "Value"),
+        (1: "Value") -> "Math.054"(0: "Value"),
+      }
+    }
+
+    node "Math.057" [ShaderNodeMath] @(5645, -2704) {
+      operation = "DIVIDE"
+      inputs {
+        (0: "Value") -> "Math.055"(0: "Value"),
+        (1: "Value") -> "Math.056"(0: "Value"),
+      }
+    }
+
+    node "Math.058" [ShaderNodeMath] @(5835, -2649) {
+      inputs {
+        (0: "Value") -> "water"(0: "Attribute"),
+        (1: "Value") -> "Math.057"(0: "Value"),
+      }
+    }
+
+    node "depth" [ShaderNodeMath] @(6025, -2616) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.058"(0: "Value"),
+        (1: "Value") = 0.0,
+      }
+    }
+
+    node "carried" [GeometryNodeGroup] @(6405, -2125) {
+      node_tree = "pipes"
+      inputs {
+        (0: "grid") -> "flowing"(0: "Geometry"),
+        (1: "n") -> "n"(0: "Value"),
+        (2: "scale") -> "Math.063"(0: "Value"),
+      }
+      outputs {
+        (0: "in_") = 0.0,
+        (1: "out") = 0.0,
+        (2: "x") = 0.0,
+        (3: "y") = 0.0,
+      }
+    }
+
+    node "Math.064" [ShaderNodeMath] @(6215, -2505) {
+      inputs {
+        (0: "Value") -> "water"(0: "Attribute"),
+        (1: "Value") -> "depth"(0: "Value"),
+      }
+    }
+
+    node "Math.065" [ShaderNodeMath] @(6405, -2472) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "Math.064"(0: "Value"),
+      }
+    }
+
+    node "mean" [ShaderNodeMath] @(6607, -2439) {
+      operation = "MAXIMUM"
+      inputs {
+        (0: "Value") -> "Math.065"(0: "Value"),
+        (1: "Value") = 0.0010000000474974513,
+      }
+    }
+
+    node "Math.066" [ShaderNodeMath] @(6607, -2059) {
+      inputs {
+        (0: "Value") -> "sediment"(0: "Attribute"),
+        (1: "Value") -> "carried"(0: "in_"),
+      }
+    }
+
+    node "Math.067" [ShaderNodeMath] @(6797, -2064) {
+      operation = "SUBTRACT"
+      inputs {
+        (0: "Value") -> "Math.066"(0: "Value"),
+        (1: "Value") -> "carried"(1: "out"),
+      }
+    }
+
+    node "Store Named Attribute.001" [GeometryNodeStoreNamedAttribute] @(6987, -1965) {
+      inputs {
+        (0: "Geometry") -> "flowing"(0: "Geometry"),
+        (2: "Name") = "sediment",
+        (3: "Value") -> "Math.067"(0: "Value"),
+      }
+    }
+
+    node "Combine XYZ" [ShaderNodeCombineXYZ] @(5265, -2925) {
+      inputs {
+        (0: "X") -> "flow"(2: "x"),
+        (1: "Y") -> "flow"(3: "y"),
+      }
+    }
+
+    node "Vector Math" [ShaderNodeVectorMath] @(6607, -2597) {
+      operation = "LENGTH"
+      inputs {
+        (0: "Vector") -> "Combine XYZ"(0: "Vector"),
+      }
+    }
+
+    node "Math.068" [ShaderNodeMath] @(6797, -2564) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "Vector Math"(1: "Value"),
+      }
+    }
+
+    node "Math.069" [ShaderNodeMath] @(6797, -2384) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "l"(0: "Value"),
+        (1: "Value") -> "mean"(0: "Value"),
+      }
+    }
+
+    node "Math.070" [ShaderNodeMath] @(6997, -2430) {
+      operation = "DIVIDE"
+      inputs {
+        (0: "Value") -> "Math.068"(0: "Value"),
+        (1: "Value") -> "Math.069"(0: "Value"),
+      }
+    }
+
+    node "Store Named Attribute.002" [GeometryNodeStoreNamedAttribute] @(7222, -2129) {
+      inputs {
+        (0: "Geometry") -> "Store Named Attribute.001"(0: "Geometry"),
+        (2: "Name") = "speed",
+        (3: "Value") -> "Math.070"(0: "Value"),
+      }
+    }
+
+    node "moving" [GeometryNodeStoreNamedAttribute] @(7445, -2183) {
+      inputs {
+        (0: "Geometry") -> "Store Named Attribute.002"(0: "Geometry"),
+        (2: "Name") = "water",
+        (3: "Value") -> "depth"(0: "Value"),
+      }
+    }
+
+    node "e" [GeometryNodeCaptureAttribute] @(10099, -2896) {
+      inputs {
+        (0: "Geometry") -> "moving"(0: "Geometry"),
+        "taken": [NodeSocketBool],
+        (2: "taken") -> "taken"(0: "Value"),
+      }
+      outputs {
+        "taken": [NodeSocketBool],
+        (2: "taken") = 0.0,
+      }
+    }
+
+    node "Math.077" [ShaderNodeMath] @(10289, -2938) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "e"(2: "taken"),
+        (1: "Value") = -1.0,
+      }
+    }
+
+    node "Combine XYZ.001" [ShaderNodeCombineXYZ] @(10479, -2860) {
+      inputs {
+        (2: "Z") -> "Math.077"(0: "Value"),
+      }
+    }
+
+    node "Set Position" [GeometryNodeSetPosition] @(10669, -2764) {
+      inputs {
+        (0: "Geometry") -> "e"(0: "Geometry"),
+        (3: "Offset") -> "Combine XYZ.001"(0: "Vector"),
+      }
+    }
+
+    node "Math.078" [ShaderNodeMath] @(10669, -2980) {
+      inputs {
+        (0: "Value") -> "sediment"(0: "Attribute"),
+        (1: "Value") -> "e"(2: "taken"),
+      }
+    }
+
+    node "Store Named Attribute.003" [GeometryNodeStoreNamedAttribute] @(10859, -2776) {
+      inputs {
+        (0: "Geometry") -> "Set Position"(0: "Geometry"),
+        (2: "Name") = "sediment",
+        (3: "Value") -> "Math.078"(0: "Value"),
+      }
+    }
+
+    node "settled" [GeometryNodeStoreNamedAttribute] @(11081, -2812) {
+      inputs {
+        (0: "Geometry") -> "Store Named Attribute.003"(0: "Geometry"),
+        (2: "Name") = "water",
+        (3: "Value") -> "Math.081"(0: "Value"),
+      }
+    }
+
+    node "Group.008" [GeometryNodeGroup] @(11670, -3098) {
+      node_tree = "slide"
+      inputs {
+        (0: "grid") -> "settled"(0: "Geometry"),
+        (1: "di") = -1,
+        (2: "dj") = 0,
+        (3: "n") -> "n"(0: "Value"),
+        (4: "talus") -> "t"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Group.009" [GeometryNodeGroup] @(11670, -3325) {
+      node_tree = "slide"
+      inputs {
+        (0: "grid") -> "settled"(0: "Geometry"),
+        (1: "di") = 1,
+        (2: "dj") = 0,
+        (3: "n") -> "n"(0: "Value"),
+        (4: "talus") -> "t"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.082" [ShaderNodeMath] @(11873, -3168) {
+      inputs {
+        (0: "Value") -> "Group.008"(0: "Float"),
+        (1: "Value") -> "Group.009"(0: "Float"),
+      }
+    }
+
+    node "Group.010" [GeometryNodeGroup] @(11873, -3400) {
+      node_tree = "slide"
+      inputs {
+        (0: "grid") -> "settled"(0: "Geometry"),
+        (1: "di") = 0,
+        (2: "dj") = -1,
+        (3: "n") -> "n"(0: "Value"),
+        (4: "talus") -> "t"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.083" [ShaderNodeMath] @(12075, -3202) {
+      inputs {
+        (0: "Value") -> "Math.082"(0: "Value"),
+        (1: "Value") -> "Group.010"(0: "Float"),
+      }
+    }
+
+    node "Group.011" [GeometryNodeGroup] @(12075, -3474) {
+      node_tree = "slide"
+      inputs {
+        (0: "grid") -> "settled"(0: "Geometry"),
+        (1: "di") = 0,
+        (2: "dj") = 1,
+        (3: "n") -> "n"(0: "Value"),
+        (4: "talus") -> "t"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.084" [ShaderNodeMath] @(12278, -3219) {
+      inputs {
+        (0: "Value") -> "Math.083"(0: "Value"),
+        (1: "Value") -> "Group.011"(0: "Float"),
+      }
+    }
+
+    node "Group.012" [GeometryNodeGroup] @(12278, -3548) {
+      node_tree = "slide"
+      inputs {
+        (0: "grid") -> "settled"(0: "Geometry"),
+        (1: "di") = -1,
+        (2: "dj") = -1,
+        (3: "n") -> "n"(0: "Value"),
+        (4: "talus") -> "t"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.085" [ShaderNodeMath] @(12480, -3246) {
+      inputs {
+        (0: "Value") -> "Math.084"(0: "Value"),
+        (1: "Value") -> "Group.012"(0: "Float"),
+      }
+    }
+
+    node "Group.013" [GeometryNodeGroup] @(12480, -3623) {
+      node_tree = "slide"
+      inputs {
+        (0: "grid") -> "settled"(0: "Geometry"),
+        (1: "di") = 1,
+        (2: "dj") = 1,
+        (3: "n") -> "n"(0: "Value"),
+        (4: "talus") -> "t"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.086" [ShaderNodeMath] @(12683, -3282) {
+      inputs {
+        (0: "Value") -> "Math.085"(0: "Value"),
+        (1: "Value") -> "Group.013"(0: "Float"),
+      }
+    }
+
+    node "Group.014" [GeometryNodeGroup] @(12683, -3698) {
+      node_tree = "slide"
+      inputs {
+        (0: "grid") -> "settled"(0: "Geometry"),
+        (1: "di") = 1,
+        (2: "dj") = -1,
+        (3: "n") -> "n"(0: "Value"),
+        (4: "talus") -> "t"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "Math.087" [ShaderNodeMath] @(12885, -3316) {
+      inputs {
+        (0: "Value") -> "Math.086"(0: "Value"),
+        (1: "Value") -> "Group.014"(0: "Float"),
+      }
+    }
+
+    node "Group.015" [GeometryNodeGroup] @(12885, -3772) {
+      node_tree = "slide"
+      inputs {
+        (0: "grid") -> "settled"(0: "Geometry"),
+        (1: "di") = -1,
+        (2: "dj") = 1,
+        (3: "n") -> "n"(0: "Value"),
+        (4: "talus") -> "t"(0: "Value"),
+      }
+      outputs {
+        (0: "Float") = 0.0,
+      }
+    }
+
+    node "fall" [ShaderNodeMath] @(13088, -3352) {
+      inputs {
+        (0: "Value") -> "Math.087"(0: "Value"),
+        (1: "Value") -> "Group.015"(0: "Float"),
+      }
+    }
+
+    node "Math.088" [ShaderNodeMath] @(13278, -3318) {
+      operation = "MULTIPLY"
+      inputs {
+        (0: "Value") -> "fall"(0: "Value"),
+        (1: "Value") -> "Group Input"(9: "thermal"),
+      }
+    }
+
+    node "Combine XYZ.002" [ShaderNodeCombineXYZ] @(13468, -3242) {
+      inputs {
+        (2: "Z") -> "Math.088"(0: "Value"),
+      }
+    }
+
+    node "slid" [GeometryNodeSetPosition] @(13658, -3142) {
+      inputs {
+        (0: "Geometry") -> "settled"(0: "Geometry"),
+        (3: "Offset") -> "Combine XYZ.002"(0: "Vector"),
+      }
+    }
+
+    outputs {
+      "ground" -> "slid"(0: "Geometry"),
+    }
+  }
+}
+
+tree "eroded hills" [GeometryNodeTree] {
+  interface {
+    inputs {
+      "size": [NodeSocketFloat] = 4.0,
+      "resolution": [NodeSocketInt] = 128,
+      "height": [NodeSocketFloat] = 1.2000000476837158,
+      "iterations": [NodeSocketInt] = 50,
+    }
+    outputs {
+      "Geometry": [NodeSocketGeometry],
+    }
+  }
+
+  node "Group Input" [NodeGroupInput] @(347, 13) {
+    outputs {
+      (0: "size") = 0.0,
+      (1: "resolution") = 0,
+      (2: "height") = 0.0,
+      (3: "iterations") = 0,
+    }
+  }
+
+  node "Group Output" [NodeGroupOutput] @(1702, 123) {
+    inputs {
+      (0: "Geometry") -> "Set Shade Smooth"(0: "Mesh"),
+    }
+  }
+
+  node "Position" [GeometryNodeInputPosition] @(-53, -275) {
+  }
+
+  node "hills" [ShaderNodeTexNoise] @(137, -220) {
+    inputs {
+      (0: "Vector") -> "Position"(0: "Position"),
+      (2: "Scale") = 0.6000000238418579,
+      (3: "Detail") = 6.0,
+      (4: "Roughness") = 0.550000011920929,
+    }
+  }
+
+  node "Grid" [GeometryNodeMeshGrid] @(549, 104) {
+    inputs {
+      (0: "Size X") -> "Group Input"(0: "size"),
+      (1: "Size Y") -> "Group Input"(0: "size"),
+      (2: "Vertices X") -> "Group Input"(1: "resolution"),
+      (3: "Vertices Y") -> "Group Input"(1: "resolution"),
+    }
+  }
+
+  node "Math" [ShaderNodeMath] @(347, -187) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "hills"(0: "Factor"),
+    }
+  }
+
+  node "Math.001" [ShaderNodeMath] @(549, -122) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Math"(0: "Value"),
+      (1: "Value") -> "Group Input"(2: "height"),
+    }
+  }
+
+  node "Math.002" [ShaderNodeMath] @(739, -88) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Math.001"(0: "Value"),
+      (1: "Value") = 2.0,
+    }
+  }
+
+  node "Combine XYZ" [ShaderNodeCombineXYZ] @(929, -12) {
+    inputs {
+      (2: "Z") -> "Math.002"(0: "Value"),
+    }
+  }
+
+  node "Set Position" [GeometryNodeSetPosition] @(1119, 112) {
+    inputs {
+      (0: "Geometry") -> "Grid"(0: "Mesh"),
+      (3: "Offset") -> "Combine XYZ"(0: "Vector"),
+    }
+  }
+
+  node "Group" [GeometryNodeGroup] @(1322, 79) {
+    node_tree = "erode"
+    inputs {
+      (0: "terrain") -> "Set Position"(0: "Geometry"),
+      (1: "iterations") -> "Group Input"(3: "iterations"),
+      (2: "rain") = 0.009999999776482582,
+      (3: "evaporation") = 0.5,
+      (4: "capacity") = 10.0,
+      (5: "erosion") = 0.019999999552965164,
+      (6: "deposition") = 0.019999999552965164,
+      (7: "courant") = 0.25,
+      (8: "slope") = 1.0,
+      (9: "thermal") = 0.05000000074505806,
+    }
+  }
+
+  node "Set Shade Smooth" [GeometryNodeSetShadeSmooth] @(1512, 112) {
+    inputs {
+      (0: "Mesh") -> "Group"(0: "Geometry"),
+    }
+  }
+}
+tree "neighbour" [GeometryNodeTree] {
+  interface {
+    inputs {
+      "grid": [NodeSocketGeometry],
+      "v": [NodeSocketFloat] = 0.0,
+      "di": [NodeSocketInt] = 0,
+      "dj": [NodeSocketInt] = 0,
+      "n": [NodeSocketInt] = 0,
+      "edge": [NodeSocketFloat] = 0.0,
+    }
+    outputs {
+      "Float": [NodeSocketFloat] = 0.0,
+    }
+  }
+
+  node "Group Input" [NodeGroupInput] @(-138, -216) {
+    outputs {
+      (1: "v") = 0.0,
+      (2: "di") = 0,
+      (3: "dj") = 0,
+      (4: "n") = 0,
+      (5: "edge") = 0.0,
+    }
+  }
+
+  node "Group Output" [NodeGroupOutput] @(1709, -445) {
+    inputs {
+      (0: "Float") -> "Switch"(0: "Output"),
+    }
+  }
+
+  node "Index" [GeometryNodeInputIndex] @(-138, 72) {
+  }
+
+  node "Math" [ShaderNodeMath] @(102, 105) {
+    operation = "DIVIDE"
+    inputs {
+      (0: "Value") -> "Index"(0: "Index"),
+      (1: "Value") -> "Group Input"(4: "n"),
+    }
+  }
+
+  node "Math.001" [ShaderNodeMath] @(292, 138) {
+    operation = "FLOOR"
+    inputs {
+      (0: "Value") -> "Math"(0: "Value"),
+    }
+  }
+
+  node "i" [ShaderNodeMath] @(482, 114) {
+    inputs {
+      (0: "Value") -> "Math.001"(0: "Value"),
+      (1: "Value") -> "Group Input"(2: "di"),
+    }
+  }
+
+  node "Index.001" [GeometryNodeInputIndex] @(292, -121) {
+  }
+
+  node "Math.002" [ShaderNodeMath] @(482, -103) {
+    operation = "MODULO"
+    inputs {
+      (0: "Value") -> "Index.001"(0: "Index"),
+      (1: "Value") -> "Group Input"(4: "n"),
+    }
+  }
+
+  node "j" [ShaderNodeMath] @(709, -164) {
+    inputs {
+      (0: "Value") -> "Math.002"(0: "Value"),
+      (1: "Value") -> "Group Input"(3: "dj"),
+    }
+  }
+
+  node "Compare" [FunctionNodeCompare] @(709, 229) {
+    operation = "GREATER_EQUAL"
+    inputs {
+      (0: "A") -> "i"(0: "Value"),
+    }
+  }
+
+  node "Compare.001" [FunctionNodeCompare] @(709, 49) {
+    operation = "LESS_THAN"
+    inputs {
+      (0: "A") -> "i"(0: "Value"),
+      (1: "B") -> "Group Input"(4: "n"),
+    }
+  }
+
+  node "Boolean Math" [FunctionNodeBooleanMath] @(912, 194) {
+    inputs {
+      (0: "Boolean") -> "Compare"(0: "Result"),
+      (1: "Boolean") -> "Compare.001"(0: "Result"),
+    }
+  }
+
+  node "Compare.002" [FunctionNodeCompare] @(912, -13) {
+    operation = "GREATER_EQUAL"
+    inputs {
+      (0: "A") -> "j"(0: "Value"),
+    }
+  }
+
+  node "Boolean Math.001" [FunctionNodeBooleanMath] @(1102, 129) {
+    inputs {
+      (0: "Boolean") -> "Boolean Math"(0: "Boolean"),
+      (1: "Boolean") -> "Compare.002"(0: "Result"),
+    }
+  }
+
+  node "Compare.003" [FunctionNodeCompare] @(912, -183) {
+    operation = "LESS_THAN"
+    inputs {
+      (0: "A") -> "j"(0: "Value"),
+      (1: "B") -> "Group Input"(4: "n"),
+    }
+  }
+
+  node "inside" [FunctionNodeBooleanMath] @(1316, 66) {
+    inputs {
+      (0: "Boolean") -> "Boolean Math.001"(0: "Boolean"),
+      (1: "Boolean") -> "Compare.003"(0: "Result"),
+    }
+  }
+
+  node "Math.003" [ShaderNodeMath] @(709, -448) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "i"(0: "Value"),
+      (1: "Value") -> "Group Input"(4: "n"),
+    }
+  }
+
+  node "Math.004" [ShaderNodeMath] @(912, -415) {
+    inputs {
+      (0: "Value") -> "Math.003"(0: "Value"),
+      (1: "Value") -> "j"(0: "Value"),
+    }
+  }
+
+  node "Sample Index" [GeometryNodeSampleIndex] @(1102, -389) {
+    inputs {
+      (0: "Geometry") -> "Group Input"(0: "grid"),
+      (1: "Value") -> "Group Input"(1: "v"),
+      (2: "Index") -> "Math.004"(0: "Value"),
+    }
+  }
+
+  node "Switch" [GeometryNodeSwitch] @(1519, -456) {
+    inputs {
+      (0: "Switch") -> "inside"(0: "Boolean"),
+      (1: "False") -> "Group Input"(5: "edge"),
+      (2: "True") -> "Sample Index"(0: "Value"),
+    }
+  }
+}
+tree "neighbour" [GeometryNodeTree] {
+  interface {
+    inputs {
+      "grid": [NodeSocketGeometry],
+      "v": [NodeSocketFloat] = 0.0,
+      "di": [NodeSocketInt] = 0,
+      "dj": [NodeSocketInt] = 0,
+      "n": [NodeSocketInt] = 0,
+      "edge": [NodeSocketFloat] = 0.0,
+    }
+    outputs {
+      "Float": [NodeSocketFloat] = 0.0,
+    }
+  }
+
+  node "Group Input" [NodeGroupInput] @(-138, -216) {
+    outputs {
+      (1: "v") = 0.0,
+      (2: "di") = 0,
+      (3: "dj") = 0,
+      (4: "n") = 0,
+      (5: "edge") = 0.0,
+    }
+  }
+
+  node "Group Output" [NodeGroupOutput] @(1709, -445) {
+    inputs {
+      (0: "Float") -> "Switch"(0: "Output"),
+    }
+  }
+
+  node "Index" [GeometryNodeInputIndex] @(-138, 72) {
+  }
+
+  node "Math" [ShaderNodeMath] @(102, 105) {
+    operation = "DIVIDE"
+    inputs {
+      (0: "Value") -> "Index"(0: "Index"),
+      (1: "Value") -> "Group Input"(4: "n"),
+    }
+  }
+
+  node "Math.001" [ShaderNodeMath] @(292, 138) {
+    operation = "FLOOR"
+    inputs {
+      (0: "Value") -> "Math"(0: "Value"),
+    }
+  }
+
+  node "i" [ShaderNodeMath] @(482, 114) {
+    inputs {
+      (0: "Value") -> "Math.001"(0: "Value"),
+      (1: "Value") -> "Group Input"(2: "di"),
+    }
+  }
+
+  node "Index.001" [GeometryNodeInputIndex] @(292, -121) {
+  }
+
+  node "Math.002" [ShaderNodeMath] @(482, -103) {
+    operation = "MODULO"
+    inputs {
+      (0: "Value") -> "Index.001"(0: "Index"),
+      (1: "Value") -> "Group Input"(4: "n"),
+    }
+  }
+
+  node "j" [ShaderNodeMath] @(709, -164) {
+    inputs {
+      (0: "Value") -> "Math.002"(0: "Value"),
+      (1: "Value") -> "Group Input"(3: "dj"),
+    }
+  }
+
+  node "Compare" [FunctionNodeCompare] @(709, 229) {
+    operation = "GREATER_EQUAL"
+    inputs {
+      (0: "A") -> "i"(0: "Value"),
+    }
+  }
+
+  node "Compare.001" [FunctionNodeCompare] @(709, 49) {
+    operation = "LESS_THAN"
+    inputs {
+      (0: "A") -> "i"(0: "Value"),
+      (1: "B") -> "Group Input"(4: "n"),
+    }
+  }
+
+  node "Boolean Math" [FunctionNodeBooleanMath] @(912, 194) {
+    inputs {
+      (0: "Boolean") -> "Compare"(0: "Result"),
+      (1: "Boolean") -> "Compare.001"(0: "Result"),
+    }
+  }
+
+  node "Compare.002" [FunctionNodeCompare] @(912, -13) {
+    operation = "GREATER_EQUAL"
+    inputs {
+      (0: "A") -> "j"(0: "Value"),
+    }
+  }
+
+  node "Boolean Math.001" [FunctionNodeBooleanMath] @(1102, 129) {
+    inputs {
+      (0: "Boolean") -> "Boolean Math"(0: "Boolean"),
+      (1: "Boolean") -> "Compare.002"(0: "Result"),
+    }
+  }
+
+  node "Compare.003" [FunctionNodeCompare] @(912, -183) {
+    operation = "LESS_THAN"
+    inputs {
+      (0: "A") -> "j"(0: "Value"),
+      (1: "B") -> "Group Input"(4: "n"),
+    }
+  }
+
+  node "inside" [FunctionNodeBooleanMath] @(1316, 66) {
+    inputs {
+      (0: "Boolean") -> "Boolean Math.001"(0: "Boolean"),
+      (1: "Boolean") -> "Compare.003"(0: "Result"),
+    }
+  }
+
+  node "Math.003" [ShaderNodeMath] @(709, -448) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "i"(0: "Value"),
+      (1: "Value") -> "Group Input"(4: "n"),
+    }
+  }
+
+  node "Math.004" [ShaderNodeMath] @(912, -415) {
+    inputs {
+      (0: "Value") -> "Math.003"(0: "Value"),
+      (1: "Value") -> "j"(0: "Value"),
+    }
+  }
+
+  node "Sample Index" [GeometryNodeSampleIndex] @(1102, -389) {
+    inputs {
+      (0: "Geometry") -> "Group Input"(0: "grid"),
+      (1: "Value") -> "Group Input"(1: "v"),
+      (2: "Index") -> "Math.004"(0: "Value"),
+    }
+  }
+
+  node "Switch" [GeometryNodeSwitch] @(1519, -456) {
+    inputs {
+      (0: "Switch") -> "inside"(0: "Boolean"),
+      (1: "False") -> "Group Input"(5: "edge"),
+      (2: "True") -> "Sample Index"(0: "Value"),
+    }
+  }
+}
+
+tree "pipes" [GeometryNodeTree] {
+  interface {
+    inputs {
+      "grid": [NodeSocketGeometry],
+      "n": [NodeSocketInt] = 0,
+      "scale": [NodeSocketFloat] = 0.0,
+    }
+    outputs {
+      "in_": [NodeSocketFloat] = 0.0,
+      "out": [NodeSocketFloat] = 0.0,
+      "x": [NodeSocketFloat] = 0.0,
+      "y": [NodeSocketFloat] = 0.0,
+    }
+  }
+
+  node "Group Input" [NodeGroupInput] @(-239, -681) {
+    outputs {
+      (1: "n") = 0,
+      (2: "scale") = 0.0,
+    }
+  }
+
+  node "Group Output" [NodeGroupOutput] @(2498, 113) {
+    inputs {
+      (0: "in_") -> "Math.024"(0: "Value"),
+      (1: "out") -> "Math.032"(0: "Value"),
+      (2: "x") -> "Math.038"(0: "Value"),
+      (3: "y") -> "Math.044"(0: "Value"),
+    }
+  }
+
+  node "Named Attribute" [GeometryNodeInputNamedAttribute] @(-429, 153) {
+    data_type = "FLOAT_COLOR"
+    inputs {
+      (0: "Name") = "flux",
+    }
+  }
+
+  node "a" [FunctionNodeSeparateColor] @(-239, 252) {
+    inputs {
+      (0: "Color") -> "Named Attribute"(0: "Attribute"),
+    }
+  }
+
+  node "Named Attribute.001" [GeometryNodeInputNamedAttribute] @(-239, -2660) {
+    data_type = "FLOAT_COLOR"
+    inputs {
+      (0: "Name") = "diagonal flux",
+    }
+  }
+
+  node "d" [FunctionNodeSeparateColor] @(51, -2561) {
+    inputs {
+      (0: "Color") -> "Named Attribute.001"(0: "Attribute"),
+    }
+  }
+
+  node "Math" [ShaderNodeMath] @(51, 61) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "a"(1: "Green"),
+      (1: "Value") -> "Group Input"(2: "scale"),
+    }
+  }
+
+  node "w" [GeometryNodeGroup] @(341, 124) {
+    node_tree = "neighbour"
+    inputs {
+      (0: "grid") -> "Group Input"(0: "grid"),
+      (1: "v") -> "Math"(0: "Value"),
+      (2: "di") = -1,
+      (3: "dj") = 0,
+      (4: "n") -> "Group Input"(1: "n"),
+      (5: "edge") = 0.0,
+    }
+    outputs {
+      (0: "Float") = 0.0,
+    }
+  }
+
+  node "Math.001" [ShaderNodeMath] @(51, 219) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "a"(0: "Red"),
+      (1: "Value") -> "Group Input"(2: "scale"),
+    }
+  }
+
+  node "e" [GeometryNodeGroup] @(341, 374) {
+    node_tree = "neighbour"
+    inputs {
+      (0: "grid") -> "Group Input"(0: "grid"),
+      (1: "v") -> "Math.001"(0: "Value"),
+      (2: "di") = 1,
+      (3: "dj") = 0,
+      (4: "n") -> "Group Input"(1: "n"),
+      (5: "edge") = 0.0,
+    }
+    outputs {
+      (0: "Float") = 0.0,
+    }
+  }
+
+  node "Math.002" [ShaderNodeMath] @(51, -422) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "a"(3: "Alpha"),
+      (1: "Value") -> "Group Input"(2: "scale"),
+    }
+  }
+
+  node "s" [GeometryNodeGroup] @(341, -678) {
+    node_tree = "neighbour"
+    inputs {
+      (0: "grid") -> "Group Input"(0: "grid"),
+      (1: "v") -> "Math.002"(0: "Value"),
+      (2: "di") = 0,
+      (3: "dj") = -1,
+      (4: "n") -> "Group Input"(1: "n"),
+      (5: "edge") = 0.0,
+    }
+    outputs {
+      (0: "Float") = 0.0,
+    }
+  }
+
+  node "Math.003" [ShaderNodeMath] @(51, -97) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "a"(2: "Blue"),
+      (1: "Value") -> "Group Input"(2: "scale"),
+    }
+  }
+
+  node "north" [GeometryNodeGroup] @(341, -126) {
+    node_tree = "neighbour"
+    inputs {
+      (0: "grid") -> "Group Input"(0: "grid"),
+      (1: "v") -> "Math.003"(0: "Value"),
+      (2: "di") = 0,
+      (3: "dj") = 1,
+      (4: "n") -> "Group Input"(1: "n"),
+      (5: "edge") = 0.0,
+    }
+    outputs {
+      (0: "Float") = 0.0,
+    }
+  }
+
+  node "Math.004" [ShaderNodeMath] @(341, -1481) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "d"(1: "Green"),
+      (1: "Value") -> "Group Input"(2: "scale"),
+    }
+  }
+
+  node "sw" [GeometryNodeGroup] @(631, -1426) {
+    node_tree = "neighbour"
+    inputs {
+      (0: "grid") -> "Group Input"(0: "grid"),
+      (1: "v") -> "Math.004"(0: "Value"),
+      (2: "di") = -1,
+      (3: "dj") = -1,
+      (4: "n") -> "Group Input"(1: "n"),
+      (5: "edge") = 0.0,
+    }
+    outputs {
+      (0: "Float") = 0.0,
+    }
+  }
+
+  node "Math.005" [ShaderNodeMath] @(341, -1110) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "d"(0: "Red"),
+      (1: "Value") -> "Group Input"(2: "scale"),
+    }
+  }
+
+  node "ne" [GeometryNodeGroup] @(1501, -1110) {
+    node_tree = "neighbour"
+    inputs {
+      (0: "grid") -> "Group Input"(0: "grid"),
+      (1: "v") -> "Math.005"(0: "Value"),
+      (2: "di") = 1,
+      (3: "dj") = 1,
+      (4: "n") -> "Group Input"(1: "n"),
+      (5: "edge") = 0.0,
+    }
+    outputs {
+      (0: "Float") = 0.0,
+    }
+  }
+
+  node "Math.006" [ShaderNodeMath] @(341, -2510) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "d"(3: "Alpha"),
+      (1: "Value") -> "Group Input"(2: "scale"),
+    }
+  }
+
+  node "se" [GeometryNodeGroup] @(921, -2294) {
+    node_tree = "neighbour"
+    inputs {
+      (0: "grid") -> "Group Input"(0: "grid"),
+      (1: "v") -> "Math.006"(0: "Value"),
+      (2: "di") = 1,
+      (3: "dj") = -1,
+      (4: "n") -> "Group Input"(1: "n"),
+      (5: "edge") = 0.0,
+    }
+    outputs {
+      (0: "Float") = 0.0,
+    }
+  }
+
+  node "Math.007" [ShaderNodeMath] @(341, -1706) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "d"(2: "Blue"),
+      (1: "Value") -> "Group Input"(2: "scale"),
+    }
+  }
+
+  node "nw" [GeometryNodeGroup] @(921, -1651) {
+    node_tree = "neighbour"
+    inputs {
+      (0: "grid") -> "Group Input"(0: "grid"),
+      (1: "v") -> "Math.007"(0: "Value"),
+      (2: "di") = -1,
+      (3: "dj") = 1,
+      (4: "n") -> "Group Input"(1: "n"),
+      (5: "edge") = 0.0,
+    }
+    outputs {
+      (0: "Float") = 0.0,
+    }
+  }
+
+  node "Math.008" [ShaderNodeMath] @(51, 894) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "a"(1: "Green"),
+      (1: "Value") -> "a"(0: "Red"),
+    }
+  }
+
+  node "Math.009" [ShaderNodeMath] @(341, 769) {
+    inputs {
+      (0: "Value") -> "Math.008"(0: "Value"),
+      (1: "Value") -> "d"(1: "Green"),
+    }
+  }
+
+  node "Math.010" [ShaderNodeMath] @(631, -164) {
+    inputs {
+      (0: "Value") -> "Math.009"(0: "Value"),
+      (1: "Value") -> "d"(2: "Blue"),
+    }
+  }
+
+  node "Math.011" [ShaderNodeMath] @(921, -554) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "Math.010"(0: "Value"),
+      (1: "Value") -> "d"(0: "Red"),
+    }
+  }
+
+  node "Math.012" [ShaderNodeMath] @(1211, -2038) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "Math.011"(0: "Value"),
+      (1: "Value") -> "d"(3: "Alpha"),
+    }
+  }
+
+  node "ox" [ShaderNodeMath] @(1501, -2005) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Math.012"(0: "Value"),
+      (1: "Value") -> "Group Input"(2: "scale"),
+    }
+  }
+
+  node "Math.013" [ShaderNodeMath] @(51, 499) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "a"(3: "Alpha"),
+      (1: "Value") -> "a"(2: "Blue"),
+    }
+  }
+
+  node "Math.014" [ShaderNodeMath] @(341, 532) {
+    inputs {
+      (0: "Value") -> "Math.013"(0: "Value"),
+      (1: "Value") -> "d"(1: "Green"),
+    }
+  }
+
+  node "Math.015" [ShaderNodeMath] @(631, -322) {
+    inputs {
+      (0: "Value") -> "Math.014"(0: "Value"),
+      (1: "Value") -> "d"(3: "Alpha"),
+    }
+  }
+
+  node "Math.016" [ShaderNodeMath] @(921, -1051) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "Math.015"(0: "Value"),
+      (1: "Value") -> "d"(0: "Red"),
+    }
+  }
+
+  node "Math.017" [ShaderNodeMath] @(1211, -2196) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "Math.016"(0: "Value"),
+      (1: "Value") -> "d"(2: "Blue"),
+    }
+  }
+
+  node "oy" [ShaderNodeMath] @(1501, -2295) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Math.017"(0: "Value"),
+      (1: "Value") -> "Group Input"(2: "scale"),
+    }
+  }
+
+  node "Math.018" [ShaderNodeMath] @(631, 262) {
+    inputs {
+      (0: "Value") -> "w"(0: "Float"),
+      (1: "Value") -> "e"(0: "Float"),
+    }
+  }
+
+  node "Math.019" [ShaderNodeMath] @(921, 79) {
+    inputs {
+      (0: "Value") -> "Math.018"(0: "Value"),
+      (1: "Value") -> "s"(0: "Float"),
+    }
+  }
+
+  node "Math.020" [ShaderNodeMath] @(1211, 1097) {
+    inputs {
+      (0: "Value") -> "Math.019"(0: "Value"),
+      (1: "Value") -> "north"(0: "Float"),
+    }
+  }
+
+  node "Math.021" [ShaderNodeMath] @(1501, -164) {
+    inputs {
+      (0: "Value") -> "Math.020"(0: "Value"),
+      (1: "Value") -> "sw"(0: "Float"),
+    }
+  }
+
+  node "Math.022" [ShaderNodeMath] @(1741, -1169) {
+    inputs {
+      (0: "Value") -> "Math.021"(0: "Value"),
+      (1: "Value") -> "ne"(0: "Float"),
+    }
+  }
+
+  node "Math.023" [ShaderNodeMath] @(2006, -1136) {
+    inputs {
+      (0: "Value") -> "Math.022"(0: "Value"),
+      (1: "Value") -> "se"(0: "Float"),
+    }
+  }
+
+  node "Math.024" [ShaderNodeMath] @(2271, -10) {
+    inputs {
+      (0: "Value") -> "Math.023"(0: "Value"),
+      (1: "Value") -> "nw"(0: "Float"),
+    }
+  }
+
+  node "Math.025" [ShaderNodeMath] @(51, 736) {
+    inputs {
+      (0: "Value") -> "a"(0: "Red"),
+      (1: "Value") -> "a"(1: "Green"),
+    }
+  }
+
+  node "Math.026" [ShaderNodeMath] @(341, 1351) {
+    inputs {
+      (0: "Value") -> "Math.025"(0: "Value"),
+      (1: "Value") -> "a"(2: "Blue"),
+    }
+  }
+
+  node "Math.027" [ShaderNodeMath] @(631, 420) {
+    inputs {
+      (0: "Value") -> "Math.026"(0: "Value"),
+      (1: "Value") -> "a"(3: "Alpha"),
+    }
+  }
+
+  node "Math.028" [ShaderNodeMath] @(921, -237) {
+    inputs {
+      (0: "Value") -> "Math.027"(0: "Value"),
+      (1: "Value") -> "d"(0: "Red"),
+    }
+  }
+
+  node "Math.029" [ShaderNodeMath] @(1211, -1130) {
+    inputs {
+      (0: "Value") -> "Math.028"(0: "Value"),
+      (1: "Value") -> "d"(1: "Green"),
+    }
+  }
+
+  node "Math.030" [ShaderNodeMath] @(1501, -1777) {
+    inputs {
+      (0: "Value") -> "Math.029"(0: "Value"),
+      (1: "Value") -> "d"(2: "Blue"),
+    }
+  }
+
+  node "Math.031" [ShaderNodeMath] @(1741, -1744) {
+    inputs {
+      (0: "Value") -> "Math.030"(0: "Value"),
+      (1: "Value") -> "d"(3: "Alpha"),
+    }
+  }
+
+  node "Math.032" [ShaderNodeMath] @(2006, -1711) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Math.031"(0: "Value"),
+      (1: "Value") -> "Group Input"(2: "scale"),
+    }
+  }
+
+  node "Math.033" [ShaderNodeMath] @(921, -79) {
+    inputs {
+      (0: "Value") -> "w"(0: "Float"),
+      (1: "Value") -> "sw"(0: "Float"),
+    }
+  }
+
+  node "Math.034" [ShaderNodeMath] @(1211, -46) {
+    inputs {
+      (0: "Value") -> "Math.033"(0: "Value"),
+      (1: "Value") -> "nw"(0: "Float"),
+    }
+  }
+
+  node "Math.035" [ShaderNodeMath] @(1501, 954) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "Math.034"(0: "Value"),
+      (1: "Value") -> "e"(0: "Float"),
+    }
+  }
+
+  node "Math.036" [ShaderNodeMath] @(1741, 987) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "Math.035"(0: "Value"),
+      (1: "Value") -> "ne"(0: "Float"),
+    }
+  }
+
+  node "Math.037" [ShaderNodeMath] @(2006, 483) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "Math.036"(0: "Value"),
+      (1: "Value") -> "se"(0: "Float"),
+    }
+  }
+
+  node "Math.038" [ShaderNodeMath] @(2271, -462) {
+    inputs {
+      (0: "Value") -> "Math.037"(0: "Value"),
+      (1: "Value") -> "ox"(0: "Value"),
+    }
+  }
+
+  node "Math.039" [ShaderNodeMath] @(921, -395) {
+    inputs {
+      (0: "Value") -> "s"(0: "Float"),
+      (1: "Value") -> "sw"(0: "Float"),
+    }
+  }
+
+  node "Math.040" [ShaderNodeMath] @(1211, -972) {
+    inputs {
+      (0: "Value") -> "Math.039"(0: "Value"),
+      (1: "Value") -> "se"(0: "Float"),
+    }
+  }
+
+  node "Math.041" [ShaderNodeMath] @(1501, 417) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "Math.040"(0: "Value"),
+      (1: "Value") -> "north"(0: "Float"),
+    }
+  }
+
+  node "Math.042" [ShaderNodeMath] @(1741, 450) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "Math.041"(0: "Value"),
+      (1: "Value") -> "ne"(0: "Float"),
+    }
+  }
+
+  node "Math.043" [ShaderNodeMath] @(2006, 720) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "Math.042"(0: "Value"),
+      (1: "Value") -> "nw"(0: "Float"),
+    }
+  }
+
+  node "Math.044" [ShaderNodeMath] @(2271, 753) {
+    inputs {
+      (0: "Value") -> "Math.043"(0: "Value"),
+      (1: "Value") -> "oy"(0: "Value"),
+    }
+  }
+}
+tree "neighbour" [GeometryNodeTree] {
+  interface {
+    inputs {
+      "grid": [NodeSocketGeometry],
+      "v": [NodeSocketFloat] = 0.0,
+      "di": [NodeSocketInt] = 0,
+      "dj": [NodeSocketInt] = 0,
+      "n": [NodeSocketInt] = 0,
+      "edge": [NodeSocketFloat] = 0.0,
+    }
+    outputs {
+      "Float": [NodeSocketFloat] = 0.0,
+    }
+  }
+
+  node "Group Input" [NodeGroupInput] @(-138, -216) {
+    outputs {
+      (1: "v") = 0.0,
+      (2: "di") = 0,
+      (3: "dj") = 0,
+      (4: "n") = 0,
+      (5: "edge") = 0.0,
+    }
+  }
+
+  node "Group Output" [NodeGroupOutput] @(1709, -445) {
+    inputs {
+      (0: "Float") -> "Switch"(0: "Output"),
+    }
+  }
+
+  node "Index" [GeometryNodeInputIndex] @(-138, 72) {
+  }
+
+  node "Math" [ShaderNodeMath] @(102, 105) {
+    operation = "DIVIDE"
+    inputs {
+      (0: "Value") -> "Index"(0: "Index"),
+      (1: "Value") -> "Group Input"(4: "n"),
+    }
+  }
+
+  node "Math.001" [ShaderNodeMath] @(292, 138) {
+    operation = "FLOOR"
+    inputs {
+      (0: "Value") -> "Math"(0: "Value"),
+    }
+  }
+
+  node "i" [ShaderNodeMath] @(482, 114) {
+    inputs {
+      (0: "Value") -> "Math.001"(0: "Value"),
+      (1: "Value") -> "Group Input"(2: "di"),
+    }
+  }
+
+  node "Index.001" [GeometryNodeInputIndex] @(292, -121) {
+  }
+
+  node "Math.002" [ShaderNodeMath] @(482, -103) {
+    operation = "MODULO"
+    inputs {
+      (0: "Value") -> "Index.001"(0: "Index"),
+      (1: "Value") -> "Group Input"(4: "n"),
+    }
+  }
+
+  node "j" [ShaderNodeMath] @(709, -164) {
+    inputs {
+      (0: "Value") -> "Math.002"(0: "Value"),
+      (1: "Value") -> "Group Input"(3: "dj"),
+    }
+  }
+
+  node "Compare" [FunctionNodeCompare] @(709, 229) {
+    operation = "GREATER_EQUAL"
+    inputs {
+      (0: "A") -> "i"(0: "Value"),
+    }
+  }
+
+  node "Compare.001" [FunctionNodeCompare] @(709, 49) {
+    operation = "LESS_THAN"
+    inputs {
+      (0: "A") -> "i"(0: "Value"),
+      (1: "B") -> "Group Input"(4: "n"),
+    }
+  }
+
+  node "Boolean Math" [FunctionNodeBooleanMath] @(912, 194) {
+    inputs {
+      (0: "Boolean") -> "Compare"(0: "Result"),
+      (1: "Boolean") -> "Compare.001"(0: "Result"),
+    }
+  }
+
+  node "Compare.002" [FunctionNodeCompare] @(912, -13) {
+    operation = "GREATER_EQUAL"
+    inputs {
+      (0: "A") -> "j"(0: "Value"),
+    }
+  }
+
+  node "Boolean Math.001" [FunctionNodeBooleanMath] @(1102, 129) {
+    inputs {
+      (0: "Boolean") -> "Boolean Math"(0: "Boolean"),
+      (1: "Boolean") -> "Compare.002"(0: "Result"),
+    }
+  }
+
+  node "Compare.003" [FunctionNodeCompare] @(912, -183) {
+    operation = "LESS_THAN"
+    inputs {
+      (0: "A") -> "j"(0: "Value"),
+      (1: "B") -> "Group Input"(4: "n"),
+    }
+  }
+
+  node "inside" [FunctionNodeBooleanMath] @(1316, 66) {
+    inputs {
+      (0: "Boolean") -> "Boolean Math.001"(0: "Boolean"),
+      (1: "Boolean") -> "Compare.003"(0: "Result"),
+    }
+  }
+
+  node "Math.003" [ShaderNodeMath] @(709, -448) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "i"(0: "Value"),
+      (1: "Value") -> "Group Input"(4: "n"),
+    }
+  }
+
+  node "Math.004" [ShaderNodeMath] @(912, -415) {
+    inputs {
+      (0: "Value") -> "Math.003"(0: "Value"),
+      (1: "Value") -> "j"(0: "Value"),
+    }
+  }
+
+  node "Sample Index" [GeometryNodeSampleIndex] @(1102, -389) {
+    inputs {
+      (0: "Geometry") -> "Group Input"(0: "grid"),
+      (1: "Value") -> "Group Input"(1: "v"),
+      (2: "Index") -> "Math.004"(0: "Value"),
+    }
+  }
+
+  node "Switch" [GeometryNodeSwitch] @(1519, -456) {
+    inputs {
+      (0: "Switch") -> "inside"(0: "Boolean"),
+      (1: "False") -> "Group Input"(5: "edge"),
+      (2: "True") -> "Sample Index"(0: "Value"),
+    }
+  }
+}
+
+tree "slide" [GeometryNodeTree] {
+  interface {
+    inputs {
+      "grid": [NodeSocketGeometry],
+      "di": [NodeSocketInt] = 0,
+      "dj": [NodeSocketInt] = 0,
+      "n": [NodeSocketInt] = 0,
+      "talus": [NodeSocketFloat] = 0.0,
+    }
+    outputs {
+      "Float": [NodeSocketFloat] = 0.0,
+    }
+  }
+
+  node "Group Input" [NodeGroupInput] @(-22, -53) {
+    outputs {
+      (1: "di") = 0,
+      (2: "dj") = 0,
+      (3: "n") = 0,
+      (4: "talus") = 0.0,
+    }
+  }
+
+  node "Group Output" [NodeGroupOutput] @(1408, 49) {
+    inputs {
+      (0: "Float") -> "Math.006"(0: "Value"),
+    }
+  }
+
+  node "Position" [GeometryNodeInputPosition] @(-22, -375) {
+  }
+
+  node "z" [ShaderNodeSeparateXYZ] @(168, -298) {
+    inputs {
+      (0: "Vector") -> "Position"(0: "Position"),
+    }
+  }
+
+  node "other" [GeometryNodeGroup] @(383, -48) {
+    node_tree = "neighbour"
+    inputs {
+      (0: "grid") -> "Group Input"(0: "grid"),
+      (1: "v") -> "z"(2: "Z"),
+      (2: "di") -> "Group Input"(1: "di"),
+      (3: "dj") -> "Group Input"(2: "dj"),
+      (4: "n") -> "Group Input"(3: "n"),
+      (5: "edge") -> "z"(2: "Z"),
+    }
+    outputs {
+      (0: "Float") = 0.0,
+    }
+  }
+
+  node "Combine XYZ" [ShaderNodeCombineXYZ] @(168, 55) {
+    inputs {
+      (0: "X") -> "Group Input"(1: "di"),
+      (1: "Y") -> "Group Input"(2: "dj"),
+    }
+  }
+
+  node "Vector Math" [ShaderNodeVectorMath] @(383, 88) {
+    operation = "LENGTH"
+    inputs {
+      (0: "Vector") -> "Combine XYZ"(0: "Vector"),
+    }
+  }
+
+  node "drop" [ShaderNodeMath] @(611, 77) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Group Input"(4: "talus"),
+      (1: "Value") -> "Vector Math"(1: "Value"),
+    }
+  }
+
+  node "Math" [ShaderNodeMath] @(611, -81) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "other"(0: "Float"),
+      (1: "Value") -> "z"(2: "Z"),
+    }
+  }
+
+  node "Math.001" [ShaderNodeMath] @(826, 108) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "Math"(0: "Value"),
+      (1: "Value") -> "drop"(0: "Value"),
+    }
+  }
+
+  node "Math.002" [ShaderNodeMath] @(1016, 141) {
+    operation = "MAXIMUM"
+    inputs {
+      (0: "Value") -> "Math.001"(0: "Value"),
+      (1: "Value") = 0.0,
+    }
+  }
+
+  node "Math.003" [ShaderNodeMath] @(611, -309) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "z"(2: "Z"),
+      (1: "Value") -> "other"(0: "Float"),
+    }
+  }
+
+  node "Math.004" [ShaderNodeMath] @(826, -276) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "Math.003"(0: "Value"),
+      (1: "Value") -> "drop"(0: "Value"),
+    }
+  }
+
+  node "Math.005" [ShaderNodeMath] @(1016, -243) {
+    operation = "MAXIMUM"
+    inputs {
+      (0: "Value") -> "Math.004"(0: "Value"),
+      (1: "Value") = 0.0,
+    }
+  }
+
+  node "Math.006" [ShaderNodeMath] @(1218, 38) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "Math.002"(0: "Value"),
+      (1: "Value") -> "Math.005"(0: "Value"),
+    }
+  }
+}

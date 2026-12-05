@@ -1,0 +1,243 @@
+tree "tuple tiles" [GeometryNodeTree] {
+  interface {
+    inputs {
+      "count": [NodeSocketInt] = 14,
+      "phase": [NodeSocketFloat] = 0.0,
+    }
+    outputs {
+      "Geometry": [NodeSocketGeometry],
+    }
+  }
+
+  node "Group Input" [NodeGroupInput] @(43, -187) {
+    outputs {
+      (0: "count") = 0,
+      (1: "phase") = 0.0,
+    }
+  }
+
+  node "Group Output" [NodeGroupOutput] @(2455, 79) {
+    inputs {
+      (0: "Geometry") -> "Set Material"(0: "Geometry"),
+    }
+  }
+
+  node "p" [GeometryNodeInputPosition] @(-147, -810) {
+  }
+
+  node "Index" [GeometryNodeInputIndex] @(270, 228) {
+  }
+
+  node "Math" [ShaderNodeMath] @(460, 246) {
+    operation = "MODULO"
+    inputs {
+      (0: "Value") -> "Index"(0: "Index"),
+      (1: "Value") -> "Group Input"(0: "count"),
+    }
+  }
+
+  node "Index.001" [GeometryNodeInputIndex] @(43, 125) {
+  }
+
+  node "Math.001" [ShaderNodeMath] @(270, 55) {
+    operation = "DIVIDE"
+    inputs {
+      (0: "Value") -> "Index.001"(0: "Index"),
+      (1: "Value") -> "Group Input"(0: "count"),
+    }
+  }
+
+  node "Math.002" [ShaderNodeMath] @(460, 88) {
+    operation = "FLOOR"
+    inputs {
+      (0: "Value") -> "Math.001"(0: "Value"),
+    }
+  }
+
+  node "cell" [ShaderNodeMath] @(663, 211) {
+    inputs {
+      (0: "Value") -> "Math"(0: "Value"),
+      (1: "Value") -> "Math.002"(0: "Value"),
+    }
+  }
+
+  node "Separate XYZ" [ShaderNodeSeparateXYZ] @(43, -733) {
+    inputs {
+      (0: "Vector") -> "p"(0: "Position"),
+    }
+  }
+
+  node "Combine XYZ" [ShaderNodeCombineXYZ] @(270, -700) {
+    inputs {
+      (0: "X") -> "Separate XYZ"(0: "X"),
+      (1: "Y") -> "Separate XYZ"(1: "Y"),
+    }
+  }
+
+  node "r" [ShaderNodeVectorMath] @(460, -667) {
+    operation = "LENGTH"
+    inputs {
+      (0: "Vector") -> "Combine XYZ"(0: "Vector"),
+    }
+  }
+
+  node "Math.003" [ShaderNodeMath] @(853, 244) {
+    operation = "MODULO"
+    inputs {
+      (0: "Value") -> "cell"(0: "Value"),
+      (1: "Value") = 4.0,
+    }
+  }
+
+  node "tint" [GeometryNodeIndexSwitch] @(1043, 277) {
+    data_type = "RGBA"
+    inputs {
+      (0: "Index") -> "Math.003"(0: "Value"),
+      (1: "0") = (1.0, 0.30000001192092896, 0.03999999910593033, 1.0),
+      (2: "1") = (0.019999999552965164, 0.5, 0.75, 1.0),
+      (3: "2") = (1.0, 0.7200000286102295, 0.05999999865889549, 1.0),
+      (4: "3") = (0.75, 0.05999999865889549, 0.23999999463558197, 1.0),
+    }
+  }
+
+  node "Math.004" [ShaderNodeMath] @(663, -39) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "r"(1: "Value"),
+      (1: "Value") = 0.41999998688697815,
+    }
+  }
+
+  node "Math.005" [ShaderNodeMath] @(853, -6) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "Math.004"(0: "Value"),
+      (1: "Value") = 0.10000000149011612,
+    }
+  }
+
+  node "Clamp" [ShaderNodeClamp] @(1043, 27) {
+    inputs {
+      (0: "Value") -> "Math.005"(0: "Value"),
+    }
+  }
+
+  node "shade" [ShaderNodeMix] @(1245, 176) {
+    data_type = "RGBA"
+    inputs {
+      (0: "Factor") -> "Clamp"(0: "Result"),
+      (6: "A") -> "tint"(0: "Output"),
+      (7: "B") = (0.03999999910593033, 0.05000000074505806, 0.07999999821186066, 1.0),
+    }
+  }
+
+  node "Compare" [FunctionNodeCompare] @(1470, -668) {
+    operation = "LESS_THAN"
+    inputs {
+      (0: "A") -> "r"(1: "Value"),
+      (1: "B") = 1.149999976158142,
+    }
+  }
+
+  node "size" [GeometryNodeSwitch] @(1683, -635) {
+    input_type = "VECTOR"
+    inputs {
+      (0: "Switch") -> "Compare"(0: "Result"),
+      (1: "False") = (0.23999999463558197, 0.23999999463558197, 0.07999999821186066),
+      (2: "True") = (0.20000000298023224, 0.20000000298023224, 0.5),
+    }
+  }
+
+  node "Math.006" [ShaderNodeMath] @(663, -339) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Group Input"(1: "phase"),
+      (1: "Value") = 6.283185005187988,
+    }
+  }
+
+  node "Math.007" [ShaderNodeMath] @(663, -497) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "r"(1: "Value"),
+      (1: "Value") = 2.5999999046325684,
+    }
+  }
+
+  node "Math.008" [ShaderNodeMath] @(853, -374) {
+    operation = "SUBTRACT"
+    inputs {
+      (0: "Value") -> "Math.006"(0: "Value"),
+      (1: "Value") -> "Math.007"(0: "Value"),
+    }
+  }
+
+  node "Math.009" [ShaderNodeMath] @(1043, -341) {
+    operation = "SINE"
+    inputs {
+      (0: "Value") -> "Math.008"(0: "Value"),
+    }
+  }
+
+  node "lift" [ShaderNodeMath] @(1245, -308) {
+    operation = "MULTIPLY"
+    inputs {
+      (0: "Value") -> "Math.009"(0: "Value"),
+      (1: "Value") = 0.11999999731779099,
+    }
+  }
+
+  node "Grid" [GeometryNodeMeshGrid] @(270, -154) {
+    inputs {
+      (0: "Size X") = 3.9000000953674316,
+      (1: "Size Y") = 3.9000000953674316,
+      (2: "Vertices X") -> "Group Input"(0: "count"),
+      (3: "Vertices Y") -> "Group Input"(0: "count"),
+    }
+  }
+
+  node "Store Named Attribute" [GeometryNodeStoreNamedAttribute] @(1460, 110) {
+    data_type = "FLOAT_COLOR"
+    inputs {
+      (0: "Geometry") -> "Grid"(0: "Mesh"),
+      (2: "Name") = "tint",
+      (3: "Value") -> "shade"(2: "Result"),
+    }
+  }
+
+  node "Combine XYZ.001" [ShaderNodeCombineXYZ] @(1470, -231) {
+    inputs {
+      (2: "Z") -> "lift"(0: "Value"),
+    }
+  }
+
+  node "Set Position" [GeometryNodeSetPosition] @(1683, 74) {
+    inputs {
+      (0: "Geometry") -> "Store Named Attribute"(0: "Geometry"),
+      (3: "Offset") -> "Combine XYZ.001"(0: "Vector"),
+    }
+  }
+
+  node "Cube" [GeometryNodeMeshCube] @(1683, -130) {
+  }
+
+  node "Instance on Points" [GeometryNodeInstanceOnPoints] @(1885, 2) {
+    inputs {
+      (0: "Points") -> "Set Position"(0: "Geometry"),
+      (2: "Instance") -> "Cube"(0: "Mesh"),
+      (6: "Scale") -> "size"(0: "Output"),
+    }
+  }
+
+  node "Realize Instances" [GeometryNodeRealizeInstances] @(2075, 35) {
+    inputs {
+      (0: "Geometry") -> "Instance on Points"(0: "Instances"),
+    }
+  }
+
+  node "Set Material" [GeometryNodeSetMaterial] @(2265, 68) {
+    inputs {
+      (0: "Geometry") -> "Realize Instances"(0: "Geometry"),
+    }
+  }
+}

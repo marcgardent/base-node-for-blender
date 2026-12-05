@@ -1,0 +1,1706 @@
+{
+  "nodes": {
+    "Group Input": {
+      "location": [
+        42.727272033691406,
+        -186.93939208984375
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Group Input",
+      "input_order": [],
+      "inputs": [],
+      "output_order": [
+        {
+          "type": "NodeSocketInt",
+          "name": "count",
+          "identifier": "Socket_1",
+          "default": 14
+        },
+        {
+          "type": "NodeSocketFloat",
+          "name": "phase",
+          "identifier": "Socket_2",
+          "default": 0.0
+        }
+      ],
+      "outputs": [
+        0,
+        0.0,
+        null
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "type": "NodeGroupInput",
+      "label": "",
+      "location_absolute": [
+        42.727272033691406,
+        -186.93939208984375
+      ]
+    },
+    "Group Output": {
+      "location": [
+        2455.227294921875,
+        78.56060791015625
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Group Output",
+      "input_order": [
+        {
+          "type": "NodeSocketGeometry",
+          "name": "Geometry",
+          "identifier": "Socket_0"
+        }
+      ],
+      "inputs": [
+        null,
+        null
+      ],
+      "output_order": [],
+      "outputs": [],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "is_active_output": true,
+      "type": "NodeGroupOutput",
+      "label": "",
+      "location_absolute": [
+        2455.227294921875,
+        78.56060791015625
+      ]
+    },
+    "p": {
+      "location": [
+        -147.27272033691406,
+        -810.4393920898438
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "p",
+      "inputs": [],
+      "outputs": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "type": "GeometryNodeInputPosition",
+      "label": "",
+      "location_absolute": [
+        -147.27272033691406,
+        -810.4393920898438
+      ]
+    },
+    "Index": {
+      "location": [
+        270.2272644042969,
+        228.06060791015625
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Index",
+      "inputs": [],
+      "outputs": [
+        0
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "type": "GeometryNodeInputIndex",
+      "label": "",
+      "location_absolute": [
+        270.2272644042969,
+        228.06060791015625
+      ]
+    },
+    "Math": {
+      "location": [
+        460.2272644042969,
+        246.06060791015625
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Math",
+      "inputs": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "outputs": [
+        0.0
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "operation": "MODULO",
+      "use_clamp": false,
+      "type": "ShaderNodeMath",
+      "label": "",
+      "location_absolute": [
+        460.2272644042969,
+        246.06060791015625
+      ]
+    },
+    "Index.001": {
+      "location": [
+        42.727272033691406,
+        124.56060791015625
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Index.001",
+      "inputs": [],
+      "outputs": [
+        0
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "type": "GeometryNodeInputIndex",
+      "label": "",
+      "location_absolute": [
+        42.727272033691406,
+        124.56060791015625
+      ]
+    },
+    "Math.001": {
+      "location": [
+        270.2272644042969,
+        55.06060791015625
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Math.001",
+      "inputs": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "outputs": [
+        0.0
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "operation": "DIVIDE",
+      "use_clamp": false,
+      "type": "ShaderNodeMath",
+      "label": "",
+      "location_absolute": [
+        270.2272644042969,
+        55.06060791015625
+      ]
+    },
+    "Math.002": {
+      "location": [
+        460.2272644042969,
+        88.06060791015625
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Math.002",
+      "inputs": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "outputs": [
+        0.0
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "operation": "FLOOR",
+      "use_clamp": false,
+      "type": "ShaderNodeMath",
+      "label": "",
+      "location_absolute": [
+        460.2272644042969,
+        88.06060791015625
+      ]
+    },
+    "cell": {
+      "location": [
+        662.727294921875,
+        211.06060791015625
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "cell",
+      "inputs": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "outputs": [
+        0.0
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "operation": "ADD",
+      "use_clamp": false,
+      "type": "ShaderNodeMath",
+      "label": "",
+      "location_absolute": [
+        662.727294921875,
+        211.06060791015625
+      ]
+    },
+    "Separate XYZ": {
+      "location": [
+        42.727272033691406,
+        -733.4393920898438
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Separate XYZ",
+      "inputs": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "outputs": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "type": "ShaderNodeSeparateXYZ",
+      "label": "",
+      "location_absolute": [
+        42.727272033691406,
+        -733.4393920898438
+      ]
+    },
+    "Combine XYZ": {
+      "location": [
+        270.2272644042969,
+        -700.4393920898438
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Combine XYZ",
+      "inputs": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "outputs": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "type": "ShaderNodeCombineXYZ",
+      "label": "",
+      "location_absolute": [
+        270.2272644042969,
+        -700.4393920898438
+      ]
+    },
+    "r": {
+      "location": [
+        460.2272644042969,
+        -667.4393920898438
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "r",
+      "inputs": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        1.0
+      ],
+      "outputs": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        0.0
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "operation": "LENGTH",
+      "type": "ShaderNodeVectorMath",
+      "label": "",
+      "location_absolute": [
+        460.2272644042969,
+        -667.4393920898438
+      ]
+    },
+    "Math.003": {
+      "location": [
+        852.727294921875,
+        244.06060791015625
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Math.003",
+      "inputs": [
+        0.5,
+        4.0,
+        0.5
+      ],
+      "outputs": [
+        0.0
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "operation": "MODULO",
+      "use_clamp": false,
+      "type": "ShaderNodeMath",
+      "label": "",
+      "location_absolute": [
+        852.727294921875,
+        244.06060791015625
+      ]
+    },
+    "tint": {
+      "location": [
+        1042.727294921875,
+        277.06060791015625
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "tint",
+      "inputs": [
+        0,
+        [
+          1.0,
+          0.30000001192092896,
+          0.03999999910593033,
+          1.0
+        ],
+        [
+          0.019999999552965164,
+          0.5,
+          0.75,
+          1.0
+        ],
+        [
+          1.0,
+          0.7200000286102295,
+          0.05999999865889549,
+          1.0
+        ],
+        [
+          0.75,
+          0.05999999865889549,
+          0.23999999463558197,
+          1.0
+        ],
+        null
+      ],
+      "outputs": [
+        [
+          0.800000011920929,
+          0.800000011920929,
+          0.800000011920929,
+          1.0
+        ]
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "data_type": "RGBA",
+      "type": "GeometryNodeIndexSwitch",
+      "label": "",
+      "location_absolute": [
+        1042.727294921875,
+        277.06060791015625
+      ]
+    },
+    "Math.004": {
+      "location": [
+        662.727294921875,
+        -38.93939208984375
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Math.004",
+      "inputs": [
+        0.5,
+        0.41999998688697815,
+        0.5
+      ],
+      "outputs": [
+        0.0
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "operation": "MULTIPLY",
+      "use_clamp": false,
+      "type": "ShaderNodeMath",
+      "label": "",
+      "location_absolute": [
+        662.727294921875,
+        -38.93939208984375
+      ]
+    },
+    "Math.005": {
+      "location": [
+        852.727294921875,
+        -5.939393997192383
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Math.005",
+      "inputs": [
+        0.5,
+        0.10000000149011612,
+        0.5
+      ],
+      "outputs": [
+        0.0
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "operation": "SUBTRACT",
+      "use_clamp": false,
+      "type": "ShaderNodeMath",
+      "label": "",
+      "location_absolute": [
+        852.727294921875,
+        -5.939393997192383
+      ]
+    },
+    "Clamp": {
+      "location": [
+        1042.727294921875,
+        27.060606002807617
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Clamp",
+      "inputs": [
+        1.0,
+        0.0,
+        1.0
+      ],
+      "outputs": [
+        0.0
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "clamp_type": "MINMAX",
+      "type": "ShaderNodeClamp",
+      "label": "",
+      "location_absolute": [
+        1042.727294921875,
+        27.060606002807617
+      ]
+    },
+    "shade": {
+      "location": [
+        1245.227294921875,
+        176.06060791015625
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "shade",
+      "inputs": [
+        1.0,
+        [
+          0.5,
+          0.5,
+          0.5
+        ],
+        0.0,
+        0.0,
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.5,
+          0.5,
+          0.5,
+          1.0
+        ],
+        [
+          0.03999999910593033,
+          0.05000000074505806,
+          0.07999999821186066,
+          1.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "outputs": [
+        0.0,
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.800000011920929,
+          0.800000011920929,
+          0.800000011920929,
+          1.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "data_type": "RGBA",
+      "factor_mode": "UNIFORM",
+      "blend_type": "MIX",
+      "clamp_factor": true,
+      "clamp_result": false,
+      "type": "ShaderNodeMix",
+      "label": "",
+      "location_absolute": [
+        1245.227294921875,
+        176.06060791015625
+      ]
+    },
+    "Compare": {
+      "location": [
+        1470.227294921875,
+        -667.9393920898438
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Compare",
+      "inputs": [
+        0.0,
+        1.149999976158142
+      ],
+      "outputs": [
+        false
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "operation": "LESS_THAN",
+      "data_type": "FLOAT",
+      "mode": "ELEMENT",
+      "type": "FunctionNodeCompare",
+      "label": "",
+      "location_absolute": [
+        1470.227294921875,
+        -667.9393920898438
+      ]
+    },
+    "size": {
+      "location": [
+        1682.727294921875,
+        -634.9393920898438
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "size",
+      "inputs": [
+        false,
+        [
+          0.23999999463558197,
+          0.23999999463558197,
+          0.07999999821186066
+        ],
+        [
+          0.20000000298023224,
+          0.20000000298023224,
+          0.5
+        ]
+      ],
+      "outputs": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "input_type": "VECTOR",
+      "type": "GeometryNodeSwitch",
+      "label": "",
+      "location_absolute": [
+        1682.727294921875,
+        -634.9393920898438
+      ]
+    },
+    "Math.006": {
+      "location": [
+        662.727294921875,
+        -338.93939208984375
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Math.006",
+      "inputs": [
+        0.5,
+        6.283185005187988,
+        0.5
+      ],
+      "outputs": [
+        0.0
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "operation": "MULTIPLY",
+      "use_clamp": false,
+      "type": "ShaderNodeMath",
+      "label": "",
+      "location_absolute": [
+        662.727294921875,
+        -338.93939208984375
+      ]
+    },
+    "Math.007": {
+      "location": [
+        662.727294921875,
+        -496.93939208984375
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Math.007",
+      "inputs": [
+        0.5,
+        2.5999999046325684,
+        0.5
+      ],
+      "outputs": [
+        0.0
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "operation": "MULTIPLY",
+      "use_clamp": false,
+      "type": "ShaderNodeMath",
+      "label": "",
+      "location_absolute": [
+        662.727294921875,
+        -496.93939208984375
+      ]
+    },
+    "Math.008": {
+      "location": [
+        852.727294921875,
+        -373.93939208984375
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Math.008",
+      "inputs": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "outputs": [
+        0.0
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "operation": "SUBTRACT",
+      "use_clamp": false,
+      "type": "ShaderNodeMath",
+      "label": "",
+      "location_absolute": [
+        852.727294921875,
+        -373.93939208984375
+      ]
+    },
+    "Math.009": {
+      "location": [
+        1042.727294921875,
+        -340.93939208984375
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Math.009",
+      "inputs": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "outputs": [
+        0.0
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "operation": "SINE",
+      "use_clamp": false,
+      "type": "ShaderNodeMath",
+      "label": "",
+      "location_absolute": [
+        1042.727294921875,
+        -340.93939208984375
+      ]
+    },
+    "lift": {
+      "location": [
+        1245.227294921875,
+        -307.93939208984375
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "lift",
+      "inputs": [
+        0.5,
+        0.11999999731779099,
+        0.5
+      ],
+      "outputs": [
+        0.0
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "operation": "MULTIPLY",
+      "use_clamp": false,
+      "type": "ShaderNodeMath",
+      "label": "",
+      "location_absolute": [
+        1245.227294921875,
+        -307.93939208984375
+      ]
+    },
+    "Grid": {
+      "location": [
+        270.2272644042969,
+        -153.93939208984375
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Grid",
+      "inputs": [
+        3.9000000953674316,
+        3.9000000953674316,
+        3,
+        3
+      ],
+      "outputs": [
+        null,
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "type": "GeometryNodeMeshGrid",
+      "label": "",
+      "location_absolute": [
+        270.2272644042969,
+        -153.93939208984375
+      ]
+    },
+    "Store Named Attribute": {
+      "location": [
+        1460.227294921875,
+        109.56060791015625
+      ],
+      "width": 160.0,
+      "height": 100.0,
+      "name": "Store Named Attribute",
+      "inputs": [
+        null,
+        true,
+        "tint",
+        [
+          0.800000011920929,
+          0.800000011920929,
+          0.800000011920929,
+          1.0
+        ]
+      ],
+      "outputs": [
+        null
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "data_type": "FLOAT_COLOR",
+      "domain": "POINT",
+      "type": "GeometryNodeStoreNamedAttribute",
+      "label": "",
+      "location_absolute": [
+        1460.227294921875,
+        109.56060791015625
+      ]
+    },
+    "Combine XYZ.001": {
+      "location": [
+        1470.227294921875,
+        -230.93939208984375
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Combine XYZ.001",
+      "inputs": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "outputs": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "type": "ShaderNodeCombineXYZ",
+      "label": "",
+      "location_absolute": [
+        1470.227294921875,
+        -230.93939208984375
+      ]
+    },
+    "Set Position": {
+      "location": [
+        1682.727294921875,
+        73.56060791015625
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Set Position",
+      "inputs": [
+        null,
+        true,
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "outputs": [
+        null
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "type": "GeometryNodeSetPosition",
+      "label": "",
+      "location_absolute": [
+        1682.727294921875,
+        73.56060791015625
+      ]
+    },
+    "Cube": {
+      "location": [
+        1682.727294921875,
+        -130.43939208984375
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Cube",
+      "inputs": [
+        [
+          1.0,
+          1.0,
+          1.0
+        ],
+        2,
+        2,
+        2
+      ],
+      "outputs": [
+        null,
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "type": "GeometryNodeMeshCube",
+      "label": "",
+      "location_absolute": [
+        1682.727294921875,
+        -130.43939208984375
+      ]
+    },
+    "Instance on Points": {
+      "location": [
+        1885.227294921875,
+        1.5606060028076172
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Instance on Points",
+      "inputs": [
+        null,
+        true,
+        null,
+        false,
+        0,
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          1.0,
+          1.0
+        ]
+      ],
+      "outputs": [
+        null
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "type": "GeometryNodeInstanceOnPoints",
+      "label": "",
+      "location_absolute": [
+        1885.227294921875,
+        1.5606060028076172
+      ]
+    },
+    "Realize Instances": {
+      "location": [
+        2075.227294921875,
+        34.56060791015625
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Realize Instances",
+      "inputs": [
+        null,
+        true,
+        true,
+        0,
+        false
+      ],
+      "outputs": [
+        null
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "realize_to_point_domain": false,
+      "type": "GeometryNodeRealizeInstances",
+      "label": "",
+      "location_absolute": [
+        2075.227294921875,
+        34.56060791015625
+      ]
+    },
+    "Set Material": {
+      "location": [
+        2265.227294921875,
+        67.56060791015625
+      ],
+      "width": 140.0,
+      "height": 100.0,
+      "name": "Set Material",
+      "inputs": [
+        null,
+        true,
+        null
+      ],
+      "outputs": [
+        null
+      ],
+      "use_custom_color": false,
+      "color": [
+        0.6079999804496765,
+        0.6079999804496765,
+        0.6079999804496765
+      ],
+      "show_options": true,
+      "show_preview": false,
+      "mute": false,
+      "show_texture": false,
+      "type": "GeometryNodeSetMaterial",
+      "label": "",
+      "location_absolute": [
+        2265.227294921875,
+        67.56060791015625
+      ]
+    }
+  },
+  "links": [
+    {
+      "from_node": "Index",
+      "to_node": "Math",
+      "from_socket": "Index",
+      "from_socket_type": "NodeSocketInt",
+      "from_socket_identifier": "Index",
+      "to_socket": "Value",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Value"
+    },
+    {
+      "from_node": "Group Input",
+      "to_node": "Math",
+      "from_socket": "count",
+      "from_socket_type": "NodeSocketInt",
+      "from_socket_identifier": "Socket_1",
+      "to_socket": "Value",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Value_001"
+    },
+    {
+      "from_node": "Index.001",
+      "to_node": "Math.001",
+      "from_socket": "Index",
+      "from_socket_type": "NodeSocketInt",
+      "from_socket_identifier": "Index",
+      "to_socket": "Value",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Value"
+    },
+    {
+      "from_node": "Group Input",
+      "to_node": "Math.001",
+      "from_socket": "count",
+      "from_socket_type": "NodeSocketInt",
+      "from_socket_identifier": "Socket_1",
+      "to_socket": "Value",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Value_001"
+    },
+    {
+      "from_node": "Math.001",
+      "to_node": "Math.002",
+      "from_socket": "Value",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "Value",
+      "to_socket": "Value",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Value"
+    },
+    {
+      "from_node": "Math",
+      "to_node": "cell",
+      "from_socket": "Value",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "Value",
+      "to_socket": "Value",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Value"
+    },
+    {
+      "from_node": "Math.002",
+      "to_node": "cell",
+      "from_socket": "Value",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "Value",
+      "to_socket": "Value",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Value_001"
+    },
+    {
+      "from_node": "p",
+      "to_node": "Separate XYZ",
+      "from_socket": "Position",
+      "from_socket_type": "NodeSocketVector",
+      "from_socket_identifier": "Position",
+      "to_socket": "Vector",
+      "to_socket_type": "NodeSocketVector",
+      "to_socket_identifier": "Vector"
+    },
+    {
+      "from_node": "Separate XYZ",
+      "to_node": "Combine XYZ",
+      "from_socket": "X",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "X",
+      "to_socket": "X",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "X"
+    },
+    {
+      "from_node": "Separate XYZ",
+      "to_node": "Combine XYZ",
+      "from_socket": "Y",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "Y",
+      "to_socket": "Y",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Y"
+    },
+    {
+      "from_node": "Combine XYZ",
+      "to_node": "r",
+      "from_socket": "Vector",
+      "from_socket_type": "NodeSocketVector",
+      "from_socket_identifier": "Vector",
+      "to_socket": "Vector",
+      "to_socket_type": "NodeSocketVector",
+      "to_socket_identifier": "Vector"
+    },
+    {
+      "from_node": "cell",
+      "to_node": "Math.003",
+      "from_socket": "Value",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "Value",
+      "to_socket": "Value",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Value"
+    },
+    {
+      "from_node": "Math.003",
+      "to_node": "tint",
+      "from_socket": "Value",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "Value",
+      "to_socket": "Index",
+      "to_socket_type": "NodeSocketInt",
+      "to_socket_identifier": "Index"
+    },
+    {
+      "from_node": "r",
+      "to_node": "Math.004",
+      "from_socket": "Value",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "Value",
+      "to_socket": "Value",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Value"
+    },
+    {
+      "from_node": "Math.004",
+      "to_node": "Math.005",
+      "from_socket": "Value",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "Value",
+      "to_socket": "Value",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Value"
+    },
+    {
+      "from_node": "Math.005",
+      "to_node": "Clamp",
+      "from_socket": "Value",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "Value",
+      "to_socket": "Value",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Value"
+    },
+    {
+      "from_node": "Clamp",
+      "to_node": "shade",
+      "from_socket": "Result",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "Result",
+      "to_socket": "Factor",
+      "to_socket_type": "NodeSocketFloatFactor",
+      "to_socket_identifier": "Factor_Float"
+    },
+    {
+      "from_node": "tint",
+      "to_node": "shade",
+      "from_socket": "Output",
+      "from_socket_type": "NodeSocketColor",
+      "from_socket_identifier": "Output",
+      "to_socket": "A",
+      "to_socket_type": "NodeSocketColor",
+      "to_socket_identifier": "A_Color"
+    },
+    {
+      "from_node": "r",
+      "to_node": "Compare",
+      "from_socket": "Value",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "Value",
+      "to_socket": "A",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "A"
+    },
+    {
+      "from_node": "Compare",
+      "to_node": "size",
+      "from_socket": "Result",
+      "from_socket_type": "NodeSocketBool",
+      "from_socket_identifier": "Result",
+      "to_socket": "Switch",
+      "to_socket_type": "NodeSocketBool",
+      "to_socket_identifier": "Switch"
+    },
+    {
+      "from_node": "Group Input",
+      "to_node": "Math.006",
+      "from_socket": "phase",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "Socket_2",
+      "to_socket": "Value",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Value"
+    },
+    {
+      "from_node": "r",
+      "to_node": "Math.007",
+      "from_socket": "Value",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "Value",
+      "to_socket": "Value",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Value"
+    },
+    {
+      "from_node": "Math.006",
+      "to_node": "Math.008",
+      "from_socket": "Value",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "Value",
+      "to_socket": "Value",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Value"
+    },
+    {
+      "from_node": "Math.007",
+      "to_node": "Math.008",
+      "from_socket": "Value",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "Value",
+      "to_socket": "Value",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Value_001"
+    },
+    {
+      "from_node": "Math.008",
+      "to_node": "Math.009",
+      "from_socket": "Value",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "Value",
+      "to_socket": "Value",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Value"
+    },
+    {
+      "from_node": "Math.009",
+      "to_node": "lift",
+      "from_socket": "Value",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "Value",
+      "to_socket": "Value",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Value"
+    },
+    {
+      "from_node": "Group Input",
+      "to_node": "Grid",
+      "from_socket": "count",
+      "from_socket_type": "NodeSocketInt",
+      "from_socket_identifier": "Socket_1",
+      "to_socket": "Vertices X",
+      "to_socket_type": "NodeSocketInt",
+      "to_socket_identifier": "Vertices X"
+    },
+    {
+      "from_node": "Group Input",
+      "to_node": "Grid",
+      "from_socket": "count",
+      "from_socket_type": "NodeSocketInt",
+      "from_socket_identifier": "Socket_1",
+      "to_socket": "Vertices Y",
+      "to_socket_type": "NodeSocketInt",
+      "to_socket_identifier": "Vertices Y"
+    },
+    {
+      "from_node": "Grid",
+      "to_node": "Store Named Attribute",
+      "from_socket": "Mesh",
+      "from_socket_type": "NodeSocketGeometry",
+      "from_socket_identifier": "Mesh",
+      "to_socket": "Geometry",
+      "to_socket_type": "NodeSocketGeometry",
+      "to_socket_identifier": "Geometry"
+    },
+    {
+      "from_node": "shade",
+      "to_node": "Store Named Attribute",
+      "from_socket": "Result",
+      "from_socket_type": "NodeSocketColor",
+      "from_socket_identifier": "Result_Color",
+      "to_socket": "Value",
+      "to_socket_type": "NodeSocketColor",
+      "to_socket_identifier": "Value"
+    },
+    {
+      "from_node": "lift",
+      "to_node": "Combine XYZ.001",
+      "from_socket": "Value",
+      "from_socket_type": "NodeSocketFloat",
+      "from_socket_identifier": "Value",
+      "to_socket": "Z",
+      "to_socket_type": "NodeSocketFloat",
+      "to_socket_identifier": "Z"
+    },
+    {
+      "from_node": "Store Named Attribute",
+      "to_node": "Set Position",
+      "from_socket": "Geometry",
+      "from_socket_type": "NodeSocketGeometry",
+      "from_socket_identifier": "Geometry",
+      "to_socket": "Geometry",
+      "to_socket_type": "NodeSocketGeometry",
+      "to_socket_identifier": "Geometry"
+    },
+    {
+      "from_node": "Combine XYZ.001",
+      "to_node": "Set Position",
+      "from_socket": "Vector",
+      "from_socket_type": "NodeSocketVector",
+      "from_socket_identifier": "Vector",
+      "to_socket": "Offset",
+      "to_socket_type": "NodeSocketVectorTranslation",
+      "to_socket_identifier": "Offset"
+    },
+    {
+      "from_node": "Set Position",
+      "to_node": "Instance on Points",
+      "from_socket": "Geometry",
+      "from_socket_type": "NodeSocketGeometry",
+      "from_socket_identifier": "Geometry",
+      "to_socket": "Points",
+      "to_socket_type": "NodeSocketGeometry",
+      "to_socket_identifier": "Points"
+    },
+    {
+      "from_node": "Cube",
+      "to_node": "Instance on Points",
+      "from_socket": "Mesh",
+      "from_socket_type": "NodeSocketGeometry",
+      "from_socket_identifier": "Mesh",
+      "to_socket": "Instance",
+      "to_socket_type": "NodeSocketGeometry",
+      "to_socket_identifier": "Instance"
+    },
+    {
+      "from_node": "size",
+      "to_node": "Instance on Points",
+      "from_socket": "Output",
+      "from_socket_type": "NodeSocketVector",
+      "from_socket_identifier": "Output",
+      "to_socket": "Scale",
+      "to_socket_type": "NodeSocketVectorXYZ",
+      "to_socket_identifier": "Scale"
+    },
+    {
+      "from_node": "Instance on Points",
+      "to_node": "Realize Instances",
+      "from_socket": "Instances",
+      "from_socket_type": "NodeSocketGeometry",
+      "from_socket_identifier": "Instances",
+      "to_socket": "Geometry",
+      "to_socket_type": "NodeSocketGeometry",
+      "to_socket_identifier": "Geometry"
+    },
+    {
+      "from_node": "Realize Instances",
+      "to_node": "Set Material",
+      "from_socket": "Geometry",
+      "from_socket_type": "NodeSocketGeometry",
+      "from_socket_identifier": "Geometry",
+      "to_socket": "Geometry",
+      "to_socket_type": "NodeSocketGeometry",
+      "to_socket_identifier": "Geometry"
+    },
+    {
+      "from_node": "Set Material",
+      "to_node": "Group Output",
+      "from_socket": "Geometry",
+      "from_socket_type": "NodeSocketGeometry",
+      "from_socket_identifier": "Geometry",
+      "to_socket": "Geometry",
+      "to_socket_type": "NodeSocketGeometry",
+      "to_socket_identifier": "Socket_0"
+    }
+  ],
+  "name": "tuple tiles",
+  "tree_type": "GeometryNodeTree",
+  "blender_version": "5.3.0",
+  "export_name": "tuple tiles"
+}

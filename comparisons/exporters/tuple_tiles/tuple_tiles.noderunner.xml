@@ -1,0 +1,1707 @@
+<?xml version='1.0' encoding='utf-8'?>
+<node_runner type="dict">
+  <nodes type="dict">
+    <Group Input type="dict">
+      <location type="list">
+        <item type="float">42.727272033691406</item>
+        <item type="float">-186.93939208984375</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Group Input</name>
+      <input_order type="list" />
+      <inputs type="list" />
+      <output_order type="list">
+        <item type="dict">
+          <type type="str">NodeSocketInt</type>
+          <name type="str">count</name>
+          <identifier type="str">Socket_1</identifier>
+          <default type="int">14</default>
+        </item>
+        <item type="dict">
+          <type type="str">NodeSocketFloat</type>
+          <name type="str">phase</name>
+          <identifier type="str">Socket_2</identifier>
+          <default type="float">0.0</default>
+        </item>
+      </output_order>
+      <outputs type="list">
+        <item type="int">0</item>
+        <item type="float">0.0</item>
+        <item type="none" />
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <type type="str">NodeGroupInput</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">42.727272033691406</item>
+        <item type="float">-186.93939208984375</item>
+      </location_absolute>
+    </Group Input>
+    <Group Output type="dict">
+      <location type="list">
+        <item type="float">2455.227294921875</item>
+        <item type="float">78.56060791015625</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Group Output</name>
+      <input_order type="list">
+        <item type="dict">
+          <type type="str">NodeSocketGeometry</type>
+          <name type="str">Geometry</name>
+          <identifier type="str">Socket_0</identifier>
+        </item>
+      </input_order>
+      <inputs type="list">
+        <item type="none" />
+        <item type="none" />
+      </inputs>
+      <output_order type="list" />
+      <outputs type="list" />
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <is_active_output type="bool">true</is_active_output>
+      <type type="str">NodeGroupOutput</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">2455.227294921875</item>
+        <item type="float">78.56060791015625</item>
+      </location_absolute>
+    </Group Output>
+    <p type="dict">
+      <location type="list">
+        <item type="float">-147.27272033691406</item>
+        <item type="float">-810.4393920898438</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">p</name>
+      <inputs type="list" />
+      <outputs type="list">
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <type type="str">GeometryNodeInputPosition</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">-147.27272033691406</item>
+        <item type="float">-810.4393920898438</item>
+      </location_absolute>
+    </p>
+    <Index type="dict">
+      <location type="list">
+        <item type="float">270.2272644042969</item>
+        <item type="float">228.06060791015625</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Index</name>
+      <inputs type="list" />
+      <outputs type="list">
+        <item type="int">0</item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <type type="str">GeometryNodeInputIndex</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">270.2272644042969</item>
+        <item type="float">228.06060791015625</item>
+      </location_absolute>
+    </Index>
+    <Math type="dict">
+      <location type="list">
+        <item type="float">460.2272644042969</item>
+        <item type="float">246.06060791015625</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Math</name>
+      <inputs type="list">
+        <item type="float">0.5</item>
+        <item type="float">0.5</item>
+        <item type="float">0.5</item>
+      </inputs>
+      <outputs type="list">
+        <item type="float">0.0</item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <operation type="str">MODULO</operation>
+      <use_clamp type="bool">false</use_clamp>
+      <type type="str">ShaderNodeMath</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">460.2272644042969</item>
+        <item type="float">246.06060791015625</item>
+      </location_absolute>
+    </Math>
+    <Index.001 type="dict">
+      <location type="list">
+        <item type="float">42.727272033691406</item>
+        <item type="float">124.56060791015625</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Index.001</name>
+      <inputs type="list" />
+      <outputs type="list">
+        <item type="int">0</item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <type type="str">GeometryNodeInputIndex</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">42.727272033691406</item>
+        <item type="float">124.56060791015625</item>
+      </location_absolute>
+    </Index.001>
+    <Math.001 type="dict">
+      <location type="list">
+        <item type="float">270.2272644042969</item>
+        <item type="float">55.06060791015625</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Math.001</name>
+      <inputs type="list">
+        <item type="float">0.5</item>
+        <item type="float">0.5</item>
+        <item type="float">0.5</item>
+      </inputs>
+      <outputs type="list">
+        <item type="float">0.0</item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <operation type="str">DIVIDE</operation>
+      <use_clamp type="bool">false</use_clamp>
+      <type type="str">ShaderNodeMath</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">270.2272644042969</item>
+        <item type="float">55.06060791015625</item>
+      </location_absolute>
+    </Math.001>
+    <Math.002 type="dict">
+      <location type="list">
+        <item type="float">460.2272644042969</item>
+        <item type="float">88.06060791015625</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Math.002</name>
+      <inputs type="list">
+        <item type="float">0.5</item>
+        <item type="float">0.5</item>
+        <item type="float">0.5</item>
+      </inputs>
+      <outputs type="list">
+        <item type="float">0.0</item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <operation type="str">FLOOR</operation>
+      <use_clamp type="bool">false</use_clamp>
+      <type type="str">ShaderNodeMath</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">460.2272644042969</item>
+        <item type="float">88.06060791015625</item>
+      </location_absolute>
+    </Math.002>
+    <cell type="dict">
+      <location type="list">
+        <item type="float">662.727294921875</item>
+        <item type="float">211.06060791015625</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">cell</name>
+      <inputs type="list">
+        <item type="float">0.5</item>
+        <item type="float">0.5</item>
+        <item type="float">0.5</item>
+      </inputs>
+      <outputs type="list">
+        <item type="float">0.0</item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <operation type="str">ADD</operation>
+      <use_clamp type="bool">false</use_clamp>
+      <type type="str">ShaderNodeMath</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">662.727294921875</item>
+        <item type="float">211.06060791015625</item>
+      </location_absolute>
+    </cell>
+    <Separate XYZ type="dict">
+      <location type="list">
+        <item type="float">42.727272033691406</item>
+        <item type="float">-733.4393920898438</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Separate XYZ</name>
+      <inputs type="list">
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+      </inputs>
+      <outputs type="list">
+        <item type="float">0.0</item>
+        <item type="float">0.0</item>
+        <item type="float">0.0</item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <type type="str">ShaderNodeSeparateXYZ</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">42.727272033691406</item>
+        <item type="float">-733.4393920898438</item>
+      </location_absolute>
+    </Separate XYZ>
+    <Combine XYZ type="dict">
+      <location type="list">
+        <item type="float">270.2272644042969</item>
+        <item type="float">-700.4393920898438</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Combine XYZ</name>
+      <inputs type="list">
+        <item type="float">0.0</item>
+        <item type="float">0.0</item>
+        <item type="float">0.0</item>
+      </inputs>
+      <outputs type="list">
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <type type="str">ShaderNodeCombineXYZ</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">270.2272644042969</item>
+        <item type="float">-700.4393920898438</item>
+      </location_absolute>
+    </Combine XYZ>
+    <r type="dict">
+      <location type="list">
+        <item type="float">460.2272644042969</item>
+        <item type="float">-667.4393920898438</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">r</name>
+      <inputs type="list">
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+        <item type="float">1.0</item>
+      </inputs>
+      <outputs type="list">
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+        <item type="float">0.0</item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <operation type="str">LENGTH</operation>
+      <type type="str">ShaderNodeVectorMath</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">460.2272644042969</item>
+        <item type="float">-667.4393920898438</item>
+      </location_absolute>
+    </r>
+    <Math.003 type="dict">
+      <location type="list">
+        <item type="float">852.727294921875</item>
+        <item type="float">244.06060791015625</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Math.003</name>
+      <inputs type="list">
+        <item type="float">0.5</item>
+        <item type="float">4.0</item>
+        <item type="float">0.5</item>
+      </inputs>
+      <outputs type="list">
+        <item type="float">0.0</item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <operation type="str">MODULO</operation>
+      <use_clamp type="bool">false</use_clamp>
+      <type type="str">ShaderNodeMath</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">852.727294921875</item>
+        <item type="float">244.06060791015625</item>
+      </location_absolute>
+    </Math.003>
+    <tint type="dict">
+      <location type="list">
+        <item type="float">1042.727294921875</item>
+        <item type="float">277.06060791015625</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">tint</name>
+      <inputs type="list">
+        <item type="int">0</item>
+        <item type="list">
+          <item type="float">1.0</item>
+          <item type="float">0.30000001192092896</item>
+          <item type="float">0.03999999910593033</item>
+          <item type="float">1.0</item>
+        </item>
+        <item type="list">
+          <item type="float">0.019999999552965164</item>
+          <item type="float">0.5</item>
+          <item type="float">0.75</item>
+          <item type="float">1.0</item>
+        </item>
+        <item type="list">
+          <item type="float">1.0</item>
+          <item type="float">0.7200000286102295</item>
+          <item type="float">0.05999999865889549</item>
+          <item type="float">1.0</item>
+        </item>
+        <item type="list">
+          <item type="float">0.75</item>
+          <item type="float">0.05999999865889549</item>
+          <item type="float">0.23999999463558197</item>
+          <item type="float">1.0</item>
+        </item>
+        <item type="none" />
+      </inputs>
+      <outputs type="list">
+        <item type="list">
+          <item type="float">0.800000011920929</item>
+          <item type="float">0.800000011920929</item>
+          <item type="float">0.800000011920929</item>
+          <item type="float">1.0</item>
+        </item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <data_type type="str">RGBA</data_type>
+      <type type="str">GeometryNodeIndexSwitch</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">1042.727294921875</item>
+        <item type="float">277.06060791015625</item>
+      </location_absolute>
+    </tint>
+    <Math.004 type="dict">
+      <location type="list">
+        <item type="float">662.727294921875</item>
+        <item type="float">-38.93939208984375</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Math.004</name>
+      <inputs type="list">
+        <item type="float">0.5</item>
+        <item type="float">0.41999998688697815</item>
+        <item type="float">0.5</item>
+      </inputs>
+      <outputs type="list">
+        <item type="float">0.0</item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <operation type="str">MULTIPLY</operation>
+      <use_clamp type="bool">false</use_clamp>
+      <type type="str">ShaderNodeMath</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">662.727294921875</item>
+        <item type="float">-38.93939208984375</item>
+      </location_absolute>
+    </Math.004>
+    <Math.005 type="dict">
+      <location type="list">
+        <item type="float">852.727294921875</item>
+        <item type="float">-5.939393997192383</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Math.005</name>
+      <inputs type="list">
+        <item type="float">0.5</item>
+        <item type="float">0.10000000149011612</item>
+        <item type="float">0.5</item>
+      </inputs>
+      <outputs type="list">
+        <item type="float">0.0</item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <operation type="str">SUBTRACT</operation>
+      <use_clamp type="bool">false</use_clamp>
+      <type type="str">ShaderNodeMath</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">852.727294921875</item>
+        <item type="float">-5.939393997192383</item>
+      </location_absolute>
+    </Math.005>
+    <Clamp type="dict">
+      <location type="list">
+        <item type="float">1042.727294921875</item>
+        <item type="float">27.060606002807617</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Clamp</name>
+      <inputs type="list">
+        <item type="float">1.0</item>
+        <item type="float">0.0</item>
+        <item type="float">1.0</item>
+      </inputs>
+      <outputs type="list">
+        <item type="float">0.0</item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <clamp_type type="str">MINMAX</clamp_type>
+      <type type="str">ShaderNodeClamp</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">1042.727294921875</item>
+        <item type="float">27.060606002807617</item>
+      </location_absolute>
+    </Clamp>
+    <shade type="dict">
+      <location type="list">
+        <item type="float">1245.227294921875</item>
+        <item type="float">176.06060791015625</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">shade</name>
+      <inputs type="list">
+        <item type="float">1.0</item>
+        <item type="list">
+          <item type="float">0.5</item>
+          <item type="float">0.5</item>
+          <item type="float">0.5</item>
+        </item>
+        <item type="float">0.0</item>
+        <item type="float">0.0</item>
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+        <item type="list">
+          <item type="float">0.5</item>
+          <item type="float">0.5</item>
+          <item type="float">0.5</item>
+          <item type="float">1.0</item>
+        </item>
+        <item type="list">
+          <item type="float">0.03999999910593033</item>
+          <item type="float">0.05000000074505806</item>
+          <item type="float">0.07999999821186066</item>
+          <item type="float">1.0</item>
+        </item>
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+      </inputs>
+      <outputs type="list">
+        <item type="float">0.0</item>
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+        <item type="list">
+          <item type="float">0.800000011920929</item>
+          <item type="float">0.800000011920929</item>
+          <item type="float">0.800000011920929</item>
+          <item type="float">1.0</item>
+        </item>
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <data_type type="str">RGBA</data_type>
+      <factor_mode type="str">UNIFORM</factor_mode>
+      <blend_type type="str">MIX</blend_type>
+      <clamp_factor type="bool">true</clamp_factor>
+      <clamp_result type="bool">false</clamp_result>
+      <type type="str">ShaderNodeMix</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">1245.227294921875</item>
+        <item type="float">176.06060791015625</item>
+      </location_absolute>
+    </shade>
+    <Compare type="dict">
+      <location type="list">
+        <item type="float">1470.227294921875</item>
+        <item type="float">-667.9393920898438</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Compare</name>
+      <inputs type="list">
+        <item type="float">0.0</item>
+        <item type="float">1.149999976158142</item>
+      </inputs>
+      <outputs type="list">
+        <item type="bool">false</item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <operation type="str">LESS_THAN</operation>
+      <data_type type="str">FLOAT</data_type>
+      <mode type="str">ELEMENT</mode>
+      <type type="str">FunctionNodeCompare</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">1470.227294921875</item>
+        <item type="float">-667.9393920898438</item>
+      </location_absolute>
+    </Compare>
+    <size type="dict">
+      <location type="list">
+        <item type="float">1682.727294921875</item>
+        <item type="float">-634.9393920898438</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">size</name>
+      <inputs type="list">
+        <item type="bool">false</item>
+        <item type="list">
+          <item type="float">0.23999999463558197</item>
+          <item type="float">0.23999999463558197</item>
+          <item type="float">0.07999999821186066</item>
+        </item>
+        <item type="list">
+          <item type="float">0.20000000298023224</item>
+          <item type="float">0.20000000298023224</item>
+          <item type="float">0.5</item>
+        </item>
+      </inputs>
+      <outputs type="list">
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <input_type type="str">VECTOR</input_type>
+      <type type="str">GeometryNodeSwitch</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">1682.727294921875</item>
+        <item type="float">-634.9393920898438</item>
+      </location_absolute>
+    </size>
+    <Math.006 type="dict">
+      <location type="list">
+        <item type="float">662.727294921875</item>
+        <item type="float">-338.93939208984375</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Math.006</name>
+      <inputs type="list">
+        <item type="float">0.5</item>
+        <item type="float">6.283185005187988</item>
+        <item type="float">0.5</item>
+      </inputs>
+      <outputs type="list">
+        <item type="float">0.0</item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <operation type="str">MULTIPLY</operation>
+      <use_clamp type="bool">false</use_clamp>
+      <type type="str">ShaderNodeMath</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">662.727294921875</item>
+        <item type="float">-338.93939208984375</item>
+      </location_absolute>
+    </Math.006>
+    <Math.007 type="dict">
+      <location type="list">
+        <item type="float">662.727294921875</item>
+        <item type="float">-496.93939208984375</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Math.007</name>
+      <inputs type="list">
+        <item type="float">0.5</item>
+        <item type="float">2.5999999046325684</item>
+        <item type="float">0.5</item>
+      </inputs>
+      <outputs type="list">
+        <item type="float">0.0</item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <operation type="str">MULTIPLY</operation>
+      <use_clamp type="bool">false</use_clamp>
+      <type type="str">ShaderNodeMath</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">662.727294921875</item>
+        <item type="float">-496.93939208984375</item>
+      </location_absolute>
+    </Math.007>
+    <Math.008 type="dict">
+      <location type="list">
+        <item type="float">852.727294921875</item>
+        <item type="float">-373.93939208984375</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Math.008</name>
+      <inputs type="list">
+        <item type="float">0.5</item>
+        <item type="float">0.5</item>
+        <item type="float">0.5</item>
+      </inputs>
+      <outputs type="list">
+        <item type="float">0.0</item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <operation type="str">SUBTRACT</operation>
+      <use_clamp type="bool">false</use_clamp>
+      <type type="str">ShaderNodeMath</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">852.727294921875</item>
+        <item type="float">-373.93939208984375</item>
+      </location_absolute>
+    </Math.008>
+    <Math.009 type="dict">
+      <location type="list">
+        <item type="float">1042.727294921875</item>
+        <item type="float">-340.93939208984375</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Math.009</name>
+      <inputs type="list">
+        <item type="float">0.5</item>
+        <item type="float">0.5</item>
+        <item type="float">0.5</item>
+      </inputs>
+      <outputs type="list">
+        <item type="float">0.0</item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <operation type="str">SINE</operation>
+      <use_clamp type="bool">false</use_clamp>
+      <type type="str">ShaderNodeMath</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">1042.727294921875</item>
+        <item type="float">-340.93939208984375</item>
+      </location_absolute>
+    </Math.009>
+    <lift type="dict">
+      <location type="list">
+        <item type="float">1245.227294921875</item>
+        <item type="float">-307.93939208984375</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">lift</name>
+      <inputs type="list">
+        <item type="float">0.5</item>
+        <item type="float">0.11999999731779099</item>
+        <item type="float">0.5</item>
+      </inputs>
+      <outputs type="list">
+        <item type="float">0.0</item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <operation type="str">MULTIPLY</operation>
+      <use_clamp type="bool">false</use_clamp>
+      <type type="str">ShaderNodeMath</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">1245.227294921875</item>
+        <item type="float">-307.93939208984375</item>
+      </location_absolute>
+    </lift>
+    <Grid type="dict">
+      <location type="list">
+        <item type="float">270.2272644042969</item>
+        <item type="float">-153.93939208984375</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Grid</name>
+      <inputs type="list">
+        <item type="float">3.9000000953674316</item>
+        <item type="float">3.9000000953674316</item>
+        <item type="int">3</item>
+        <item type="int">3</item>
+      </inputs>
+      <outputs type="list">
+        <item type="none" />
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <type type="str">GeometryNodeMeshGrid</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">270.2272644042969</item>
+        <item type="float">-153.93939208984375</item>
+      </location_absolute>
+    </Grid>
+    <Store Named Attribute type="dict">
+      <location type="list">
+        <item type="float">1460.227294921875</item>
+        <item type="float">109.56060791015625</item>
+      </location>
+      <width type="float">160.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Store Named Attribute</name>
+      <inputs type="list">
+        <item type="none" />
+        <item type="bool">true</item>
+        <item type="str">tint</item>
+        <item type="list">
+          <item type="float">0.800000011920929</item>
+          <item type="float">0.800000011920929</item>
+          <item type="float">0.800000011920929</item>
+          <item type="float">1.0</item>
+        </item>
+      </inputs>
+      <outputs type="list">
+        <item type="none" />
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <data_type type="str">FLOAT_COLOR</data_type>
+      <domain type="str">POINT</domain>
+      <type type="str">GeometryNodeStoreNamedAttribute</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">1460.227294921875</item>
+        <item type="float">109.56060791015625</item>
+      </location_absolute>
+    </Store Named Attribute>
+    <Combine XYZ.001 type="dict">
+      <location type="list">
+        <item type="float">1470.227294921875</item>
+        <item type="float">-230.93939208984375</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Combine XYZ.001</name>
+      <inputs type="list">
+        <item type="float">0.0</item>
+        <item type="float">0.0</item>
+        <item type="float">0.0</item>
+      </inputs>
+      <outputs type="list">
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <type type="str">ShaderNodeCombineXYZ</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">1470.227294921875</item>
+        <item type="float">-230.93939208984375</item>
+      </location_absolute>
+    </Combine XYZ.001>
+    <Set Position type="dict">
+      <location type="list">
+        <item type="float">1682.727294921875</item>
+        <item type="float">73.56060791015625</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Set Position</name>
+      <inputs type="list">
+        <item type="none" />
+        <item type="bool">true</item>
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+      </inputs>
+      <outputs type="list">
+        <item type="none" />
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <type type="str">GeometryNodeSetPosition</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">1682.727294921875</item>
+        <item type="float">73.56060791015625</item>
+      </location_absolute>
+    </Set Position>
+    <Cube type="dict">
+      <location type="list">
+        <item type="float">1682.727294921875</item>
+        <item type="float">-130.43939208984375</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Cube</name>
+      <inputs type="list">
+        <item type="list">
+          <item type="float">1.0</item>
+          <item type="float">1.0</item>
+          <item type="float">1.0</item>
+        </item>
+        <item type="int">2</item>
+        <item type="int">2</item>
+        <item type="int">2</item>
+      </inputs>
+      <outputs type="list">
+        <item type="none" />
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <type type="str">GeometryNodeMeshCube</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">1682.727294921875</item>
+        <item type="float">-130.43939208984375</item>
+      </location_absolute>
+    </Cube>
+    <Instance on Points type="dict">
+      <location type="list">
+        <item type="float">1885.227294921875</item>
+        <item type="float">1.5606060028076172</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Instance on Points</name>
+      <inputs type="list">
+        <item type="none" />
+        <item type="bool">true</item>
+        <item type="none" />
+        <item type="bool">false</item>
+        <item type="int">0</item>
+        <item type="list">
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+          <item type="float">0.0</item>
+        </item>
+        <item type="list">
+          <item type="float">1.0</item>
+          <item type="float">1.0</item>
+          <item type="float">1.0</item>
+        </item>
+      </inputs>
+      <outputs type="list">
+        <item type="none" />
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <type type="str">GeometryNodeInstanceOnPoints</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">1885.227294921875</item>
+        <item type="float">1.5606060028076172</item>
+      </location_absolute>
+    </Instance on Points>
+    <Realize Instances type="dict">
+      <location type="list">
+        <item type="float">2075.227294921875</item>
+        <item type="float">34.56060791015625</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Realize Instances</name>
+      <inputs type="list">
+        <item type="none" />
+        <item type="bool">true</item>
+        <item type="bool">true</item>
+        <item type="int">0</item>
+        <item type="bool">false</item>
+      </inputs>
+      <outputs type="list">
+        <item type="none" />
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <realize_to_point_domain type="bool">false</realize_to_point_domain>
+      <type type="str">GeometryNodeRealizeInstances</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">2075.227294921875</item>
+        <item type="float">34.56060791015625</item>
+      </location_absolute>
+    </Realize Instances>
+    <Set Material type="dict">
+      <location type="list">
+        <item type="float">2265.227294921875</item>
+        <item type="float">67.56060791015625</item>
+      </location>
+      <width type="float">140.0</width>
+      <height type="float">100.0</height>
+      <name type="str">Set Material</name>
+      <inputs type="list">
+        <item type="none" />
+        <item type="bool">true</item>
+        <item type="none" />
+      </inputs>
+      <outputs type="list">
+        <item type="none" />
+      </outputs>
+      <use_custom_color type="bool">false</use_custom_color>
+      <color type="list">
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+        <item type="float">0.6079999804496765</item>
+      </color>
+      <show_options type="bool">true</show_options>
+      <show_preview type="bool">false</show_preview>
+      <mute type="bool">false</mute>
+      <show_texture type="bool">false</show_texture>
+      <type type="str">GeometryNodeSetMaterial</type>
+      <label type="str" />
+      <location_absolute type="list">
+        <item type="float">2265.227294921875</item>
+        <item type="float">67.56060791015625</item>
+      </location_absolute>
+    </Set Material>
+  </nodes>
+  <links type="list">
+    <item type="dict">
+      <from_node type="str">Index</from_node>
+      <to_node type="str">Math</to_node>
+      <from_socket type="str">Index</from_socket>
+      <from_socket_type type="str">NodeSocketInt</from_socket_type>
+      <from_socket_identifier type="str">Index</from_socket_identifier>
+      <to_socket type="str">Value</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Value</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Group Input</from_node>
+      <to_node type="str">Math</to_node>
+      <from_socket type="str">count</from_socket>
+      <from_socket_type type="str">NodeSocketInt</from_socket_type>
+      <from_socket_identifier type="str">Socket_1</from_socket_identifier>
+      <to_socket type="str">Value</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Value_001</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Index.001</from_node>
+      <to_node type="str">Math.001</to_node>
+      <from_socket type="str">Index</from_socket>
+      <from_socket_type type="str">NodeSocketInt</from_socket_type>
+      <from_socket_identifier type="str">Index</from_socket_identifier>
+      <to_socket type="str">Value</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Value</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Group Input</from_node>
+      <to_node type="str">Math.001</to_node>
+      <from_socket type="str">count</from_socket>
+      <from_socket_type type="str">NodeSocketInt</from_socket_type>
+      <from_socket_identifier type="str">Socket_1</from_socket_identifier>
+      <to_socket type="str">Value</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Value_001</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Math.001</from_node>
+      <to_node type="str">Math.002</to_node>
+      <from_socket type="str">Value</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">Value</from_socket_identifier>
+      <to_socket type="str">Value</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Value</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Math</from_node>
+      <to_node type="str">cell</to_node>
+      <from_socket type="str">Value</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">Value</from_socket_identifier>
+      <to_socket type="str">Value</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Value</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Math.002</from_node>
+      <to_node type="str">cell</to_node>
+      <from_socket type="str">Value</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">Value</from_socket_identifier>
+      <to_socket type="str">Value</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Value_001</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">p</from_node>
+      <to_node type="str">Separate XYZ</to_node>
+      <from_socket type="str">Position</from_socket>
+      <from_socket_type type="str">NodeSocketVector</from_socket_type>
+      <from_socket_identifier type="str">Position</from_socket_identifier>
+      <to_socket type="str">Vector</to_socket>
+      <to_socket_type type="str">NodeSocketVector</to_socket_type>
+      <to_socket_identifier type="str">Vector</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Separate XYZ</from_node>
+      <to_node type="str">Combine XYZ</to_node>
+      <from_socket type="str">X</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">X</from_socket_identifier>
+      <to_socket type="str">X</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">X</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Separate XYZ</from_node>
+      <to_node type="str">Combine XYZ</to_node>
+      <from_socket type="str">Y</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">Y</from_socket_identifier>
+      <to_socket type="str">Y</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Y</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Combine XYZ</from_node>
+      <to_node type="str">r</to_node>
+      <from_socket type="str">Vector</from_socket>
+      <from_socket_type type="str">NodeSocketVector</from_socket_type>
+      <from_socket_identifier type="str">Vector</from_socket_identifier>
+      <to_socket type="str">Vector</to_socket>
+      <to_socket_type type="str">NodeSocketVector</to_socket_type>
+      <to_socket_identifier type="str">Vector</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">cell</from_node>
+      <to_node type="str">Math.003</to_node>
+      <from_socket type="str">Value</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">Value</from_socket_identifier>
+      <to_socket type="str">Value</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Value</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Math.003</from_node>
+      <to_node type="str">tint</to_node>
+      <from_socket type="str">Value</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">Value</from_socket_identifier>
+      <to_socket type="str">Index</to_socket>
+      <to_socket_type type="str">NodeSocketInt</to_socket_type>
+      <to_socket_identifier type="str">Index</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">r</from_node>
+      <to_node type="str">Math.004</to_node>
+      <from_socket type="str">Value</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">Value</from_socket_identifier>
+      <to_socket type="str">Value</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Value</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Math.004</from_node>
+      <to_node type="str">Math.005</to_node>
+      <from_socket type="str">Value</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">Value</from_socket_identifier>
+      <to_socket type="str">Value</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Value</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Math.005</from_node>
+      <to_node type="str">Clamp</to_node>
+      <from_socket type="str">Value</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">Value</from_socket_identifier>
+      <to_socket type="str">Value</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Value</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Clamp</from_node>
+      <to_node type="str">shade</to_node>
+      <from_socket type="str">Result</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">Result</from_socket_identifier>
+      <to_socket type="str">Factor</to_socket>
+      <to_socket_type type="str">NodeSocketFloatFactor</to_socket_type>
+      <to_socket_identifier type="str">Factor_Float</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">tint</from_node>
+      <to_node type="str">shade</to_node>
+      <from_socket type="str">Output</from_socket>
+      <from_socket_type type="str">NodeSocketColor</from_socket_type>
+      <from_socket_identifier type="str">Output</from_socket_identifier>
+      <to_socket type="str">A</to_socket>
+      <to_socket_type type="str">NodeSocketColor</to_socket_type>
+      <to_socket_identifier type="str">A_Color</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">r</from_node>
+      <to_node type="str">Compare</to_node>
+      <from_socket type="str">Value</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">Value</from_socket_identifier>
+      <to_socket type="str">A</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">A</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Compare</from_node>
+      <to_node type="str">size</to_node>
+      <from_socket type="str">Result</from_socket>
+      <from_socket_type type="str">NodeSocketBool</from_socket_type>
+      <from_socket_identifier type="str">Result</from_socket_identifier>
+      <to_socket type="str">Switch</to_socket>
+      <to_socket_type type="str">NodeSocketBool</to_socket_type>
+      <to_socket_identifier type="str">Switch</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Group Input</from_node>
+      <to_node type="str">Math.006</to_node>
+      <from_socket type="str">phase</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">Socket_2</from_socket_identifier>
+      <to_socket type="str">Value</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Value</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">r</from_node>
+      <to_node type="str">Math.007</to_node>
+      <from_socket type="str">Value</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">Value</from_socket_identifier>
+      <to_socket type="str">Value</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Value</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Math.006</from_node>
+      <to_node type="str">Math.008</to_node>
+      <from_socket type="str">Value</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">Value</from_socket_identifier>
+      <to_socket type="str">Value</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Value</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Math.007</from_node>
+      <to_node type="str">Math.008</to_node>
+      <from_socket type="str">Value</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">Value</from_socket_identifier>
+      <to_socket type="str">Value</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Value_001</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Math.008</from_node>
+      <to_node type="str">Math.009</to_node>
+      <from_socket type="str">Value</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">Value</from_socket_identifier>
+      <to_socket type="str">Value</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Value</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Math.009</from_node>
+      <to_node type="str">lift</to_node>
+      <from_socket type="str">Value</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">Value</from_socket_identifier>
+      <to_socket type="str">Value</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Value</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Group Input</from_node>
+      <to_node type="str">Grid</to_node>
+      <from_socket type="str">count</from_socket>
+      <from_socket_type type="str">NodeSocketInt</from_socket_type>
+      <from_socket_identifier type="str">Socket_1</from_socket_identifier>
+      <to_socket type="str">Vertices X</to_socket>
+      <to_socket_type type="str">NodeSocketInt</to_socket_type>
+      <to_socket_identifier type="str">Vertices X</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Group Input</from_node>
+      <to_node type="str">Grid</to_node>
+      <from_socket type="str">count</from_socket>
+      <from_socket_type type="str">NodeSocketInt</from_socket_type>
+      <from_socket_identifier type="str">Socket_1</from_socket_identifier>
+      <to_socket type="str">Vertices Y</to_socket>
+      <to_socket_type type="str">NodeSocketInt</to_socket_type>
+      <to_socket_identifier type="str">Vertices Y</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Grid</from_node>
+      <to_node type="str">Store Named Attribute</to_node>
+      <from_socket type="str">Mesh</from_socket>
+      <from_socket_type type="str">NodeSocketGeometry</from_socket_type>
+      <from_socket_identifier type="str">Mesh</from_socket_identifier>
+      <to_socket type="str">Geometry</to_socket>
+      <to_socket_type type="str">NodeSocketGeometry</to_socket_type>
+      <to_socket_identifier type="str">Geometry</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">shade</from_node>
+      <to_node type="str">Store Named Attribute</to_node>
+      <from_socket type="str">Result</from_socket>
+      <from_socket_type type="str">NodeSocketColor</from_socket_type>
+      <from_socket_identifier type="str">Result_Color</from_socket_identifier>
+      <to_socket type="str">Value</to_socket>
+      <to_socket_type type="str">NodeSocketColor</to_socket_type>
+      <to_socket_identifier type="str">Value</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">lift</from_node>
+      <to_node type="str">Combine XYZ.001</to_node>
+      <from_socket type="str">Value</from_socket>
+      <from_socket_type type="str">NodeSocketFloat</from_socket_type>
+      <from_socket_identifier type="str">Value</from_socket_identifier>
+      <to_socket type="str">Z</to_socket>
+      <to_socket_type type="str">NodeSocketFloat</to_socket_type>
+      <to_socket_identifier type="str">Z</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Store Named Attribute</from_node>
+      <to_node type="str">Set Position</to_node>
+      <from_socket type="str">Geometry</from_socket>
+      <from_socket_type type="str">NodeSocketGeometry</from_socket_type>
+      <from_socket_identifier type="str">Geometry</from_socket_identifier>
+      <to_socket type="str">Geometry</to_socket>
+      <to_socket_type type="str">NodeSocketGeometry</to_socket_type>
+      <to_socket_identifier type="str">Geometry</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Combine XYZ.001</from_node>
+      <to_node type="str">Set Position</to_node>
+      <from_socket type="str">Vector</from_socket>
+      <from_socket_type type="str">NodeSocketVector</from_socket_type>
+      <from_socket_identifier type="str">Vector</from_socket_identifier>
+      <to_socket type="str">Offset</to_socket>
+      <to_socket_type type="str">NodeSocketVectorTranslation</to_socket_type>
+      <to_socket_identifier type="str">Offset</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Set Position</from_node>
+      <to_node type="str">Instance on Points</to_node>
+      <from_socket type="str">Geometry</from_socket>
+      <from_socket_type type="str">NodeSocketGeometry</from_socket_type>
+      <from_socket_identifier type="str">Geometry</from_socket_identifier>
+      <to_socket type="str">Points</to_socket>
+      <to_socket_type type="str">NodeSocketGeometry</to_socket_type>
+      <to_socket_identifier type="str">Points</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Cube</from_node>
+      <to_node type="str">Instance on Points</to_node>
+      <from_socket type="str">Mesh</from_socket>
+      <from_socket_type type="str">NodeSocketGeometry</from_socket_type>
+      <from_socket_identifier type="str">Mesh</from_socket_identifier>
+      <to_socket type="str">Instance</to_socket>
+      <to_socket_type type="str">NodeSocketGeometry</to_socket_type>
+      <to_socket_identifier type="str">Instance</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">size</from_node>
+      <to_node type="str">Instance on Points</to_node>
+      <from_socket type="str">Output</from_socket>
+      <from_socket_type type="str">NodeSocketVector</from_socket_type>
+      <from_socket_identifier type="str">Output</from_socket_identifier>
+      <to_socket type="str">Scale</to_socket>
+      <to_socket_type type="str">NodeSocketVectorXYZ</to_socket_type>
+      <to_socket_identifier type="str">Scale</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Instance on Points</from_node>
+      <to_node type="str">Realize Instances</to_node>
+      <from_socket type="str">Instances</from_socket>
+      <from_socket_type type="str">NodeSocketGeometry</from_socket_type>
+      <from_socket_identifier type="str">Instances</from_socket_identifier>
+      <to_socket type="str">Geometry</to_socket>
+      <to_socket_type type="str">NodeSocketGeometry</to_socket_type>
+      <to_socket_identifier type="str">Geometry</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Realize Instances</from_node>
+      <to_node type="str">Set Material</to_node>
+      <from_socket type="str">Geometry</from_socket>
+      <from_socket_type type="str">NodeSocketGeometry</from_socket_type>
+      <from_socket_identifier type="str">Geometry</from_socket_identifier>
+      <to_socket type="str">Geometry</to_socket>
+      <to_socket_type type="str">NodeSocketGeometry</to_socket_type>
+      <to_socket_identifier type="str">Geometry</to_socket_identifier>
+    </item>
+    <item type="dict">
+      <from_node type="str">Set Material</from_node>
+      <to_node type="str">Group Output</to_node>
+      <from_socket type="str">Geometry</from_socket>
+      <from_socket_type type="str">NodeSocketGeometry</from_socket_type>
+      <from_socket_identifier type="str">Geometry</from_socket_identifier>
+      <to_socket type="str">Geometry</to_socket>
+      <to_socket_type type="str">NodeSocketGeometry</to_socket_type>
+      <to_socket_identifier type="str">Socket_0</to_socket_identifier>
+    </item>
+  </links>
+  <name type="str">tuple tiles</name>
+  <tree_type type="str">GeometryNodeTree</tree_type>
+  <blender_version type="str">5.3.0</blender_version>
+  <export_name type="str">tuple tiles</export_name>
+</node_runner>
