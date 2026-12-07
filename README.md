@@ -180,6 +180,7 @@ read the file of the Blender that runs (`targets/backends/blender-<x.y>.json`). 
 | [`stdlib/`](stdlib/) | Standard `.bn` modules and manifest (`math`, `sdf2d`, `curves2d`, `patterns2d`, `fillet2d`, `planar2d`, `mask2d`, `merge`, `grade`, `stmap`, `qc`, `toon`, `live`) |
 | [`corpus/`](corpus/) | The node groups of third-party libraries as `.bn` text, read by Blender 5.3: version 1 of the language, which a later version must read |
 | [`examples/`](examples/) | Showcases, tutorials and the scripts that render them |
+| [`comparisons/`](comparisons/) | The other projects that put node trees in text, with exports and hand-written versions of the same trees side by side |
 | [`conformance/`](conformance/) | `gltf-cases.json`: materials and what Blender's glTF exporter makes of them |
 | [`assetlib/`](assetlib/) | The manifest of the extension *Base Node Standard Library* (`type = "asset-library"`, Blender 5.3+), which points to `site/assets/5.3/` |
 | [`site/`](site/) | The site, https://blender.basenode.ludopant.com/; `site/extensions/` the repository of extensions, `site/assets/<x.y>/` the stdlib as a remote asset library by version of Blender |
