@@ -8,6 +8,7 @@ import bpy, sys, addon_utils, traceback
 #   git clone https://github.com/Algebraic-UG/tree_clipper.git
 #   git clone https://github.com/Noah4ever/node_runner.git
 #   git clone https://github.com/Zoophish/code2node.git
+#   git clone https://github.com/BrendanParmer/NodeToPython.git
 import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "tree_clipper/packages/tree_clipper/src"), HERE, os.path.join(HERE, "code2node")]
@@ -38,5 +39,23 @@ except Exception: traceback.print_exc()
 try:
     from code2node import core, format
     open(f"{outdir}/{base}.code2node.nodes","w").write("\n".join(format.serialise(core.tree_to_ir(t, verbose=False)) for t in new))
+except Exception: traceback.print_exc()
+try:
+    # NodeToPython writes its script to the clipboard (empty in background mode) or as an
+    # add-on: export the add-on, keep its module without the operator that wraps the script
+    import tempfile, zipfile, re
+    bpy.context.preferences.extensions.repos.new(name="NodeToPython", module="ntp_repo", custom_directory=os.path.join(HERE, "NodeToPython"), source='USER')
+    bpy.ops.preferences.addon_enable(module="bl_ext.ntp_repo.NodeToPython")
+    scene = bpy.context.scene
+    scene.ntp_geometry_node_group_slots.add().node_tree = root
+    tmp = tempfile.mkdtemp()
+    scene.ntp_options.mode = 'ADDON'
+    scene.ntp_options.dir_path = tmp
+    scene.ntp_options.name = base + "_ntp"
+    bpy.ops.ntp.export()
+    with zipfile.ZipFile(os.path.join(tmp, base + "_ntp.zip")) as z:
+        name = next(n for n in z.namelist() if n.endswith(".py") and not n.endswith("__init__.py"))
+        code = z.read(name).decode()
+    open(f"{outdir}/{base}.nodetopython.py", "w").write(code[:code.index("\nclass ")].rstrip() + "\n")
 except Exception: traceback.print_exc()
 print("DONE", root.name)
