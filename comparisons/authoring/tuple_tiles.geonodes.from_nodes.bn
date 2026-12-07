@@ -1,0 +1,26 @@
+geometry(is_modifier: true) graph "tuple tiles"(
+    count: Int = 14 in 2..,
+    phase: Float in 0.0..1.0
+) -> Geometry {
+  "GEONODES"
+  position = Position()
+  vector_math = length(CombineXYZ(x: position.x, y: SeparateXYZ(vector: position).y))
+  return Grid(size_x: 3.9, size_y: 3.9, vertices_x: count, vertices_y: count).mesh
+    |> StoreNamedAttribute[FLOAT_COLOR](
+      name: "tint",
+      value: Mix[RGBA](
+        factor: Clamp(value: vector_math * 0.42 - 0.1),
+        a: IndexSwitch(
+          mod(mod(Index(), count) + floor(Index() / count), 4.0),
+          (1.0, 0.3, 0.04, 1.0),
+          (0.02, 0.5, 0.75, 1.0),
+          (1.0, 0.72, 0.06, 1.0),
+          (0.75, 0.06, 0.24, 1.0)),
+        b: (0.04, 0.05, 0.08, 1.0)))
+    |> SetPosition(offset: CombineXYZ(z: sin(phase * 6.283185 - vector_math * 2.6) * 0.12))
+    |> InstanceOnPoints(
+      instance: Cube().mesh,
+      scale: vector_math < 1.15 ? (0.2, 0.2, 0.5) : (0.24, 0.24, 0.08))
+    |> RealizeInstances()
+    |> SetMaterial()
+}

@@ -1,5 +1,5 @@
 """Build a .bn file with the Base Node add-on, then export the tree with Tree Clipper,
-Node Runner and Code2node, each through its own code.
+Node Runner, Code2node, NodeToPython and nodebpy, each through its own code.
 
     blender -b --python export.py -- /path/to/file.bn /path/to/output_dir
 """
@@ -9,9 +9,11 @@ import bpy, sys, addon_utils, traceback
 #   git clone https://github.com/Noah4ever/node_runner.git
 #   git clone https://github.com/Zoophish/code2node.git
 #   git clone https://github.com/BrendanParmer/NodeToPython.git
+# and nodebpy with ruff (it formats its output with ruff when ruff is there):
+#   pip install --target nodebpy_lib --python-version 3.13 --only-binary=:all: nodebpy==530.0.3 ruff
 import os
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, "tree_clipper/packages/tree_clipper/src"), HERE, os.path.join(HERE, "code2node")]
+sys.path[:0] = [os.path.join(HERE, "tree_clipper/packages/tree_clipper/src"), HERE, os.path.join(HERE, "code2node"), os.path.join(HERE, "nodebpy_lib")]
 src, outdir = sys.argv[sys.argv.index("--")+1:]
 addon_utils.enable("bl_ext.basenode_ludopant_com.base_node", default_set=True)
 before = set(bpy.data.node_groups.keys())
@@ -57,5 +59,9 @@ try:
         name = next(n for n in z.namelist() if n.endswith(".py") and not n.endswith("__init__.py"))
         code = z.read(name).decode()
     open(f"{outdir}/{base}.nodetopython.py", "w").write(code[:code.index("\nclass ")].rstrip() + "\n")
+except Exception: traceback.print_exc()
+try:
+    from nodebpy.export import to_python
+    open(f"{outdir}/{base}.nodebpy.py", "w").write(to_python(root))
 except Exception: traceback.print_exc()
 print("DONE", root.name)
