@@ -1,6 +1,6 @@
 # `<bn-view>`
 
-A Web Component that shows a `.bn` text read-only: its highlighted code beside its node graph, drawn
+A Web Component that shows a `.bn` or `.pybn` text read-only: its highlighted code beside its node graph, drawn
 like Blender's Node Editor, with a **copy** button, an **enlarge** button (Esc reduces),
 a **download** button to import it into Blender, and a tag per backend that runs the text. Its head shows the graph in large type, with the targets it runs on on a line below, a tab per
 graph when the text has several, and a band under it holds the view (Code, Both, Nodes) and the buttons; what
@@ -25,13 +25,22 @@ it holds, and draws it as SVG. The page only pans and zooms it, once the graph i
 
 | Attribute | |
 |---|---|
-| `src` | A `.bn` file; else the text inside (a `<script type="text/bn">` keeps `<` safe), dedented |
+| `src` | A `.bn` or `.pybn` file; else the text inside (a `<script type="text/bn">` or `"text/pybn"` keeps `<` safe), dedented |
+| `syntax` | The syntax the code is shown in first: `bn` or `pybn` (default: the text's own) |
 | `view` | The view shown first: `code`, `both` (the nodes above the code; `split` too) or `nodes`; `nodes` by default |
 | `graph` | The tab shown first, when the text has several graphs: a graph's name (`chrono hud` or `chrono_hud`) or its number from 1 (default: the last) |
 | `height` | In px (default 440) |
 | `theme` | `dark` or `light` (default: the page's color scheme) |
 
 The `value` property sets the text from script.
+
+## `.bn` and `.pybn`
+
+A `.pybn` text is the syntax tree of `.bn` written in Python's syntax, read and never run (see the
+[proposal](https://github.com/marcgardent/base-node-language/blob/main/docs/proposals/pybn.md)). The view tells
+one from the other by its first line of code (`@kind`, `def`, `import`, `from`), reads either with base-node,
+and draws the same graphs. Two buttons in the bar show the code in `.bn` or in `.pybn`, comments kept; **copy**
+copies the code shown, and the file downloaded is always the `.bn`, which the Blender add-on imports.
 
 ## Download for Blender
 
