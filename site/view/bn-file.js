@@ -10,8 +10,8 @@
 //     geometry graph ripples() -> Geometry { return Grid() }
 //   </script></bn-file>
 //
-// Attributes: src (a .bn file) or the text inside (a <script type="text/bn">
-// keeps `<` safe); theme = dark | light (default: the page's color scheme).
+// Attributes: src (a .bn or .pybn file, downloaded as .bn) or the text
+// inside (a <script type="text/bn"> or "text/pybn" keeps `<` safe); theme = dark | light (default: the page's color scheme).
 
 import { DownloadedFile, FILE_ICON, THEME, escape, offer, readSource, wasm } from "./bn-shared.js";
 
@@ -94,10 +94,10 @@ class BnFile extends HTMLElement {
   /** The card of `source`: its title (its head's, else its file's name), its file, what it offers. */
   async show(source) {
     const { file } = await wasm();
-    const { error, drop } = JSON.parse(file(source));
+    const { error, drop, bn } = JSON.parse(file(source));
     if (error) return this.fail(`Line ${error.line}, column ${error.col}: ${error.message}`);
     this.file?.dispose();
-    this.file = new DownloadedFile(source, this.getAttribute("src"), drop);
+    this.file = new DownloadedFile(bn ?? source, this.getAttribute("src"), drop);
     const { card, title, meta } = this.$;
     card.classList.remove("error");
     card.href = this.file.href;
