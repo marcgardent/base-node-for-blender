@@ -1,4 +1,4 @@
-"""A .bn file dropped on Blender: its head says what it offers, a dialog lets the user choose.
+"""A .bn or .bny file dropped on Blender: its head says what it offers, a dialog lets the user choose.
 
     // @offer library, groups, example, modifier
 
@@ -51,6 +51,11 @@ def read(path):
     _LAST.clear()
     _LAST[stamp] = source, header(source, os.path.basename(path))
     return _LAST[stamp]
+
+
+def ext_of(path):
+    """The extension a module installed from this file takes: its own, .bn or .bny."""
+    return ".bny" if path.endswith(".bny") else ".bn"
 
 
 def offered(h):
@@ -198,7 +203,7 @@ class BASE_NODE_OT_drop_bn(bpy.types.Operator):
         box = layout.box()
         if action == "LIBRARY":
             try:
-                path, state = modules.installed(h.module, prefs.get().module_folder, source)
+                path, state = modules.installed(h.module, prefs.get().module_folder, source, ext_of(self.filepath))
             except LookupError as e:
                 box.label(text=str(e), icon="ERROR")
             else:
@@ -264,7 +269,8 @@ class BASE_NODE_OT_drop_bn(bpy.types.Operator):
 
     def library(self, source, h):
         try:
-            path, written = modules.install(h.module, prefs.get().module_folder, source, self.overwrite)
+            path, written = modules.install(h.module, prefs.get().module_folder, source, self.overwrite,
+                                             ext_of(self.filepath))
         except LookupError as e:
             self.report({"ERROR"}, str(e))
             return {"CANCELLED"}
@@ -275,9 +281,9 @@ class BASE_NODE_OT_drop_bn(bpy.types.Operator):
 
 class BASE_NODE_FH_bn(bpy.types.FileHandler):
     bl_idname = "BASE_NODE_FH_bn"
-    bl_label = "Base Node (.bn)"
+    bl_label = "Base Node (.bn, .bny)"
     bl_import_operator = "base_node.drop_bn"
-    bl_file_extensions = ".bn"
+    bl_file_extensions = ".bn;.bny"
 
     @classmethod
     def poll_drop(cls, context):

@@ -172,6 +172,7 @@ class NODE_PT_base_node(bpy.types.Panel):
         sub = row.row(align=True)
         sub.enabled = not tree.is_embedded_data and any(n.select for n in tree.nodes)
         sub.operator("base_node.copy_bn", text="", icon="RESTRICT_SELECT_OFF").selected = True
+        col.operator("base_node.copy_bn", text="Copy as .bny", icon="COPYDOWN").bny = True
         rows.button(col, "base_node.paste_bn")
         rows.legend(layout)
         options = prefs.get()

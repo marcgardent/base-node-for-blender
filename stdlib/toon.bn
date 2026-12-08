@@ -1,6 +1,6 @@
 // Base Node Standard Library — Module toon
 // @module toon
-// @version 1.1.0
+// @version 1.2.0-rc.1
 // @target blender@5.3 eevee
 // @edition 2026
 // @description EEVEE toon shading lit light by light (Blender 5.3 lighting nodes): a hard band per light, its threshold and its role read on the light, a rim light that keeps the light's colour, a shadow tinted instead of black

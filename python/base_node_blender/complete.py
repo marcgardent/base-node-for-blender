@@ -1,13 +1,14 @@
 """Suggestions at the text cursor, from the schema and the graph being written.
 
 The text around the cursor is half typed, so only tokens are read, never
-the parse tree: what comes just before the cursor says what may follow.
+the parse tree: what comes just before the cursor says what may follow. A .bny text's tokens are
+those of its .bn, its blocks made braces (`tokens_of`), when its layout reads so far.
 """
 
 import re
 from dataclasses import dataclass
 
-from ._core import colors, printer, tokenize
+from ._core import BnError, blocks, colors, lex, printer, syntax_of, tokenize
 from .targets import load_target, promise_names
 from .schema import ITEM_NODES, TREE_KINDS, TYPES, by_position, enum_settings, goes_on_name, is_word, key, snake
 from .sugar import COMPONENTS, FUNCS, VECTOR, WORDS
@@ -48,8 +49,26 @@ class Signature:
     col: int = 0    # 1-based column of the call's name
 
 
-def complete(source, line, col, schema, load=None, asked=False):
-    """(start column, items) at a 1-based cursor; an item replaces line[start:col].
+def tokens_of(text, syntax="bn"):
+    """The tokens of a text being typed, not strict, and its EOF. A .bny's are those of its .bn: its
+    blocks are braces, but for those still open at the end, as a .bn being typed leaves them; when
+    its layout does not read yet, its tokens are as written."""
+    if syntax == "bny":
+        try:
+            tokens = blocks(lex(text, strict=False, syntax="bny"))
+            eof = tokens.pop()
+            # The block ends made at the end of the text: the cursor is in those blocks
+            while tokens and tokens[-1].kind == "}" and tokens[-1].width == 0:
+                tokens.pop()
+            return tokens + [eof]
+        except BnError:
+            pass
+    return tokenize(text, strict=False, syntax=syntax)
+
+
+def complete(source, line, col, schema, load=None, asked=False, syntax="bn"):
+    """(start column, items) at a 1-based cursor; an item replaces line[start:col]. `syntax="bny"`
+    reads a .bny text.
 
     With `load` (see typecheck.check), the graphs of the `use` lines are suggested too.
     `asked` is a request of the user, not a key that opens the suggestions by itself:
@@ -71,18 +90,20 @@ def complete(source, line, col, schema, load=None, asked=False):
     header = targets_line(typed, col)
     if header is not None:
         return header
-    tokens = tokenize("\n".join(lines[:line - 1] + [typed[:len(typed) - len(prefix)]]), strict=False)[:-1]
+    tokens = tokens_of("\n".join(lines[:line - 1] + [typed[:len(typed) - len(prefix)]]), syntax)[:-1]
     if tokens and tokens[-1].kind in ("COMMENT", "OPEN_STRING"):
         return start, []
     if tokens and tokens[-1].kind == "COLOR":
-        return start, matching([Item(name, name, "#" + code, "color") for name, code in colors.CSS.items()], prefix)
-    items = context(source, line, tokens, schema, load).items(asked)
+        # `#` and a name in .bn; a .bny writes the name bare, and its `0x` takes digits only
+        return start, matching([Item(name, name, "#" + code, "color") for name, code in colors.CSS.items()]
+                               if syntax == "bn" else [], prefix)
+    items = context(source, line, tokens, schema, load, syntax).items(asked)
     return start, matching(items, prefix)
 
 
-# A comment line so far: `//`, `// @tar`, `// @target gl`
+# A comment line so far: `//`, `// @tar`, `// @target gl`, or with a .bny's `#`
 # The name being typed may have a version and a variant: `blender@5.3 gltf`
-TARGET_LINE = re.compile(r'\s*//(\s*(?:@\w*(?:\s+"?[\w@.-]*(?: [\w-]*)?)?)?)')
+TARGET_LINE = re.compile(r'\s*(?://|#)(\s*(?:@\w*(?:\s+"?[\w@.-]*(?: [\w-]*)?)?)?)')
 
 
 def enum_text(value):
@@ -101,38 +122,38 @@ def targets_line(typed, col):
     return col - len(m.group(1)), [i for i in items if i.label.startswith(rest)]
 
 
-def signature(source, line, col, schema, load=None):
+def signature(source, line, col, schema, load=None, syntax="bn"):
     """The Signature of the innermost call open at a 1-based cursor, or None."""
     lines = source.split("\n")
     if not 1 <= line <= len(lines):
         return None
-    tokens = tokenize("\n".join(lines[:line - 1] + [lines[line - 1][:col - 1]]), strict=False)[:-1]
+    tokens = tokens_of("\n".join(lines[:line - 1] + [lines[line - 1][:col - 1]]), syntax)[:-1]
     if not tokens or tokens[-1].kind in ("COMMENT", "OPEN_STRING"):
         return None
-    return context(source, line, tokens, schema, load).signature()
+    return context(source, line, tokens, schema, load, syntax).signature()
 
 
-def context(source, line, tokens, schema, load):
+def context(source, line, tokens, schema, load, syntax="bn"):
     tokens = [t for t in tokens if t.kind != "COMMENT"]
-    everything = [t for t in tokenize(source, strict=False) if t.kind != "COMMENT"]
+    everything = [t for t in tokens_of(source, syntax) if t.kind != "COMMENT"]
     # The file's own graphs last: they win over a group or a module graph of the same key
     graphs = existing(schema) + imported(everything, load) + outlines(everything)
     return Context(tokens, line, graphs, schema)
 
 
-def product_sign(typed):
+def product_sign(typed, syntax="bn"):
     """(start, end, sign) when `typed`, a line up to the cursor, ends with `dot ` or `cross ` used as a product.
 
     Only after an operand: `dot(a, b)` and a comment stay as they are.
     """
     if not typed.endswith(" "):
         return None
-    tokens = tokenize(typed, strict=False)[:-1]
+    tokens = tokenize(typed, strict=False, syntax=syntax)[:-1]
     if len(tokens) < 2:
         return None
     before, word = tokens[-2:]
     start, end = word.col - 1, word.col - 1 + len(word.text)
-    operand = before.kind in ("IDENT", "NUMBER", "STRING", ")") or before.text in ("true", "false")
+    operand = before.kind in ("IDENT", "NUMBER", "STRING", ")") or before.text in ("true", "false", "True", "False")
     if word.kind == "IDENT" and word.text in WORDS and operand and end == len(typed) - 1:
         return start, end, WORDS[word.text]
     return None
@@ -281,10 +302,10 @@ def imported(tokens, load):
             source = tokens[i + 1].text
             i += 2
         try:
-            text, _filename = load(name, source)
+            text, filename = load(name, source)
         except LookupError:
             continue
-        module = [t for t in tokenize(text, strict=False) if t.kind != "COMMENT"]
+        module = [t for t in tokens_of(text, syntax_of(filename)) if t.kind != "COMMENT"]
         found += [g for g in outlines(module) if names is None or key(g.name) in names]
     return found
 

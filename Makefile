@@ -18,7 +18,7 @@ export PYTHONPATH := $(abspath $(CORE)/python):$(abspath python)
 BLENDER_RUN = $(BLENDER) --background --factory-startup --python-exit-code 1 --python
 # The modules of the core the add-on embeds as lang/: those of its package base_node
 CORE_PACKAGE = $(abspath $(CORE)/python/base_node)
-LANG = __init__.py ast.py colors.py errors.py format.py header.py identifiers.py lexer.py names.py parser.py printer.py py.typed
+LANG = __init__.py ast.py bny.py colors.py errors.py format.py header.py identifiers.py lexer.py names.py parser.py printer.py py.typed
 
 .DEFAULT_GOAL := help
 .PHONY: help test python-min test-python test-rust test-web test-blender test-promised test-libraries addon-lang extension backend names docs compare srt-check bump bump-check core release ci

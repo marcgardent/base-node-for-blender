@@ -168,6 +168,8 @@ def draw_highlight():
     text = space.text
     if not actions.is_bn(text) or not prefs.get().highlight:
         return
+    # Line by line: a .bny's docstring lines past its first read as words, and are drawn so
+    syntax = actions.syntax(text)
     region = bpy.context.region
     found = {}
 
@@ -178,7 +180,7 @@ def draw_highlight():
     declared = set()
     for line in text.lines:
         if " graph " in line.body:
-            tokens = tokenize(line.body, strict=False)
+            tokens = tokenize(line.body, strict=False, syntax=syntax)
             for t, after in zip(tokens, tokens[1:]):
                 if t.kind == "KEYWORD" and t.text == "graph" and after.kind in ("IDENT", "STRING"):
                     declared.add(after.text)
@@ -206,7 +208,7 @@ def draw_highlight():
     }
 
     for row in draw.visible_rows(space, region):
-        tokens = tokenize(text.lines[row].body, strict=False)[:-1]
+        tokens = tokenize(text.lines[row].body, strict=False, syntax=syntax)[:-1]
         for color, rects in boxes(space, row, tokens, context).items():
             found.setdefault(color, []).extend(rects)
 

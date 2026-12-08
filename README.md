@@ -438,7 +438,7 @@ make extension
 ```
 
 ```bash
-blender --command extension install-file -r user_default -e dist/base_node-1.1.0.zip
+blender --command extension install-file -r user_default -e dist/base_node-1.2.0-rc.1.zip
 ```
 
 Run headless Blender tests (`make test-blender`, or after `make addon-lang`):

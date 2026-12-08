@@ -114,8 +114,17 @@ def read(path):
         raise OSError(0, "not a UTF-8 text") from None
 
 
+# A module's file: its .bn, else its .bny (Base Node's Pythonic spelling)
+EXTS = (".bn", ".bny")
+
+
+def text_of(name):
+    """The text datablock of the module `name`: name.bn, else name.bny, or None."""
+    return next((t for t in (bpy.data.texts.get(name + ext) for ext in EXTS) if t is not None), None)
+
+
 def find(name, folders):
-    """Path of name.bn in the first folder that has it, or None.
+    """Path of name.bn, else name.bny, in the first folder that has one, or None.
 
     The resolved file must stay inside its folder (`name` is a bare identifier,
     but this keeps the guarantee local to the lookup).
@@ -130,9 +139,10 @@ def find(name, folders):
             own = find(name, [stdlib_folder()]) if os.path.isdir(stdlib_folder()) else None
             if own is not None:
                 return own
-        path = os.path.normpath(os.path.join(base, name + ".bn"))
-        if os.path.isfile(path) and _within(base, path):
-            return path
+        for ext in EXTS:
+            path = os.path.normpath(os.path.join(base, name + ext))
+            if os.path.isfile(path) and _within(base, path):
+                return path
     return None
 
 
@@ -142,7 +152,7 @@ def load(name, source, folders=None):
     A `use` with no source looks in `folders` after the texts, the module folders when not given.
     """
     if source is None:
-        text = bpy.data.texts.get(name + ".bn")
+        text = text_of(name)
         if text is not None:
             return text.as_string(), text.name
         path = find(name, FOLDERS if folders is None else folders)
@@ -193,8 +203,9 @@ def load(name, source, folders=None):
         raise LookupError(f"cannot read '{source}': {e.strerror}") from None
 
 
-def install_path(name, folder):
-    """Where `install` writes the module `name`: name.bn in the module folder. Raises LookupError.
+def install_path(name, folder, ext=".bn"):
+    """Where `install` writes the module `name`: name.bn in the module folder, name.bny for a .bny
+    (`ext`). Raises LookupError.
 
     `name` comes from the `// @module` line of a file anyone may have written: it must be an
     identifier, and the path it makes must stay in the folder, as `find` would read it.
@@ -208,7 +219,9 @@ def install_path(name, folder):
     if not os.path.isdir(base):
         raise LookupError(f"the Module Folder '{base}' is not a folder: create it, or choose another "
                           "in the preferences of Base Node")
-    path = os.path.normpath(os.path.join(base, name + ".bn"))
+    if ext not in EXTS:
+        raise LookupError(f"'{ext}': a module is a .bn or a .bny")
+    path = os.path.normpath(os.path.join(base, name + ext))
     if os.path.islink(path) or (os.path.lexists(path) and not os.path.isfile(path)):
         raise LookupError(f"'{path}' is not a regular file: it is left as it is")
     if not _within(base, path):
@@ -216,10 +229,10 @@ def install_path(name, folder):
     return path
 
 
-def installed(name, folder, source):
+def installed(name, folder, source, ext=".bn"):
     """(path, state) of the module `name` in the folder: state is "new" when no file has that
     name, "same" when it holds this source, "other" when it holds another text. Raises LookupError."""
-    path = install_path(name, folder)
+    path = install_path(name, folder, ext)
     if not os.path.lexists(path):
         return path, "new"
     try:
@@ -228,19 +241,20 @@ def installed(name, folder, source):
         return path, "other"
 
 
-def install(name, folder, source, overwrite=False):
-    """Write `source` as name.bn in the module folder, for `use name` to find it in every file.
+def install(name, folder, source, overwrite=False, ext=".bn"):
+    """Write `source` as name.bn in the module folder, for `use name` to find it in every file; a
+    .bny source as name.bny (`ext`).
 
     Returns (path, written): written is False when the file already holds this source. A file
     of that name that holds another text is replaced only with `overwrite`. Raises LookupError.
     """
-    path, state = installed(name, folder, source)
+    path, state = installed(name, folder, source, ext)
     if state == "same":
         return path, False
     if state == "other" and not overwrite:
         raise LookupError(f"'{path}' already exists, with another text: tick Overwrite to replace it")
     # Written beside it, then moved over it: a failed write leaves the old module whole
-    temp = os.path.join(os.path.dirname(path), f".{name}.bn.part")
+    temp = os.path.join(os.path.dirname(path), f".{name}{ext}.part")
     try:
         with open(temp, "w", encoding="utf-8", newline="") as f:
             f.write(source)
@@ -264,7 +278,7 @@ def shared(module):
         return None
     if source is None:
         # The texts of the .blend come first: a text of that name is not the stdlib's module
-        path = None if bpy.data.texts.get(name + ".bn") is not None else find(name, FOLDERS)
+        path = None if text_of(name) is not None else find(name, FOLDERS)
     else:
         # File > Import keeps the path of a module found next to the imported file
         path = source if os.path.isabs(source) else None

@@ -1,6 +1,6 @@
 // Base Node Standard Library — Module live
 // @module live
-// @version 1.1.0
+// @version 1.2.0-rc.1
 // @target blender
 // @edition 2026
 // @description Pure per-tick helpers for Simulation zones and interactive logic (secondary motion, emitters, games): edges of a button, timers and cooldowns, smoothing and springs that do not depend on the frame rate, seeded random, overlap tests

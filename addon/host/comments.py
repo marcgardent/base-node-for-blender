@@ -18,6 +18,9 @@ go with its last graph, the one a text stands for, and so does the `// @target` 
 
 Tree → Text writes them back in the same places, so that a text read back from its tree keeps
 its comments, as the formatter places them.
+
+A .bny text's comments are kept as .bn writes them, `# x` as `// x`: a tree writes a .bn, and its
+.bny is that .bn converted (actions.copy_text).
 """
 
 from collections import defaultdict
@@ -25,7 +28,8 @@ from collections import defaultdict
 import blf
 
 from ..blender import ir
-from ..lang import ast, printer
+from ..lang import ast, printer, syntax_of
+from ..lang.format import respell
 from ..lang.lexer import tokenize
 from ..lang.parser import parse
 
@@ -47,7 +51,7 @@ LINE = 1.3  # line height, in font sizes
 
 
 def is_target(text):
-    return text.lstrip("/").strip().startswith("@target")
+    return text.lstrip("/#").strip().startswith("@target")
 
 
 # Text -> tree
@@ -93,10 +97,12 @@ FILE_SLOTS = {"use": "file", "target": "head"}
 
 def collect(source, filename="<text>"):
     """The places of the text, each with the comments that go with it."""
-    file = parse(source, filename)
+    syntax = syntax_of(filename)
+    file = parse(source, filename, syntax)
     rows = source.split("\n")
     places = events(file)
-    found = [c for c in tokenize(source, filename, strict=False) if c.kind == "COMMENT"]
+    found = [respell(c, syntax, "bn") for c in tokenize(source, filename, strict=False, syntax=syntax)
+             if c.kind == "COMMENT"]
     promise = next((c for c in found if is_target(c.text)), None)
     if promise is not None and all(e.line > promise.line for e in places):
         places.insert(0, Event(promise.line, "target", None))

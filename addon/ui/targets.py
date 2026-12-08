@@ -4,6 +4,7 @@ A text promises nothing unless it says so: the panel then only tells which targe
 With a promise, the highlight colors what it uses outside and the panel lists where.
 """
 
+from ..lang import syntax_of
 from ..lang.header import directives, unquoted
 from ..blender.targets import promise_refusal
 
@@ -14,7 +15,7 @@ _cache = {}
 def promised(text):
     """The targets the head of `text` promises (`// @target blender@5.3 gltf`), those a text
     may not promise left out: the unknown ones, and the aliases of a command line."""
-    for name, value, _line, _col in directives(text.as_string()):
+    for name, value, _line, _col in directives(text.as_string(), syntax_of(text.name)):
         if name == "target":
             words = (" ".join(unquoted(p.strip()).split()) for p in value.split(","))
             return [w for w in words if promise_refusal(w) is None]
@@ -32,7 +33,7 @@ def state(text):
     from ..blender.targets import check_targets, infer
 
     try:
-        file = parse(source, text.name)
+        file = parse(source, text.name, syntax_of(text.name))
     except (BnError, RecursionError):
         _cache[text.name] = (source, None, [])
         return None, []

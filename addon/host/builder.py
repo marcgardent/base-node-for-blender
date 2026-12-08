@@ -161,7 +161,7 @@ def mark(tree, module, called_as=None, types=None, type_inputs=None):
     tree[modules.SOURCE] = source or ""
     if hasattr(tree, "base_node_text"):
         # A text module goes along with the group when it is appended elsewhere
-        tree.base_node_text = bpy.data.texts.get(name + ".bn") if source is None else None
+        tree.base_node_text = modules.text_of(name) if source is None else None
 
 
 def target(g):

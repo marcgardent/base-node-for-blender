@@ -12,12 +12,12 @@ from .typecheck import check, deprecations, precision_warnings
 
 # The version of this library, of its standard library (stdlib/manifest.json) and of the add-on: its
 # own. The core's is base_node.__version__, the one the distribution needs (base-node==…)
-__version__ = "1.1.0"
-STDLIB_VERSION = "1.1.0"
+__version__ = "1.2.0rc1"
+STDLIB_VERSION = "1.2.0-rc.1"
 
 
 def compile_source(source, schema, filename="<text>", load=None, warnings=None):
-    """Parse and check a .bn source. Returns the graphs, raises BnError.
+    """Parse and check a .bn source, or a .bny by its file name. Returns the graphs, raises BnError.
 
     `load(name, source)` finds the modules of its `use` lines, and `warnings` is a list the warnings
     of a valid source are added to: see typecheck.check.

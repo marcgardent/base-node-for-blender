@@ -166,6 +166,9 @@ class BASE_NODE_OT_copy_bn(bpy.types.Operator):
     selected: bpy.props.BoolProperty(
         name="Selected Only", default=False, options={"SKIP_SAVE"},
         description="Copy only the selected nodes, as a graph of their own: the links to the others go")
+    bny: bpy.props.BoolProperty(
+        name=".bny", default=False, options={"SKIP_SAVE"},
+        description="Write the text as .bny, Base Node's Pythonic spelling: the same graph")
 
     @classmethod
     def poll(cls, context):
@@ -173,9 +176,10 @@ class BASE_NODE_OT_copy_bn(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
+        ext = ".bny" if properties.bny else ".bn"
         if properties.selected:
-            return "Put the selected nodes on the clipboard as .bn text, a graph of their own"
-        return cls.__doc__
+            return f"Put the selected nodes on the clipboard as {ext} text, a graph of their own"
+        return cls.__doc__.replace(".bn text", f"{ext} text")
 
     def execute(self, context):
         tree = edit_tree(context)
@@ -185,10 +189,11 @@ class BASE_NODE_OT_copy_bn(bpy.types.Operator):
         if self.selected and not any(n.select for n in tree.nodes):
             self.report({"WARNING"}, "No node selected")
             return {"CANCELLED"}
-        text, warnings = actions.copy_text(tree, self.selected)
+        ext = ".bny" if self.bny else ".bn"
+        text, warnings = actions.copy_text(tree, self.selected, ext[1:])
         context.window_manager.clipboard = text
         what = "selected nodes" if self.selected else f"'{outputs.tree_ref(tree)[1]}'"
-        message = f"{what} copied as .bn ({text.count(chr(10))} lines)"
+        message = f"{what} copied as {ext} ({text.count(chr(10))} lines)"
         if warnings:
             self.report({"WARNING"}, f"{message}; {len(warnings)} warning(s): {warnings[0]}")
         else:
@@ -209,8 +214,8 @@ def arrange_pasted(context, trees):
 
 
 class BASE_NODE_OT_paste_bn(bpy.types.Operator):
-    """Build the .bn text of the clipboard into this file: node groups, materials, compositor.
-    A graph of the name of an existing group rebuilds it in place, as File > Import does"""
+    """Build the .bn or .bny text of the clipboard into this file: node groups, materials,
+    compositor. A graph of the name of an existing group rebuilds it in place, as File > Import does"""
     bl_idname = "base_node.paste_bn"
     bl_label = "Paste .bn"
     bl_options = {"REGISTER", "UNDO"}
@@ -300,13 +305,13 @@ class BASE_NODE_OT_add_modifier(bpy.types.Operator):
 
 
 class BASE_NODE_OT_import(bpy.types.Operator, ImportHelper):
-    """Build the node trees of .bn files; their `use` lines also find modules next to them"""
+    """Build the node trees of .bn and .bny files; their `use` lines also find modules next to them"""
     bl_idname = "base_node.import_bn"
-    bl_label = "Import Base Node (.bn)"
+    bl_label = "Import Base Node (.bn, .bny)"
     bl_options = {"REGISTER", "UNDO", "PRESET"}
 
     filename_ext = ".bn"
-    filter_glob: bpy.props.StringProperty(default="*.bn", options={"HIDDEN"})
+    filter_glob: bpy.props.StringProperty(default="*.bn;*.bny", options={"HIDDEN"})
     files: bpy.props.CollectionProperty(type=bpy.types.OperatorFileListElement, options={"HIDDEN", "SKIP_SAVE"})
     directory: bpy.props.StringProperty(subtype="DIR_PATH", options={"HIDDEN", "SKIP_SAVE"})
 
@@ -445,6 +450,7 @@ def menu_arrange(self, context):
     self.layout.separator()
     self.layout.operator(BASE_NODE_OT_copy_bn.bl_idname, icon="COPYDOWN")
     self.layout.operator(BASE_NODE_OT_copy_bn.bl_idname, text="Copy Selected as .bn", icon="COPYDOWN").selected = True
+    self.layout.operator(BASE_NODE_OT_copy_bn.bl_idname, text="Copy as .bny", icon="COPYDOWN").bny = True
     self.layout.operator(BASE_NODE_OT_paste_bn.bl_idname, icon="PASTEDOWN")
 
 
@@ -461,7 +467,7 @@ def menu_text(self, context):
 
 
 def menu_import(self, context):
-    self.layout.operator(BASE_NODE_OT_import.bl_idname, text="Base Node (.bn)")
+    self.layout.operator(BASE_NODE_OT_import.bl_idname, text="Base Node (.bn, .bny)")
 
 
 classes = (BASE_NODE_OT_import, BASE_NODE_OT_apply_view, BASE_NODE_OT_format, BASE_NODE_OT_name_inputs,

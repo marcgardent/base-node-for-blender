@@ -8,12 +8,14 @@ import bpy
 from ..host import build_source, export_tree, modules
 from ..host.outputs import find_tree, owner, tree_ref
 from ..host.schema import BlenderSchema
-from ..blender import BnError, compile_source
+from ..blender import BnError, compile_source, format_source, parse
 from ..blender.naming import name_inputs
 from ..blender.ir import ZONE_INPUTS
+from ..lang import syntax_of
 from ..lang.lexer import span_at
 
-EXT = ".bn"
+EXT = ".bn"  # the text a tree is shown in
+EXTS = (".bn", ".bny")  # the texts Base Node reads: .bn, and .bny, its Pythonic spelling
 
 # Per text name, for the panel: errors of the last build, warnings of the last export.
 # Runtime only: they are not saved with the file.
@@ -36,7 +38,13 @@ def found(text, source, diagnostics=None, warnings=None):
 
 
 def is_bn(text):
-    return text is not None and text.name.endswith(EXT)
+    """Whether the text is Base Node: a .bn, or a .bny."""
+    return text is not None and text.name.endswith(EXTS)
+
+
+def syntax(text):
+    """The spelling of a Base Node text, by its name: "bn" or "bny"."""
+    return syntax_of(text.name)
 
 
 def build_text(text, live=False):
@@ -208,7 +216,7 @@ def import_file(path, warnings=None):
     beside = {}
 
     def load(name, src):
-        if src is None and bpy.data.texts.get(name + EXT) is None:
+        if src is None and modules.text_of(name) is None:
             found = modules.find(name, [here])
             if found is not None:
                 beside[name] = found
@@ -238,20 +246,23 @@ def _kept(trees):
 CLIPBOARD = "clipboard"  # the file name in the errors of a pasted text: "clipboard:3:5  …"
 
 
-def copy_text(tree, selected=False):
-    """(text, warnings): the tree as a .bn text that builds on its own in another file.
+def copy_text(tree, selected=False, syntax="bn"):
+    """(text, warnings): the tree as a .bn text that builds on its own in another file; with
+    `syntax="bny"`, as its .bny, the same text in Base Node's Pythonic spelling.
 
     The groups it calls are in the text, those of a module too, unless the module is one of
     the standard library: that one stays a `use`, found in every file. With `selected`, only the
     selected nodes are written, as a graph "<tree> selection" (see `selection_copy`).
     """
     if not selected or not any(n.select for n in tree.nodes):
-        return export_tree(tree, portable=True)
-    copy = selection_copy(tree)
-    try:
-        return export_tree(copy, portable=True, name=f"{tree.name} selection")
-    finally:
-        bpy.data.node_groups.remove(copy)
+        text, warnings = export_tree(tree, portable=True)
+    else:
+        copy = selection_copy(tree)
+        try:
+            text, warnings = export_tree(copy, portable=True, name=f"{tree.name} selection")
+        finally:
+            bpy.data.node_groups.remove(copy)
+    return (text if syntax == "bn" else format_source(text, CLIPBOARD, to=syntax)), warnings
 
 
 def selection_copy(tree):
@@ -281,13 +292,33 @@ def selection_copy(tree):
     return copy
 
 
+def pasted_name(source):
+    """The name a pasted text is read under: `clipboard` for a .bn, `clipboard.bny` for a .bny.
+
+    The clipboard says no spelling: the text is the one it parses in, and when it parses in
+    neither, the one whose error comes further, where the text goes wrong rather than where it
+    is written in the other spelling."""
+    reached = []
+    for name in (CLIPBOARD, CLIPBOARD + ".bny"):
+        try:
+            parse(source, name)
+            return name
+        except BnError as e:
+            d = e.diagnostics[0]
+            reached.append(((d.line, d.col), name))
+        except RecursionError:
+            reached.append(((0, 0), name))
+    return max(reached)[1]
+
+
 def paste_text(source):
-    """Build every graph of a pasted .bn text, as File > Import does. Returns its trees; raises BnError.
+    """Build every graph of a pasted .bn or .bny text, as File > Import does. Returns its trees;
+    raises BnError.
 
     The text is compiled and built in scratch trees first: on an error nothing of the file changes.
     A graph rebuilds the group (or material) of its name in place, as an import does.
     """
-    return _kept(build_source(source, CLIPBOARD))
+    return _kept(build_source(source, pasted_name(source)))
 
 
 def entry(trees):

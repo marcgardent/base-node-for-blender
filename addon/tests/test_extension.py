@@ -656,14 +656,7 @@ def test_constant_nodes_by_hand():
     print(f"   ✓ {len(cases) + 1} constant nodes read back with their value")
 
 
-def test_comments():
-    """Comments are kept in the tree, on the nodes they go with, and written back in their places."""
-    print("-> Test: comments survive Text -> Tree -> Text...")
-    from base_node.host import build_source, export_tree
-    from base_node.host.comments import KEY
-    from base_node.lang import format_source
-
-    src = """// Above the target line
+COMMENTED = """// Above the target line
 // @target blender
 
 // Before the uses
@@ -702,6 +695,17 @@ geometry graph relief(geometry: Geometry, height: Float = 0.4) -> Geometry {  //
 }
 // below the graph
 """
+
+
+
+def test_comments():
+    """Comments are kept in the tree, on the nodes they go with, and written back in their places."""
+    print("-> Test: comments survive Text -> Tree -> Text...")
+    from base_node.host import build_source, export_tree
+    from base_node.host.comments import KEY
+    from base_node.lang import format_source
+
+    src = COMMENTED
     tree = build_source(src, filename="relief.bn")[-1]
     notes = {n.name: n[KEY].to_dict() for n in tree.nodes if KEY in n}
     assert tree[KEY].to_dict() == {
@@ -3227,15 +3231,104 @@ def paste_operator(source, space=None):
     return BASE_NODE_OT_paste_bn.execute(op, context), reports, space
 
 
-def copy_operator(tree, selected=False):
-    """Run Copy as .bn on the Node Editor showing `tree`. (result, reports, clipboard)"""
+def copy_operator(tree, selected=False, bny=False):
+    """Run Copy as .bn (as .bny with `bny`) on the Node Editor showing `tree`. (result, reports, clipboard)"""
     from types import SimpleNamespace
     from base_node.ui.operators import BASE_NODE_OT_copy_bn
     reports = []
     wm = SimpleNamespace(clipboard="")
     context = SimpleNamespace(window_manager=wm, space_data=SimpleNamespace(type="NODE_EDITOR", edit_tree=tree))
-    op = SimpleNamespace(selected=selected, report=lambda kind, message: reports.append((set(kind), message)))
+    op = SimpleNamespace(selected=selected, bny=bny,
+                         report=lambda kind, message: reports.append((set(kind), message)))
     return BASE_NODE_OT_copy_bn.execute(op, context), reports, wm.clipboard
+
+
+def test_bny():
+    """A .bny, Base Node's Pythonic spelling, builds the trees of its .bn: its comments on the same nodes,
+    and Copy as .bny writes it back. Paste, import, `use` and the suggestions read it too."""
+    print("-> Test: .bny texts...")
+    import os
+    from base_node.blender import BnError
+    import tempfile
+    from base_node.host import build_source, export_tree, modules
+    from base_node.host.comments import KEY
+    from base_node.blender.complete import complete, signature
+    from base_node.host.schema import BlenderSchema
+    from base_node.lang import format_source
+    from base_node.ui import actions
+
+    def notes(tree):
+        return {n.name: n[KEY].to_dict() for n in tree.nodes if KEY in n}, tree[KEY].to_dict()
+
+    bny = format_source(COMMENTED, to="bny")
+    assert "# @target blender" in bny and '"Block" teal:' in bny and "->" not in bny.split("repeat(")[1][:30], bny
+    nodes, graph = notes(build_source(COMMENTED, filename="relief.bn")[-1])
+    # A .bny has no closing brace: the comment after the frame's is the last line of its block
+    block = nodes["Block"]
+    block["end"] += "\n" + block.pop("end_after")
+    tree = build_source(bny, filename="relief.bny")[-1]
+    # The same tree, its comments on the same nodes, as .bn writes them
+    assert notes(tree) == (nodes, graph), (notes(tree), nodes, graph)
+    bn_text = export_tree(tree)[0]
+    back = format_source(bny, "relief.bny", syntax="bny", to="bn")
+    assert bn_text == export_tree(build_source(back, filename="relief.bn")[-1])[0], bn_text
+    text, warnings = actions.copy_text(tree, syntax="bny")
+    assert not warnings and text == format_source(bn_text, to="bny"), text
+    assert "# the height" in text and "//" not in text, text
+
+    # An error points into the .bny
+    try:
+        build_source("geometry graph g(x: Float) -> Float:\n    return x |> F()\n", "g.bny")
+        raise AssertionError("a .bn pipe built in a .bny")
+    except BnError as e:
+        d = e.diagnostics[0]
+        assert (d.file, d.line, d.col) == ("g.bny", 2, 14), d
+
+    # Copy as .bny, then Paste: the clipboard's spelling is the one the text parses in
+    result, reports, copied = copy_operator(bpy.data.node_groups["relief"], bny=True)
+    assert result == {"FINISHED"} and copied == text, (reports, copied)
+    assert reports[0][1].startswith("'relief' copied as .bny"), reports
+    assert actions.pasted_name(copied) == "clipboard.bny" and actions.pasted_name(bn_text) == "clipboard"
+    assert actions.pasted_name("geometry graph g() -> Float:\n    return 1.0 +\n") == "clipboard.bny"
+    result, reports, _space = paste_operator(copied)
+    assert result == {"FINISHED"}, reports
+    assert export_tree(bpy.data.node_groups["relief"])[0] == bn_text
+
+    # A text of the .blend: its graphs build, and `use name` finds name.bny
+    mylib = bpy.data.texts.new("mylib.bny")
+    mylib.from_string("geometry graph twice(x: Float) -> Float:\n    return x * 2.0\n")
+    assert actions.is_bn(mylib) and actions.syntax(mylib) == "bny"
+    tree, = build_source("use mylib (twice)\n\ngeometry graph doubled(geometry: Geometry) -> Geometry:\n"
+                         "    return SetPosition(geometry, offset: CombineXYZ(z: twice(0.5)))\n", "d.bny")
+    assert modules.text_of("mylib") == mylib and "graph twice(x: Float)" in actions.copy_text(tree)[0]
+    assert actions.build_text(mylib)[0].name == "twice"
+    bpy.data.texts.remove(mylib)
+
+    # File > Import, and a module next to the file, both .bny
+    with tempfile.TemporaryDirectory() as tmp:
+        with open(os.path.join(tmp, "halves.bny"), "w", encoding="utf-8") as f:
+            f.write("geometry graph half(x: Float) -> Float:\n    return x / 2.0\n")
+        path = os.path.join(tmp, "halved.bny")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("use halves (half)\n\ngeometry graph halved(geometry: Geometry) -> Geometry:\n"
+                    "    \"\"\"Lowers it\"\"\"\n    return SetPosition(geometry, offset: CombineXYZ(z: half(1.0)))\n")
+        assert [t.name for t in actions.import_file(path)] == ["halved"]
+        assert modules.find("halves", [tmp]) == os.path.join(tmp, "halves.bny")
+        path, written = modules.install("thirds", tmp, "x\n", ext=".bny")
+        assert path == os.path.join(tmp, "thirds.bny") and written
+
+    # The suggestions and the prototype at a cursor of a .bny are those of its .bn
+    head = "geometry graph g(geometry: Geometry) -> Geometry"
+    bn_src = head + " {\n  r = repeat(2, g: geometry) -> {\n    return (g: SetPosition(g, off"
+    bny_src = head + ":\n    r = repeat(2, g: geometry):\n        return (g: SetPosition(g, off"
+    with BlenderSchema() as schema:
+        a = complete(bn_src, 3, len(bn_src.split("\n")[2]) + 1, schema)
+        b = complete(bny_src, 3, len(bny_src.split("\n")[2]) + 1, schema, syntax="bny")
+        assert a[1] and [i.label for i in a[1]] == [i.label for i in b[1]], (a, b)
+        sa = signature(bn_src, 3, len(bn_src.split("\n")[2]) + 1, schema)
+        sb = signature(bny_src, 3, len(bny_src.split("\n")[2]) + 1, schema, syntax="bny")
+        assert sa is not None and sa.name == sb.name and sa.inputs == sb.inputs, (sa, sb)
+    print("   ✓ .bny builds, copies, pastes, imports and is suggested as .bn is")
 
 
 def test_copy_paste():
@@ -5072,6 +5165,7 @@ def main():
         test_ramps_and_curves,
         test_text_view,
         test_import_files,
+        test_bny,
         test_copy_paste,
         test_drop_bn,
         test_zones_read_back,

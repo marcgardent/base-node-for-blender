@@ -8,7 +8,16 @@ says. What changed in the language and its core is in the
 [changelog of base-node-language](https://github.com/marcgardent/base-node-language/blob/main/CHANGELOG.md).
 Versions below 1.0.0 are pre-releases: the text format can change between them.
 
-## [Unreleased]
+## [1.2.0-rc.1] - 2026-12-08
+
+### Add-on
+
+- Added: `.bny`, Base Node's Pythonic spelling (core 1.1.0-rc.1): a text of the .blend named
+  `….bny` builds, checks, formats and is suggested as a `.bn` is, its errors at their place in it;
+  File > Import, a dropped file and Paste read `.bny` too (Paste reads the clipboard in the spelling it
+  parses in); `use name` finds `name.bny` after `name.bn`; Copy as .bny writes a tree as `.bny`. A
+  `.bny`'s comments are kept on the nodes as a `.bn`'s are. Alt+P does not run a `.bny` as Python.
+- Changed: the core is base-node-language 1.1.0-rc.1.
 
 ### Standard library
 

@@ -41,7 +41,8 @@ def refresh(text, asked=False):
     """Suggestions at the cursor of the text; False, and closed, when there are none."""
     line, col = text.current_line_index + 1, text.current_character + 1
     with BlenderSchema() as schema:
-        Popup.start, items = complete(text.as_string(), line, col, schema, modules.load, asked)
+        Popup.start, items = complete(text.as_string(), line, col, schema, modules.load, asked,
+                                         actions.syntax(text))
     Popup.line, Popup.items = line, items
     Popup.selected = min(Popup.selected, len(items) - 1) if items else 0
     Popup.text = text if items else None
@@ -379,7 +380,8 @@ def read_hint(text, area):
     if prefs.get().signature and not selecting:
         try:
             with BlenderSchema() as schema:
-                sig = signature(text.as_string(), state[0] + 1, state[1] + 1, schema, modules.load)
+                sig = signature(text.as_string(), state[0] + 1, state[1] + 1, schema, modules.load,
+                                actions.syntax(text))
         except Exception:  # a timer that raises is unregistered: no prototype is better than no watcher
             sig = None
     _hints[text.name] = (state, sig)
@@ -416,7 +418,7 @@ def watch():
             if not 1 <= n <= TYPED or now[2] - last[2] != n:
                 continue  # not a few keys typed on the line: a move, a paste, a deletion
             region = next(r for r in area.regions if r.type == "WINDOW")
-            swap = product_sign(body[:now[1]]) if n == 1 else None
+            swap = product_sign(body[:now[1]], actions.syntax(text)) if n == 1 else None
             if swap:
                 swap_sign(text, window, area, region, *swap)
                 return WATCH
