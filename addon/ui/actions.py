@@ -297,18 +297,19 @@ def pasted_name(source):
 
     The clipboard says no spelling: the text is the one it parses in, and when it parses in
     neither, the one whose error comes further, where the text goes wrong rather than where it
-    is written in the other spelling."""
+    is written in the other spelling; .bn when both stop at the same place."""
     reached = []
-    for name in (CLIPBOARD, CLIPBOARD + ".bny"):
+    # On a tie, .bn: the clipboard of a forum post
+    for rank, name in ((1, CLIPBOARD), (0, CLIPBOARD + ".bny")):
         try:
             parse(source, name)
             return name
         except BnError as e:
             d = e.diagnostics[0]
-            reached.append(((d.line, d.col), name))
+            reached.append(((d.line, d.col), rank, name))
         except RecursionError:
-            reached.append(((0, 0), name))
-    return max(reached)[1]
+            reached.append(((0, 0), rank, name))
+    return max(reached)[2]
 
 
 def paste_text(source):

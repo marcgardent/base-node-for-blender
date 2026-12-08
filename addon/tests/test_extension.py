@@ -4775,10 +4775,10 @@ def test_drop_bn():
     from base_node.host import build_source, modules
     from base_node.ui import drop, prefs
 
-    # The file handler routes the .bn files Blender is given to the operator
+    # The file handler routes the .bn and .bny files Blender is given to the operator
     fh = bpy.types.FileHandler.bl_rna_get_subclass_py("BASE_NODE_FH_bn")
     assert fh is not None, "the .bn file handler is not registered"
-    assert fh.bl_file_extensions == ".bn" and fh.bl_import_operator == "base_node.drop_bn"
+    assert fh.bl_file_extensions == ".bn;.bny" and fh.bl_import_operator == "base_node.drop_bn"
     # Background mode has no window, hence no area: poll_drop is given the space it reads
     for space, ok in (("VIEW_3D", True), ("NODE_EDITOR", True), ("TEXT_EDITOR", True), ("PROPERTIES", False)):
         assert fh.poll_drop(SimpleNamespace(space_data=SimpleNamespace(type=space))) is ok, space
