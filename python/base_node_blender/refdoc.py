@@ -300,7 +300,7 @@ class Page:
     aside: str = ""
     image: str = ""  # path under the site of its picture, for Open Graph
     hero: str = ""  # HTML beside the h1
-    index: bool = True  # in reference/sitemap.xml
+    index: bool = True  # in reference/sitemap.xml, and for search engines (else noindex, follow)
     redirect: str = ""  # an old address: the page it moved to
 
 
@@ -391,6 +391,7 @@ def render(p, site, version, section):
     body = p.body
     scripts = (VIEW_SCRIPT if "<bn-view" in body else "") + ("\n" + COPY_SCRIPT if "data-copy" in body + p.hero else "")
     aside = f"<aside>{p.aside}</aside>" if p.aside else ""
+    robots = "" if p.index else '\n<meta name="robots" content="noindex, follow">'
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -398,7 +399,7 @@ def render(p, site, version, section):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(p.title)}</title>
 <meta name="description" content="{esc(p.description)}">
-<link rel="canonical" href="{esc(url)}">
+<link rel="canonical" href="{esc(url)}">{robots}
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Base Node for Blender">
 <meta property="og:title" content="{esc(p.title)}">
@@ -875,7 +876,11 @@ def node_page(kind, i, backend, allowed):
                 title=f"{name} — {kind} node ({n['label']}) in .bn for Blender | Base Node",
                 h1=f"<code>{esc(name)}</code>", lead=lead, description=plain(esc(meta)), body="\n".join(body),
                 crumbs=(("Reference", "@/reference/"), ("Nodes", "@/reference/nodes/"), (kind, f"@/reference/nodes/{kind}/")),
-                aside=reference_aside(f"@/reference/nodes/{kind}/"))
+                aside=reference_aside(f"@/reference/nodes/{kind}/"),
+                # A node's page is little more than Blender's tooltip and its signature, and a node of
+                # several kinds of tree has a page in each: kept out of search engines, so the hubs
+                # (reference/nodes/<kind>/) stand for them.
+                index=False)
 
 
 def nodes_root(backend):

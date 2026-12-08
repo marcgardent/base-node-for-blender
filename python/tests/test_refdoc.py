@@ -79,7 +79,12 @@ def test_one_object_one_page_with_what_a_search_engine_reads(tmp_path):
     assert "use math (fbm)" in fbm
     sitemap = (out / "sitemap.xml").read_text(encoding="utf-8")
     assert "<loc>https://blender.basenode.ludopant.com/reference/stdlib/math/fbm/</loc>" in sitemap
-    assert "<loc>https://blender.basenode.ludopant.com/reference/nodes/geometry/SetPosition/</loc>" in sitemap
+    assert "<loc>https://blender.basenode.ludopant.com/reference/nodes/geometry/</loc>" in sitemap
+    # A node's page, little more than Blender's tooltip, is left to its hub: not indexed, its links followed
+    assert "/reference/nodes/geometry/SetPosition/" not in sitemap
+    set_position = (out / "nodes/geometry/SetPosition/index.html").read_text(encoding="utf-8")
+    assert '<meta name="robots" content="noindex, follow">' in set_position
+    assert 'name="robots"' not in fbm
     # An old address sends to where its objects went, and is not indexed
     old = (out / "stdlib-math.html").read_text(encoding="utf-8")
     assert '<meta name="robots" content="noindex">' in old and '"fbm": "stdlib/math/fbm/"' in old
