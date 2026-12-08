@@ -67,8 +67,7 @@ export function escape(s) {
 }
 
 /**
- * The text of `el`: its src file, else the <script type="text/bn"> (or
- * "text/pybn") inside it
+ * The text of `el`: its src file, else the <script type="text/bn"> inside it
  * (which keeps `<` safe), else its text, dedented. Throws when src cannot be read.
  */
 export async function readSource(el) {
@@ -78,14 +77,13 @@ export async function readSource(el) {
     if (!r.ok) throw new Error(`Cannot load ${src}: ${r.status} ${r.statusText}`);
     return r.text();
   }
-  const script = el.querySelector('script[type="text/bn"], script[type="text/pybn"]');
+  const script = el.querySelector('script[type="text/bn"]');
   return dedent(script ? script.textContent : el.textContent);
 }
 
 /**
  * A text as a .bn file to download, for File > Import in Blender (or a drop
- * from the file manager): named after `src` when it is a .bn file (a .pybn
- * one gives its .bn twin, named alike), else as
+ * from the file manager): named after `src` when it is a .bn file, else as
  * its head says (`drop.file`). A browser cannot drag a file onto Blender:
  * Blender reads only a file on disk, and a dragged link or text is a string
  * no add-on can catch.
@@ -93,9 +91,7 @@ export async function readSource(el) {
 export class DownloadedFile {
   constructor(source, src, drop) {
     const at = src ? new URL(src, document.baseURI) : null;
-    this.name = at && /\.(py)?bn$/i.test(at.pathname)
-      ? at.pathname.split("/").pop().replace(/\.pybn$/i, ".bn")
-      : drop.file;
+    this.name = at && /\.bn$/i.test(at.pathname) ? at.pathname.split("/").pop() : drop.file;
     this.href = URL.createObjectURL(new Blob([source], { type: "text/plain" }));
   }
 

@@ -33,20 +33,6 @@
     }
   </script></bn-view>
 
-  <h2>In Python's syntax, the same graph</h2>
-  <p>A <code>.pybn</code> text is the same syntax tree written as Python, read and never run. The view reads either,
-    shows the code in either (<code>.bn</code>, <code>.pybn</code>), and downloads the <code>.bn</code>.</p>
-  <bn-view view="split" height="420"><script type="text/pybn">
-    from math import bump
-
-
-    @geometry
-    def relief(geometry: Geometry, height: Float[0.0:2.0] = 0.4) -> Geometry:
-        """Displaces vertices along Z using a radial bump"""
-        h = bump(length(Position()) / 3.0, 0.5, 0.2) * height
-        return SetPosition(geometry, offset=CombineXYZ(z=h))
-  </script></bn-view>
-
   <h2>Sugar or not, the same nodes</h2>
   <p>A formula draws the node it writes: <code>*</code> is a Math node doing Multiply, <code>==</code> a Compare doing Equal,
     with the sockets Blender names.</p>
