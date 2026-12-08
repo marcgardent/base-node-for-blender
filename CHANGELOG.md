@@ -22,12 +22,6 @@ Versions below 1.0.0 are pre-releases: the text format can change between them.
   and Random Value only, and fits Blender 4.5 LTS, 5.2 LTS and 5.3; a Blender test checks its
   values in each.
 
-### `<bn-view>`
-
-- Added: `<bn-view>` and `<bn-file>` read a `.pybn` text too (a `src` file, or `<script type="text/pybn">`),
-  the syntax tree of `.bn` in Python's syntax. Two buttons show the code in `.bn` or in `.pybn`, comments
-  kept, and the attribute `syntax` picks the first; the file downloaded is always the `.bn`.
-
 ## [1.1.0] - 2026-11-29
 
 ### Blender 4.5 LTS

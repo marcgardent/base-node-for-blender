@@ -16,7 +16,6 @@
 use base_node::TokenKind;
 
 use crate::graph::{Holder, Tree};
-use crate::syntax::Syntax;
 
 /// A place of the text: (line, a block's end, (tree, holder)).
 type At = (usize, bool, Option<(usize, Holder)>);
@@ -24,11 +23,11 @@ type At = (usize, bool, Option<(usize, Holder)>);
 /// Where a comment goes: (tree, holder, under it).
 type Slot = (usize, Holder, bool);
 
-pub fn attach(trees: &mut [Tree], source: &str, syntax: Syntax) {
+pub fn attach(trees: &mut [Tree], source: &str) {
     let Some(last) = trees.len().checked_sub(1) else {
         return;
     };
-    let Ok(tokens) = syntax.tokens(source) else {
+    let Ok(tokens) = base_node::tokenize(source, "view.bn", false) else {
         return;
     };
     let rows: Vec<&str> = source.split('\n').collect();
@@ -120,7 +119,7 @@ mod tests {
 
     fn built(src: &str) -> Vec<crate::graph::Tree> {
         let mut t = trees(&base_node::parse(src, "t.bn").expect("parses"));
-        super::attach(&mut t, src, crate::syntax::Syntax::Bn);
+        super::attach(&mut t, src);
         t
     }
 

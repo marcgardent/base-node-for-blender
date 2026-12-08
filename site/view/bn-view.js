@@ -1,6 +1,5 @@
-// <bn-view>: a .bn or .pybn text, read-only — its code, in either syntax,
-// and its node graph, drawn by base-node compiled to wasm (web/), with the
-// backends it runs on.
+// <bn-view>: a .bn text, read-only — its code and its node graph, drawn
+// by base-node compiled to wasm (web/), with the backends it runs on.
 //
 //   <script type="module" src="view/bn-view.js"></script>
 //   <bn-view src="examples/chrono_hud.bn"></bn-view>
@@ -8,10 +7,8 @@
 //     geometry graph g() -> Geometry { return MeshCube() }
 //   </script></bn-view>
 //
-// Attributes: src (a .bn or .pybn file) or the text inside (a <script
-// type="text/bn"> or "text/pybn" keeps `<` safe); syntax = bn | pybn, the
-// syntax the code is shown in first (default: the text's own); view = code |
-// both | nodes, the view shown first (default:
+// Attributes: src (a .bn file) or the text inside (a <script type="text/bn">
+// keeps `<` safe); view = code | both | nodes, the view shown first (default:
 // nodes; both is the nodes above the code; split is both);
 // graph = the tab shown first, a graph's name or its number from 1 (default:
 // the last); height (px, default 440);
@@ -51,7 +48,7 @@ const STYLE = `${THEME}
   display: flex; align-items: flex-end; gap: 2px; padding: .3rem .5rem 0;
   background: color-mix(in srgb, var(--bn-text) 4%, var(--bn-bg)); border-bottom: 1px solid var(--bn-border);
 }
-.tabs[hidden], .seg[hidden] { display: none; }
+.tabs[hidden] { display: none; }
 .tab {
   flex: none; height: 26px; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0;
   padding: 0 .75rem; color: var(--bn-muted); white-space: nowrap; margin-bottom: -1px;
@@ -187,7 +184,7 @@ const ICONS = {
 };
 
 class BnView extends HTMLElement {
-  static observedAttributes = ["src", "view", "height", "graph", "syntax"];
+  static observedAttributes = ["src", "view", "height", "graph"];
 
   constructor() {
     super();
@@ -219,7 +216,6 @@ class BnView extends HTMLElement {
     if (name === "height") this.applyHeight();
     if (name === "view") this.setView(value);
     if (name === "graph" && this.data) this.showGraph(this.graphOf(value));
-    if (name === "syntax" && this.data) this.setSyntax(value);
   }
 
   /** The text shown, set from script. */
@@ -258,10 +254,6 @@ class BnView extends HTMLElement {
             <button data-v="split" aria-pressed="false">Both</button>
             <button data-v="nodes" aria-pressed="false">Nodes</button>
           </div>
-          <div class="seg syntax" role="group" aria-label="Syntax of the code" hidden>
-            <button data-s="bn" aria-pressed="false" title="The code in .bn">.bn</button>
-            <button data-s="pybn" aria-pressed="false" title="The code in .pybn, Python's syntax">.pybn</button>
-          </div>
           <div class="tools">
             <a class="icon download" draggable="false" hidden aria-label="Download the .bn file">${ICONS.file}</a>
             <button class="icon copy" title="Copy the code" aria-label="Copy the code">${ICONS.copy}</button>
@@ -272,11 +264,9 @@ class BnView extends HTMLElement {
     const $ = (s) => root.querySelector(s);
     this.$ = { root: $(".root"), title: $(".title"), tags: $(".tags"), tabs: $(".tabs"), desc: $(".desc"),
       code: $(".code"), graph: $(".graph"), copy: $(".copy"), expand: $(".expand"),
-      download: $(".download"), syntax: $(".syntax") };
-    root.querySelectorAll("button[data-v]").forEach((b) =>
+      download: $(".download") };
+    root.querySelectorAll(".seg button").forEach((b) =>
       b.addEventListener("click", () => this.setView(b.dataset.v)));
-    root.querySelectorAll("button[data-s]").forEach((b) =>
-      b.addEventListener("click", () => this.setSyntax(b.dataset.s)));
     this.$.copy.addEventListener("click", () => this.copy());
     this.$.expand.addEventListener("click", () => this.toggleExpanded());
     this.$.tabs.addEventListener("click", (e) => {
@@ -312,36 +302,9 @@ class BnView extends HTMLElement {
     this.show();
   }
 
-  /**
-   * The text read: its syntax, its twin in the other one, and the .bn to
-   * download; then shown in the syntax asked for.
-   */
   async show() {
     const { render } = await wasm();
-    const data = JSON.parse(render(this.source));
-    const other = data.syntax === "bn" ? "pybn" : "bn";
-    this.texts = { [data.syntax]: this.source };
-    if (data.twin != null) this.texts[other] = data.twin;
-    this.views = { [data.syntax]: data };
-    this.$.syntax.hidden = data.twin == null;
-    const wanted = this.getAttribute("syntax");
-    this.display(this.texts[wanted] != null ? wanted : data.syntax);
-  }
-
-  /** The code in the other syntax: the same graphs, the same file to download. */
-  async setSyntax(syntax) {
-    if (!this.texts || this.texts[syntax] == null || syntax === this.syntax) return;
-    const { render } = await wasm();
-    this.views[syntax] ??= JSON.parse(render(this.texts[syntax]));
-    this.display(syntax, this.shown);
-  }
-
-  /** The view of the text in `syntax`, on the graph `keep` if it has it. */
-  display(syntax, keep) {
-    this.syntax = syntax;
-    this.data = this.views[syntax];
-    this.shadowRoot.querySelectorAll("button[data-s]").forEach((b) =>
-      b.setAttribute("aria-pressed", String(b.dataset.s === syntax)));
+    this.data = JSON.parse(render(this.source));
     const { code, error, graphs, backends, targets, drop } = this.data;
     this.$.code.innerHTML = code + `<span class="hint">click the code to scroll it with the wheel</span>`;
     this.$.tags.replaceChildren(...this.tags(backends, targets), ...this.offerTag(drop));
@@ -364,15 +327,14 @@ class BnView extends HTMLElement {
       return tab;
     }));
     tabs.hidden = graphs.length < 2;
-    const name = keep && graphs.some((g) => g.name === keep) ? keep : this.graphOf(this.getAttribute("graph"));
-    this.showGraph(name ?? graphs[graphs.length - 1]?.name);
+    this.showGraph(this.graphOf(this.getAttribute("graph")) ?? graphs[graphs.length - 1]?.name);
   }
 
   /** The text as a .bn file to download, for File > Import in Blender. */
   setFile(drop) {
     const link = this.$.download;
     this.file?.dispose();
-    this.file = drop ? new DownloadedFile(this.texts.bn, this.getAttribute("src"), drop) : null;
+    this.file = drop ? new DownloadedFile(this.source, this.getAttribute("src"), drop) : null;
     link.hidden = !drop;
     if (!drop) return;
     link.href = this.file.href;
@@ -452,7 +414,6 @@ class BnView extends HTMLElement {
       tab.tabIndex = on ? 0 : -1;
       if (on) this.reach(this.$.tabs, tab);
     }
-    this.shown = name;
     this.$.title.innerHTML = `<span class="kind">${escape(g.kind)} graph</span>${escape(g.name)}`;
     this.$.title.title = `${g.kind} graph ${g.name}`;
     this.$.desc.textContent = g.description || "";
@@ -467,13 +428,16 @@ class BnView extends HTMLElement {
       node.addEventListener("pointerleave", () => this.mark(+node.dataset.line, false));
       node.addEventListener("click", () => this.reveal(+node.dataset.line));
     });
-    this.scrollToGraph(g.line);
+    this.scrollToGraph(g.name);
   }
 
   /** The code scrolled to the declaration of the graph shown: a file of several opens on the one picked. */
-  scrollToGraph(line) {
-    const el = this.$.code.querySelector(`.line[data-line="${line}"]`);
-    if (!el) return;
+  scrollToGraph(name) {
+    const re = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const decl = new RegExp(`\\bgraph\\s+(?:${re(name)}|${re(JSON.stringify(name))})\\s*\\(`);
+    const at = this.source.split("\n").findIndex((l) => decl.test(l));
+    const el = this.$.code.querySelector(`.line[data-line="${at + 1}"]`);
+    if (at < 0 || !el) return;
     // From the top of the pane, not of the element: offsetTop would count the bar above it
     const pre = this.$.code;
     pre.scrollTo({ top: pre.scrollTop + el.getBoundingClientRect().top - pre.getBoundingClientRect().top - 8 });
@@ -495,7 +459,7 @@ class BnView extends HTMLElement {
     if (v === "both") v = "split";
     if (!["code", "nodes", "split"].includes(v)) v = "nodes";
     this.$.root.dataset.view = v;
-    this.shadowRoot.querySelectorAll("button[data-v]").forEach((b) =>
+    this.shadowRoot.querySelectorAll(".seg button").forEach((b) =>
       b.setAttribute("aria-pressed", String(b.dataset.v === v)));
     if (this.home) requestAnimationFrame(() => this.fit());
   }
@@ -503,10 +467,10 @@ class BnView extends HTMLElement {
   async copy() {
     const btn = this.$.copy;
     try {
-      await navigator.clipboard.writeText(this.texts?.[this.syntax] ?? this.source);
+      await navigator.clipboard.writeText(this.source);
     } catch {
       const t = document.createElement("textarea");
-      t.value = this.texts?.[this.syntax] ?? this.source;
+      t.value = this.source;
       t.style.cssText = "position:fixed;opacity:0";
       document.body.append(t);
       t.select();
