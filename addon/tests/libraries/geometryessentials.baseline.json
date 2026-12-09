@@ -1,8 +1,8 @@
 {
  "library": "Geometry Nodes Essentials",
- "version": "Blender 5.3.0",
+ "version": "Blender 5.3.1",
  "sha256": "4271f315f5703d26ab412888a4212303ce3fb667b87c48538c1c0960e391611c",
- "blender": "5.3.0",
+ "blender": "5.3.1",
  "summary": "33 ok",
  "groups": {
   ".UV_sphere_corrected": {

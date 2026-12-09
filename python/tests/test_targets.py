@@ -170,7 +170,7 @@ def test_an_engine_variant_is_the_shader_tree_without_what_blender_says_is_not_i
     assert data["experimental"] is True and data["kinds"] == ["shader"]
     # Each node left out is a shader node, with where Blender says so
     assert data["without"] and set(data["without"]) <= shader
-    assert all(source.startswith("Blender 5.3.0, ") for source in data["without"].values())
+    assert all(source.startswith("Blender 5.3.1, ") for source in data["without"].values())
     t = load_target(f"blender@5.3 {name}")
     assert t.experimental and set(t.trees) == {"shader"}
     assert set(t.trees["shader"]["nodes"]) == shader - set(data["without"])

@@ -96,9 +96,9 @@ jobs:
           # Of blender-5.2.4-linux-x64.tar.xz, from download.blender.org/release/Blender5.2/blender-5.2.4.sha256
           - blender: "5.2.4"
             sha256: 2fd14c50987426897ba60237ee996edf2b4151f4b1a72a460ca20be58c1d2d86
-          # Of blender-5.3.0-linux-x64.tar.xz, from download.blender.org/release/Blender5.3/blender-5.3.0.sha256
-          - blender: "5.3.0"
-            sha256: dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05
+          # Of blender-5.3.1-linux-x64.tar.xz, from download.blender.org/release/Blender5.3/blender-5.3.1.sha256
+          - blender: "5.3.1"
+            sha256: 32949925325bb85ee4273ea4c05841aa7abad81c5549c1543409f6824bc182fe
     env:
       BLENDER_VERSION: ${{ matrix.blender }}
       BLENDER_SHA256: ${{ matrix.sha256 }}
