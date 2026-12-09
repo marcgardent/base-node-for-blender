@@ -2,7 +2,7 @@
  "library": "OpenVAT",
  "version": "43b5196",
  "sha256": "8291679b701642123fd7c99d1e5aa79eb98816e8eae24c76de1e7021309f407b",
- "blender": "5.3.0",
+ "blender": "5.3.1",
  "summary": "6 ok",
  "groups": {
   "ov_calculate-position-vs": {

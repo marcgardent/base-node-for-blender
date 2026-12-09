@@ -22,19 +22,19 @@ that each one parses, fits the target `blender@5.3` and has the hash its baselin
 | Folder | Library | Author | Version | License | Groups |
 |---|---|---|---|---|---|
 | [`bioxelnodes/`](v1/bioxelnodes/) | [Bioxel Nodes](https://github.com/OmooLab/BioxelNodes) | OmooLab | v2.0.4 | GPL-3.0-or-later | 34 |
-| [`compositingessentials/`](v1/compositingessentials/) | [Compositing Nodes Essentials](https://projects.blender.org/blender/blender-assets) | Blender Foundation | Blender 5.3.0 | CC0-1.0 | 25 |
-| [`geometrydynamics/`](v1/geometrydynamics/) | [Geometry Nodes Dynamics Assets](https://projects.blender.org/blender/blender-assets) | Blender Foundation | Blender 5.3.0 | CC0-1.0 | 55 |
-| [`geometryessentials/`](v1/geometryessentials/) | [Geometry Nodes Essentials](https://projects.blender.org/blender/blender-assets) | Blender Foundation | Blender 5.3.0 | CC0-1.0 | 33 |
+| [`compositingessentials/`](v1/compositingessentials/) | [Compositing Nodes Essentials](https://projects.blender.org/blender/blender-assets) | Blender Foundation | Blender 5.3.1 | CC0-1.0 | 25 |
+| [`geometrydynamics/`](v1/geometrydynamics/) | [Geometry Nodes Dynamics Assets](https://projects.blender.org/blender/blender-assets) | Blender Foundation | Blender 5.3.1 | CC0-1.0 | 55 |
+| [`geometryessentials/`](v1/geometryessentials/) | [Geometry Nodes Essentials](https://projects.blender.org/blender/blender-assets) | Blender Foundation | Blender 5.3.1 | CC0-1.0 | 33 |
 | [`hstylerbd/`](v1/hstylerbd/) | [H-Style RBD Nodes](https://github.com/excifroge/H-Style-RBD-Nodes) | Excifroge | d9a22d0 | GPL-3.0-or-later | 8 |
 | [`hstylerbd_bricks/`](v1/hstylerbd_bricks/) | [H-Style RBD Nodes](https://github.com/excifroge/H-Style-RBD-Nodes) | Excifroge | d9a22d0 | GPL-3.0-or-later | 7 |
 | [`mandelbrot/`](v1/mandelbrot/) | [i32 the Mandelbrot Set](https://extensions.blender.org/add-ons/i32-the-mandelbrot-set/) | Osipenkov \| Art | 1.0.3 | GPL-3.0-or-later | 9 |
 | [`materiallibraryvx/`](v1/materiallibraryvx/) | [Material Library VX](https://github.com/blender/blender-addons/tree/main/materials_library_vx) | Mackraken, Blender Foundation | b42d686 | GPL-2.0-or-later | 66 |
 | [`molecularnodes/`](v1/molecularnodes/) | [Molecular Nodes](https://github.com/BradyAJohnston/MolecularNodes) | Brady Johnston and contributors | v520.2.0 | GPL-3.0-or-later | 403 |
 | [`openvat/`](v1/openvat/) | [OpenVAT](https://github.com/sharpen3d/openvat) | Luke Stilson | 43b5196 | GPL-3.0-or-later | 6 |
-| [`principalcomponents/`](v1/principalcomponents/) | [Principal Components](https://projects.blender.org/blender/blender-assets) | Blender Foundation | Blender 5.3.0 | CC0-1.0 | 2 |
-| [`proceduralhair/`](v1/proceduralhair/) | [Procedural Hair Node Assets](https://projects.blender.org/blender/blender-assets) | Blender Foundation | Blender 5.3.0 | CC0-1.0 | 32 |
+| [`principalcomponents/`](v1/principalcomponents/) | [Principal Components](https://projects.blender.org/blender/blender-assets) | Blender Foundation | Blender 5.3.1 | CC0-1.0 | 2 |
+| [`proceduralhair/`](v1/proceduralhair/) | [Procedural Hair Node Assets](https://projects.blender.org/blender/blender-assets) | Blender Foundation | Blender 5.3.1 | CC0-1.0 | 32 |
 | [`proceduraltiles/`](v1/proceduraltiles/) | [Procedural Tiles](https://github.com/AisunTang/Procedural-Tiles) | Aisun Tang | a2f21a0 (0.0.4) | GPL-3.0-or-later | 105 |
-| [`shadingessentials/`](v1/shadingessentials/) | [Shading Nodes Essentials](https://projects.blender.org/blender/blender-assets) | Blender Foundation | Blender 5.3.0 | CC0-1.0 | 4 |
+| [`shadingessentials/`](v1/shadingessentials/) | [Shading Nodes Essentials](https://projects.blender.org/blender/blender-assets) | Blender Foundation | Blender 5.3.1 | CC0-1.0 | 4 |
 | [`t3d/`](v1/t3d/) | [T3D GN Presets](https://github.com/Tams3d/T3D-GN-Presets) | Tamil Selvan | v1.6.0 | GPL-3.0-or-later | 88 |
 | [`tessera/`](v1/tessera/) | [Tessera – Mosaic & Tile Studio](https://extensions.blender.org/add-ons/tessera-mosaic/) | Tessera | 1.0.0 | GPL-3.0-or-later | 8 |
 | [`unravel/`](v1/unravel/) | [Unravel](https://github.com/paraminder-dhiman/unravel) | Paraminder Dhiman | v1.0.0 | GPL-3.0-or-later | 4 |

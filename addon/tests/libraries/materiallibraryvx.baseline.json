@@ -2,7 +2,7 @@
  "library": "Material Library VX",
  "version": "b42d686",
  "sha256": "bad2b36843daf95f7396bd552939c05849d4e2552378378cdfb3fe203ea4e61c",
- "blender": "5.3.0",
+ "blender": "5.3.1",
  "summary": "66 ok",
  "groups": {
   "Car3Layer.002": {

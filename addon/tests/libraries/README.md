@@ -16,12 +16,12 @@ What happens to each group is kept in `<name>.baseline.json`; the test fails whe
 | [i32 the Mandelbrot Set](https://extensions.blender.org/add-ons/i32-the-mandelbrot-set/) | 1.0.3 (generated) | Osipenkov, Art | GPL-3.0-or-later | see `mandelbrot.baseline.json` |
 | [Material Library VX](https://github.com/blender/blender-addons/tree/main/materials_library_vx) | b42d686 | Mackraken, Blender Foundation | GPL-2.0-or-later | shader groups and materials, see `materiallibraryvx.baseline.json` |
 | [Procedural Tiles](https://github.com/AisunTang/Procedural-Tiles) | a2f21a0 (0.0.4) | Aisun Tang | GPL-3.0-or-later | shader groups, see `proceduraltiles.baseline.json` |
-| Shading Nodes Essentials (shipped with Blender) | Blender 5.3.0 | Blender Foundation | CC0-1.0 | shader groups, see `shadingessentials.baseline.json` |
-| Compositing Nodes Essentials (shipped with Blender) | Blender 5.3.0 | Blender Foundation | CC0-1.0 | compositor groups, see `compositingessentials.baseline.json` |
-| Geometry Nodes Essentials (shipped with Blender) | Blender 5.3.0 | Blender Foundation | CC0-1.0 | see `geometryessentials.baseline.json` |
-| Procedural Hair Node Assets (shipped with Blender) | Blender 5.3.0 | Blender Foundation | CC0-1.0 | see `proceduralhair.baseline.json` |
-| Geometry Nodes Dynamics Assets (shipped with Blender) | Blender 5.3.0 | Blender Foundation | CC0-1.0 | see `geometrydynamics.baseline.json` |
-| Principal Components (shipped with Blender) | Blender 5.3.0 | Blender Foundation | CC0-1.0 | see `principalcomponents.baseline.json` |
+| Shading Nodes Essentials (shipped with Blender) | Blender 5.3.1 | Blender Foundation | CC0-1.0 | shader groups, see `shadingessentials.baseline.json` |
+| Compositing Nodes Essentials (shipped with Blender) | Blender 5.3.1 | Blender Foundation | CC0-1.0 | compositor groups, see `compositingessentials.baseline.json` |
+| Geometry Nodes Essentials (shipped with Blender) | Blender 5.3.1 | Blender Foundation | CC0-1.0 | see `geometryessentials.baseline.json` |
+| Procedural Hair Node Assets (shipped with Blender) | Blender 5.3.1 | Blender Foundation | CC0-1.0 | see `proceduralhair.baseline.json` |
+| Geometry Nodes Dynamics Assets (shipped with Blender) | Blender 5.3.1 | Blender Foundation | CC0-1.0 | see `geometrydynamics.baseline.json` |
+| Principal Components (shipped with Blender) | Blender 5.3.1 | Blender Foundation | CC0-1.0 | see `principalcomponents.baseline.json` |
 | [Tessera – Mosaic & Tile Studio](https://extensions.blender.org/add-ons/tessera-mosaic/) | 1.0.0 (generated) | Tessera | GPL-3.0-or-later | see `tessera.baseline.json` |
 
 The `.blend` files are not in this repository: each is fetched once at its fixed version, checked by its
@@ -84,7 +84,7 @@ of its own only where it reads the library otherwise:
 
 ```toml
 bundled = "assets/nodes/geometry_nodes_essentials.blend"
-sha256 = "4271…"                 # Blender 5.3.0's file
+sha256 = "4271…"                 # Blender 5.3.1's file
 
 [blender."5.2"]
 version = "Blender 5.2.4"

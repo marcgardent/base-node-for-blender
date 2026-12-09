@@ -2,7 +2,7 @@
  "library": "Molecular Nodes",
  "version": "v520.2.0",
  "sha256": "905e255ddadad7ccf81c8d05063f5df0a227b6b0324afeb3b72143c7003c0644",
- "blender": "5.3.0",
+ "blender": "5.3.1",
  "summary": "403 ok",
  "groups": {
   ".Accumulate Domain Transform": {

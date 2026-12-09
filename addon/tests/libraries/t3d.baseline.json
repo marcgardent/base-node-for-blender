@@ -2,7 +2,7 @@
  "library": "T3D GN Presets",
  "version": "v1.6.0",
  "sha256": "3a4a1645eb0639d55974f469ec274f6b0ade2055ba2f159b768b2a0693bc6d89",
- "blender": "5.3.0",
+ "blender": "5.3.1",
  "summary": "88 ok",
  "groups": {
   "Align Islands": {

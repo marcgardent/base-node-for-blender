@@ -2,7 +2,7 @@
  "library": "H-Style RBD Nodes",
  "version": "d9a22d0",
  "sha256": "2a27fbb092a8a16069e09047be6eb8856f784a07f1a194de83cae8ba5df4164d",
- "blender": "5.3.0",
+ "blender": "5.3.1",
  "summary": "7 ok",
  "groups": {
   "RBD Assemble": {
