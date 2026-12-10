@@ -7,6 +7,7 @@ so modifier settings and the links of other trees calling the group stay.
 """
 
 import json
+from contextlib import contextmanager
 
 import bpy
 
@@ -75,25 +76,35 @@ def build_source(source, filename="<text>", load=None, warnings=None):
     with BlenderSchema() as schema:
         graphs = blender.compile_source(source, schema, filename, load or modules.load, warnings)
     builder = Builder(filename, graphs, warnings)
+    check_in_scratch(builder, graphs)
+    built = build_in_place(builder, graphs)
+    comments.keep(source, filename, graphs, built, builder.made)
+    for g in graphs:
+        tree = built[g.name]
+        if g.module is None and g.name in builder.fresh:
+            arrange_nodes(tree, room=comments.room)
+        outputs.offer(tree, g, builder.called)
+    return [built[g.name] for g in graphs if g.module is None]
 
+
+def check_in_scratch(builder, graphs):
+    """Build every graph into scratch trees, removed after: an error leaves the file as it was.
+
+    A material's own tree is checked in a material of its own, made first, and so is a shader
+    group nobody calls: a graph of the text before or after it may already set it
+    (`SetMaterial(material: "Clay")`)."""
     scratch = {}
-    made = []  # the scratch datablocks: groups, and the materials owning their own trees
+    made = []
     try:
         for g in graphs:
             if is_material(g.settings):
-                # A material's own tree is checked in a material of its own, made first: a graph of
-                # the text before it may already set it (`SetMaterial(material: "Clay")`)
-                mat = outputs.new_material(f".base_node_check_{g.name}")
-                made.append(mat)
+                mat = scratch_material(g, made)
                 scratch[g.name] = mat.node_tree
                 mat.node_tree.nodes.clear()
                 builder.materials[g.name] = mat
         for g in graphs:
             if outputs.offered(g, builder.called) and g.kind == "shader" and g.name not in builder.materials:
-                # A shader group nobody calls is a material too: a graph may set it, before or after it
-                mat = outputs.new_material(f".base_node_check_{g.name}")
-                made.append(mat)
-                builder.materials[g.name] = mat
+                builder.materials[g.name] = scratch_material(g, made)
         for g in graphs:
             if is_material(g.settings):
                 builder.build(g, scratch[g.name], scratch)
@@ -106,15 +117,22 @@ def build_source(source, filename="<text>", load=None, warnings=None):
         # At once: each removal alone looks through the whole file for the users of what goes
         bpy.data.batch_remove(made)
 
-    # The materials the text defines exist before any graph sets them
+
+def scratch_material(g, made):
+    mat = outputs.new_material(f".base_node_check_{g.name}")
+    made.append(mat)
+    return mat
+
+
+def build_in_place(builder, graphs):
+    """Rebuild each graph in its own group or material: {name: tree}. The materials the text
+    defines, and those of the shader graphs it offers, exist before any graph sets them."""
     targets = {g.name: builder.target(g) for g in graphs if is_material(g.settings)}
     builder.materials = {name: outputs.owner(tree) for name, tree in targets.items()}
     groups = {}
     for g in graphs:
         if outputs.offered(g, builder.called):
-            # Its material exists before the graphs that set it are built; offer() fills it after
             groups[g.name] = builder.target(g)
-            # A compositor graph's return goes to the scene: it has no material
             mat = outputs.reserve(groups[g.name]) if g.kind == "shader" else None
             if mat is not None:
                 builder.materials[g.name] = mat
@@ -122,15 +140,7 @@ def build_source(source, filename="<text>", load=None, warnings=None):
     for g in graphs:
         tree = built[g.name] = builder.build(g, targets.get(g.name) or groups.get(g.name) or builder.target(g), built)
         mark(tree, g.module, g.called_as, g.types, g.type_inputs)
-    comments.keep(source, filename, graphs, built, builder.made)
-    for g in graphs:
-        tree = built[g.name]
-        # A new tree is arranged as Arrange Nodes does, every graph of the text, with room for its comments
-        if g.module is None and g.name in builder.fresh:
-            arrange_nodes(tree, room=comments.room)
-        # A shader graph's return feeds a material's Material Output, a compositor graph's the Composite
-        outputs.offer(tree, g, builder.called)
-    return [built[g.name] for g in graphs if g.module is None]
+    return built
 
 
 def reselect(tree, selected):
@@ -224,6 +234,21 @@ class Builder:
     def fail(self, node, message):
         raise BnError([Diagnostic(self.filename, node.line, node.col, message)])
 
+    @contextmanager
+    def blamed(self, at, what, errors=(TypeError, ValueError)):
+        """Blender refusing a value inside the block is an error of the text at `at`: `what: why`."""
+        try:
+            yield
+        except errors as e:
+            self.fail(at, f"{what}: {e}")
+
+    def resolve(self, at, kind, collection, name):
+        """The datablock a text names, or None with a warning when the file does not have it."""
+        found = self.datablock(kind, collection, name)
+        if found is None:
+            self.missing(at, kind, name)
+        return found
+
     def target(self, g):
         if not is_material(g.settings):
             return target(g)
@@ -233,9 +258,9 @@ class Builder:
         return tree
 
     def build(self, g, tree, built):
-        # Named nodes keep their place across rebuilds
+        """Rebuild `g` into `tree`: its named nodes keep their place and their selection (a new node
+        is selected, so a rebuild would select the whole tree)."""
         kept = {n.name: n.location_absolute.copy() for n in tree.nodes}
-        # And their selection: a new node is selected, so a rebuild would select the whole tree
         selected = {n.name for n in tree.nodes if n.select}
         if kept:
             self.fresh.discard(g.name)
@@ -243,21 +268,28 @@ class Builder:
             self.fresh.add(g.name)
         tree.nodes.clear()
         if is_material(g.settings):
-            # A material's own tree: no interface, its Material Output stands for the Group Output
-            unknown = [s for s in g.settings if s not in (MATERIAL, "target")]
-            if unknown:
-                self.fail(g, f"unknown setting '{unknown[0]}' of a material; settings: {MATERIAL}, target")
-            self.ids = {}
-            self.fill(tree, g, built, kept)
-            reselect(tree, selected)
-            out = self.made[g.name][0][ir.GROUP_OUTPUT]
-            try:
-                out.target = g.settings.get("target", "ALL")
-            except TypeError as e:
-                self.fail(g, f"setting 'target': {e}")
-            out.is_active_output = True
-            tree.description = g.description or ""
-            return tree
+            self.build_material(g, tree, built, kept)
+        else:
+            self.build_group(g, tree, built, kept)
+        reselect(tree, selected)
+        tree.description = g.description or ""
+        if not is_material(g.settings):
+            self.interface_values(tree, g)
+        return tree
+
+    def build_material(self, g, tree, built, kept):
+        """A material's own tree: no interface, its Material Output stands for the Group Output."""
+        unknown = [s for s in g.settings if s not in (MATERIAL, "target")]
+        if unknown:
+            self.fail(g, f"unknown setting '{unknown[0]}' of a material; settings: {MATERIAL}, target")
+        self.ids = {}
+        self.fill(tree, g, built, kept)
+        out = self.made[g.name][0][ir.GROUP_OUTPUT]
+        with self.blamed(g, "setting 'target'", TypeError):
+            out.target = g.settings.get("target", "ALL")
+        out.is_active_output = True
+
+    def build_group(self, g, tree, built, kept):
         allowed = socket_types(tree.bl_idname)
         for name, type in g.outputs + g.inputs:
             if type not in allowed:
@@ -267,18 +299,18 @@ class Builder:
         self.panels(tree, g)
         self.settings(tree, g)
         self.fill(tree, g, built, kept)
-        reselect(tree, selected)
-        tree.description = g.description or ""
-        # Kept on the group for Tree → Text to write it back: Blender has no word for it
+
+    def interface_values(self, tree, g):
+        """What the interface holds beside its sockets, set once the nodes are linked: the
+        deprecation, kept on the group for Tree → Text as Blender has no word for it; the options,
+        the subtype first as it makes the socket again with its own defaults; then the defaults,
+        as a menu input only has its items once it feeds a menu."""
         if g.deprecated is None:
             tree.pop(DEPRECATION, None)
         else:
             tree[DEPRECATION] = g.deprecated
-        # The subtype first: it makes the socket again, with its own defaults
         self.options(tree, g)
-        # After the links: a menu input only has its items once it feeds a menu
         self.defaults(tree, g)
-        return tree
 
     def aliases(self, tree, g):
         """Keep on the group the keys the text gave with `as`, for Tree → Text to write them back."""
@@ -316,10 +348,8 @@ class Builder:
                 self.fail(p, f"panel '{p.name}': unknown setting '{unknown[0]}'; settings: "
                              f"{', '.join(PANEL_OPTIONS)}")
             for option, fresh in PANEL_OPTIONS.items():
-                try:
+                with self.blamed(p, f"panel '{p.name}' setting '{option}'"):
                     setattr(made[p.id], option, p.options.get(option, fresh))
-                except (TypeError, ValueError) as e:
-                    self.fail(p, f"panel '{p.name}' setting '{option}': {e}")
 
     def item(self, tree, io, k):
         """The interface socket of a text key, found again: setting some options makes it anew."""
@@ -341,10 +371,8 @@ class Builder:
                     value = wanted.get(option, fresh[option])
                     if same_option(option, getattr(item, option), value):
                         continue
-                    try:
+                    with self.blamed(g, f"option '{option}' of '{name}'"):
                         setattr(item, option, value)
-                    except (TypeError, ValueError) as e:
-                        self.fail(g, f"option '{option}' of '{name}': {e}")
                     item = self.item(tree, io, k)
 
     def defaults(self, tree, g):
@@ -363,10 +391,7 @@ class Builder:
             value = spec.get("value", fresh["default_value"])
             if item.socket_type.removeprefix("NodeSocket").upper() in DATABLOCKS and isinstance(value, str):
                 kind = item.socket_type.removeprefix("NodeSocket").upper()
-                found = self.datablock(kind, getattr(bpy.data, DATABLOCKS[kind]), value)
-                if found is None:
-                    self.missing(g, _type, value)
-                value = found
+                value = self.resolve(g, _type, getattr(bpy.data, DATABLOCKS[kind]), value)
             elif item.socket_type == "NodeSocketVector" and hasattr(item, "dimensions"):
                 if item.dimensions != len(value):
                     # The item changes type (Vector2D…): its default holds the new size once fetched again
@@ -376,17 +401,30 @@ class Builder:
                 value = (*value, 1.0)
             elif item.socket_type == "NodeSocketMenu" and value == "":
                 continue  # no item chosen, which Blender refuses to be told once the menu has items
-            try:
+            with self.blamed(g, f"default value of '{name}'"):
                 set_changed(item, "default_value", value)
-            except (TypeError, ValueError) as e:
-                self.fail(g, f"default value of '{name}': {e}")
 
     def fill(self, tree, g, built, kept):
-        pos = layout(g)
-        frames = {}
+        """Make the nodes, frames and links of `g` in an empty tree, each node where it was."""
         material = is_material(g.settings)
         fixed = MATERIAL_NAMES if material else FIXED_NAMES
-        # A frame is named after its title, unless a node of the text takes that name
+        pos = layout(g)
+        frames = self.frames(tree, g, fixed, pos, kept)
+        nodes = {}
+        self.made[g.name] = (nodes, frames)
+        menu_values = self.nodes(tree, g, built, nodes, frames, material, fixed)
+        self.zone_items(g, nodes)
+        menus = self.values(tree, g, nodes, fixed, pos, kept)
+        self.links(tree, g, nodes)
+        self.menus(tree, menus, menu_values)
+        for item, option, value in self.late:
+            setattr(item, option, value)
+        self.late.clear()
+
+    def frames(self, tree, g, fixed, pos, kept):
+        """{frame id: frame}: each named after its title, unless a node of the text takes that name.
+        A frame around nodes shrinks to them; a note needs a place and a size of its own."""
+        frames = {}
         names = {n.name or fixed.get(n.id) for n in g.nodes}
         for f in g.frames:
             frame = tree.nodes.new("NodeFrame")
@@ -401,28 +439,20 @@ class Builder:
             frame[LINE] = f.line
             if f.parent:
                 frame.parent = frames[f.parent]
-            # A frame around nodes shrinks to them; a note needs a place and a size of its own
             if f.id in pos:
                 frame.location_absolute = kept.get(frame.name, pos[f.id])
                 frame.width = max(frame.width, 12 * len(f.label or ""))
+        return frames
 
-        nodes = {}
-        self.made[g.name] = (nodes, frames)
-        menu_values = []  # (n, node, item) of the Menu nodes, set once linked
-        uncounted = []  # (node, prop, datablock) Blender set without a user (add_users)
+    def nodes(self, tree, g, built, nodes, frames, material, fixed):
+        """Make each node into `nodes` with its settings; returns the values of the Menu nodes,
+        (n, node, item), set once linked: a Menu node has items only from the menu it feeds."""
+        menu_values = []
+        uncounted = []
         for n in g.nodes:
-            idname = n.bl_idname
             if material and n.id == ir.GROUP_INPUT:
                 continue  # a material takes no input, and a Group Input in it renders black
-            if material and n.id == ir.GROUP_OUTPUT:
-                idname = outputs.MATERIAL_OUTPUT
-            try:
-                node = tree.nodes.new(idname)
-            except RuntimeError:
-                # A zone or a node of another tree kind: `simulate` is Geometry Nodes' only
-                what = ZONE_WORDS.get(n.bl_idname) or ui_name(n.bl_idname) or text_name(n.bl_idname)
-                self.fail(n, f"{what} does not exist in a {g.kind} tree")
-            nodes[n.id] = node
+            node = nodes[n.id] = self.new_node(tree, g, n, material)
             name = n.name or fixed.get(n.id)
             if name:
                 node.name = name
@@ -436,28 +466,39 @@ class Builder:
                 node.node_tree = built[n.group] if n.group in self.graphs else bpy.data.node_groups[n.group]
             for prop, value in n.props.items():
                 if (n.bl_idname, prop) == MENU_VALUE:
-                    menu_values.append((n, node, value))  # its items come from the menu it feeds
-                    continue
-                datablock = id_type(node.bl_rna.properties[prop]) if prop in node.bl_rna.properties else None
-                if datablock and isinstance(value, str):
-                    found = self.datablock(datablock, datablocks(datablock), value)
-                    if found is None:
-                        self.missing(n, datablock, value)
-                    value = found
-                if isinstance(value, tuple) and getattr(node.bl_rna.properties.get(prop), "is_enum_flag", False):
-                    value = set(value)  # a set of enum values
-                users = value.users if isinstance(value, bpy.types.ID) else None
-                try:
-                    setattr(node, prop, value)
-                except (TypeError, ValueError, AttributeError) as e:
-                    self.fail(n, f"{prop}: {e}")
-                if users is not None and value.users == users:
-                    uncounted.append((node, prop, value))
+                    menu_values.append((n, node, value))
+                else:
+                    self.node_prop(n, node, prop, value, uncounted)
             for prop, value in n.data.items():
                 self.data(n, getattr(node, prop), value)
         add_users(uncounted)
+        return menu_values
 
-        # Zones: pair each input with its output, then give the output its items (the input follows)
+    def new_node(self, tree, g, n, material):
+        idname = outputs.MATERIAL_OUTPUT if material and n.id == ir.GROUP_OUTPUT else n.bl_idname
+        try:
+            return tree.nodes.new(idname)
+        except RuntimeError:
+            # A zone or a node of another tree kind: `simulate` is Geometry Nodes' only
+            what = ZONE_WORDS.get(n.bl_idname) or ui_name(n.bl_idname) or text_name(n.bl_idname)
+            self.fail(n, f"{what} does not exist in a {g.kind} tree")
+
+    def node_prop(self, n, node, prop, value, uncounted):
+        """Set a node's setting; a datablock Blender sets without a user goes to `uncounted`."""
+        datablock = id_type(node.bl_rna.properties[prop]) if prop in node.bl_rna.properties else None
+        if datablock and isinstance(value, str):
+            value = self.resolve(n, datablock, datablocks(datablock), value)
+        if isinstance(value, tuple) and getattr(node.bl_rna.properties.get(prop), "is_enum_flag", False):
+            value = set(value)
+        users = value.users if isinstance(value, bpy.types.ID) else None
+        with self.blamed(n, prop, (TypeError, ValueError, AttributeError)):
+            setattr(node, prop, value)
+        if users is not None and value.users == users:
+            uncounted.append((node, prop, value))
+
+    def zone_items(self, g, nodes):
+        """Pair each zone input with its output, then give the output its items (the input
+        follows), and every other node its item collections."""
         for n in g.nodes:
             if n.pair:
                 nodes[n.id].pair_with_output(nodes[n.pair])
@@ -475,6 +516,9 @@ class Builder:
                 for attr, shape in signature_items(n.bl_idname):
                     self.item_list(nodes[n.id], n, shape, getattr(n, attr) or [], attr)
 
+    def values(self, tree, g, nodes, fixed, pos, kept):
+        """Place each node and set its socket values; returns the menu inputs, (n, ident, socket,
+        value), set once linked."""
         menus = []
         for n in g.nodes:
             if n.id not in nodes:
@@ -482,36 +526,27 @@ class Builder:
             node = nodes[n.id]
             name = n.name or fixed.get(n.id)
             node.location_absolute = kept[name] if name in kept else pos[n.id]
-
             for ident, value in n.values.items():
                 sock = self.socket(g, n, node, ident, "inputs")
                 if sock.type == "MENU":
                     menus.append((n, ident, sock, value))
                     continue
-                try:
+                with self.blamed(n, ident):
                     value = self.coerce(n, sock, value)
                     if not (implicit_field(node, sock) and self.literal_node(tree, n, node, sock, value)):
                         sock.default_value = value
-                except (TypeError, ValueError) as e:
-                    self.fail(n, f"{ident}: {e}")
             for ident, value in n.out_values.items():
                 sock = self.socket(g, n, node, ident, "outputs")
-                try:
+                with self.blamed(n, ident):
                     sock.default_value = self.coerce(n, sock, value)
-                except (TypeError, ValueError) as e:
-                    self.fail(n, f"{ident}: {e}")
+        return menus
 
-        # The links into the output last: until it is fed, a new link changes nothing the users of
-        # the tree see, and Blender does not look through the whole file for them
-        # Blender joins the links of a multi-input from the highest multi_input_sort_id down (the
-        # top one in the editor first) and gives each new link the next id: the links of one input
-        # are made last value first, so that the first value written is the first joined
-        links = []
-        for n in g.nodes:
-            fed = {}
-            for ident, link in n.links:
-                fed.setdefault(ident, []).append(link)
-            links += [(n, ident, link) for ident, many in fed.items() for link in reversed(many)]
+    def links(self, tree, g, nodes):
+        """Link the sockets, the links into the output last: until it is fed, a new link changes
+        nothing the users of the tree see, and Blender does not look through the whole file for
+        them. A link Blender refuses is an error, once the tree is updated: a link into a zone made
+        before the zone knows its body (a closure in a repeat) is only valid then."""
+        links = ordered_links(g)
         order = sorted(range(len(links)), key=lambda i: links[i][0].id == ir.GROUP_OUTPUT)
         refused = []
         for i in order:
@@ -523,45 +558,36 @@ class Builder:
                 refused.append((i, n, made, src, dst))
         refused = [r[1:] for r in sorted(refused, key=lambda r: r[0])]
         if refused:
-            # A link into a zone made before the zone knows its body (a closure in a repeat) is
-            # only valid once Blender has updated the tree
-            tree.update_tag()
-            bpy.context.view_layer.update()
+            update(tree)
         for n, made, src, dst in refused:
             if not made.is_valid:
                 self.fail(n, f"Blender rejected link {src.name} ({src.type}) → {dst.name} ({dst.type})")
-        # A menu input only has its items once linked to the menu it feeds, and the tree updated
+
+    def menus(self, tree, menus, menu_values):
+        """Set the menu inputs and the Menu nodes' values, the tree updated first when an item is
+        not there yet: a menu only has its items once linked to the menu it feeds."""
         updated = False
+
+        def offered(rna, value):
+            nonlocal updated
+            if not updated and value not in {i.identifier for i in rna.enum_items}:
+                update(tree)
+                updated = True
+
         for n, ident, sock, value in menus:
-            if not updated and value not in {i.identifier for i in sock.bl_rna.properties["default_value"].enum_items}:
-                tree.update_tag()
-                bpy.context.view_layer.update()
-                updated = True
-            try:
+            offered(sock.bl_rna.properties["default_value"], value)
+            with self.blamed(n, ident):
                 sock.default_value = self.coerce(n, sock, value)
-            except (TypeError, ValueError) as e:
-                self.fail(n, f"{ident}: {e}")
         for n, node, value in menu_values:
-            if not updated and value not in {i.identifier for i in node.bl_rna.properties["value"].enum_items}:
-                tree.update_tag()
-                bpy.context.view_layer.update()
-                updated = True
-            try:
+            offered(node.bl_rna.properties["value"], value)
+            with self.blamed(n, "value"):
                 node.value = value
-            except (TypeError, ValueError) as e:
-                self.fail(n, f"value: {e}")
-        # Once linked: an item set to remove itself goes at once while nothing feeds it
-        for item, option, value in self.late:
-            setattr(item, option, value)
-        self.late.clear()
 
     def data(self, n, data, value):
         """A ramp's stops or a curve mapping's points as the text gives them: see ir.Node.data."""
         for option, v in value["options"].items():
-            try:
+            with self.blamed(n, option):
                 setattr(data, option, v)
-            except (TypeError, ValueError) as e:
-                self.fail(n, f"{option}: {e}")
         if "stops" in value:
             # Each stop made at its place: a ramp keeps its stops in the order of their positions
             stops = sorted(value["stops"], key=lambda s: s[0])
@@ -609,10 +635,8 @@ class Builder:
                 if option in LATE_OPTIONS:
                     self.late.append((item, option, value))
                     continue
-                try:
+                with self.blamed(n, f"option '{option}' of item '{name}'"):
                     setattr(item, option, value)
-                except (TypeError, ValueError) as e:
-                    self.fail(n, f"option '{option}' of item '{name}': {e}")
 
     def socket(self, g, n, node, ident, side):
         """A Blender socket from its text identifier.
@@ -704,11 +728,28 @@ class Builder:
 
     def coerce(self, n, sock, value):
         if sock.type in DATABLOCKS and isinstance(value, str):
-            found = self.datablock(sock.type, getattr(bpy.data, DATABLOCKS[sock.type]), value)
-            if found is None:
-                self.missing(n, sock.type, value)
-            return found
+            return self.resolve(n, sock.type, getattr(bpy.data, DATABLOCKS[sock.type]), value)
         return coerce(sock, value)
+
+
+def update(tree):
+    """Have Blender update the tree now, as it does after an operator."""
+    tree.update_tag()
+    bpy.context.view_layer.update()
+
+
+def ordered_links(g):
+    """(node, input, link) of every link of `g`. Blender joins the links of a multi-input from the
+    highest multi_input_sort_id down (the top one in the editor first) and gives each new link the
+    next id: the links of one input come last value first, so that the first value written is the
+    first joined."""
+    links = []
+    for n in g.nodes:
+        fed = {}
+        for ident, link in n.links:
+            fed.setdefault(ident, []).append(link)
+        links += [(n, ident, link) for ident, many in fed.items() for link in reversed(many)]
+    return links
 
 
 def set_changed(item, prop, value):
