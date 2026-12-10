@@ -17,8 +17,9 @@ from ..blender import compile_source, parse, sugar
 from ..lang import ast
 from ..lang.names import is_bare
 from ..lang.printer import quote, to_source
-from ..blender.typecheck import (float32, MIX_TYPES, OUTPUT_PROPS, SWITCH, SWITCH_PROP, SWITCH_VALUES, VALUE_PROPS,
-                                branches_type, infer_type, switch_value_type, type_setting)
+from ..blender.typecheck import (float32, MIX_TYPES, SWITCH, SWITCH_PROP, SWITCH_VALUES, branches_type, infer_type,
+                                switch_value_type)
+from ..blender.node_settings import OUTPUT_PROPS, VALUE_PROPS, type_setting
 from ..blender.ir import (CLOSURE_INPUT, CLOSURE_OUTPUT, FOREACH_INPUT, FOREACH_OUTPUT, REPEAT_INPUT, REPEAT_OUTPUT,
                        SIMULATION_INPUT, SIMULATION_OUTPUT, ZONE_INPUTS, ZONE_OUTPUTS)
 from ..blender.schema import (CLOSURE_TO_LIST, COMBINE_BUNDLE, DATABLOCKS, EVALUATE_CLOSURE, FIELD_TYPES, IMPLICIT, ITEM_NODES, ITEM_TYPES, NO_VALUE,
