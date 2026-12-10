@@ -1470,6 +1470,28 @@ class GraphChecker:
         for name, _v, a in named:
             if a.options:
                 self.error(a, f"{c.name}: '{name}' is a node input, not an item; it does not take options")
+        found = self.item_list(c, spec, shape, node, fixed, given)
+        if found is None:
+            return None, None
+        items, values, options, keys = found
+        if not shape.typed:
+            items = self.shared_item_type(c, node, items, values)
+            if items is None:
+                return None, None
+        node.items = items
+        node.item_options = {n: o for n, o in options.items() if o}
+        inputs, outputs = self.schema.sockets(self.g.kind, spec, node.props)
+        # An item with a key of its own goes by it in text, and by its number to the builder
+        names = [(k or name, f"#{i}" if k else name) for i, ((name, _t), k) in enumerate(zip(items, keys))]
+        sockets = [Socket(n, ident, t, size=ITEM_SIZES.get(t, 0)) for (n, ident), (_name, t) in zip(names, items)]
+        # Each value to its own item, by name: an empty one in between is skipped
+        named += values
+        added = {"value": sockets, "flag": [Socket(n, ident, "Bool") for n, ident in names]}.get(shape.out, [])
+        return inputs[:shape.inputs] + sockets, outputs[:shape.outputs] + added
+
+    def item_list(self, c, spec, shape, node, fixed, given):
+        """(items, values, options, keys) of the items a call gives, [(name, value, at)]; None after
+        an error that stops the call."""
         items, values, options, keys = [], [], {}, []
         for name, v, a in given:
             alias = getattr(a, "alias", None)
@@ -1504,37 +1526,30 @@ class GraphChecker:
             allowed = shape.types or tuple(ITEM_TYPES)
             if shape.typed and t not in allowed:
                 self.error(a, f"{c.name}: no {t} item; types: {', '.join(allowed)}")
-                return None, None
+                return None
             items.append((name, t))
             keys.append(alias)
             if not isinstance(v, Empty):
                 # Its type alone is an item with no link, holding the default value of its type
                 values.append((alias or name, v, a))
-        if not shape.typed:
-            # The items share the node's data_type: written, or the type of the first one
-            chosen = node.props.get("data_type")
-            typed = [t for _n, t in items if t is not None]
-            t = DATA_TYPES.get(chosen) if chosen else typed[0] if typed else "Float"
-            tuples = [v for _n, v, _a in values if is_tuple(v)]
-            color = any(len(v.value) == 4 for v in tuples)
-            if not chosen and tuples and (t not in TUPLE_SOCKETS or color and t != "Color"):
-                # A tuple only fits a Vector or a Color: IndexSwitch(i, 1.0, (0.5, 0.5, 0.0))
-                t = "Color" if color else "Vector"
-            if t not in ITEM_TYPES:
-                self.error(c, f"{c.name}: no items of type {chosen or t}")
-                return None, None
-            node.props["data_type"] = ITEM_TYPES[t]
-            items = [(name, t) for name, _t in items]
-        node.items = items
-        node.item_options = {n: o for n, o in options.items() if o}
-        inputs, outputs = self.schema.sockets(self.g.kind, spec, node.props)
-        # An item with a key of its own goes by it in text, and by its number to the builder
-        names = [(k or name, f"#{i}" if k else name) for i, ((name, _t), k) in enumerate(zip(items, keys))]
-        sockets = [Socket(n, ident, t, size=ITEM_SIZES.get(t, 0)) for (n, ident), (_name, t) in zip(names, items)]
-        # Each value to its own item, by name: an empty one in between is skipped
-        named += values
-        added = {"value": sockets, "flag": [Socket(n, ident, "Bool") for n, ident in names]}.get(shape.out, [])
-        return inputs[:shape.inputs] + sockets, outputs[:shape.outputs] + added
+        return items, values, options, keys
+
+    def shared_item_type(self, c, node, items, values):
+        """The items of a node whose items share its data_type: written, or the type of the first one;
+        node.props gets it. None after an error."""
+        chosen = node.props.get("data_type")
+        typed = [t for _n, t in items if t is not None]
+        t = DATA_TYPES.get(chosen) if chosen else typed[0] if typed else "Float"
+        tuples = [v for _n, v, _a in values if is_tuple(v)]
+        color = any(len(v.value) == 4 for v in tuples)
+        if not chosen and tuples and (t not in TUPLE_SOCKETS or color and t != "Color"):
+            # A tuple only fits a Vector or a Color: IndexSwitch(i, 1.0, (0.5, 0.5, 0.0))
+            t = "Color" if color else "Vector"
+        if t not in ITEM_TYPES:
+            self.error(c, f"{c.name}: no items of type {chosen or t}")
+            return None
+        node.props["data_type"] = ITEM_TYPES[t]
+        return [(name, t) for name, _t in items]
 
     def existing_group(self, c):
         """A node group of the file with that key, when the text does not define one."""
