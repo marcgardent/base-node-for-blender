@@ -9,14 +9,18 @@ import difflib
 import itertools
 import math
 import struct
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from . import ir, sugar, zones
+from .hints import short_list
+from .interface import BARE_NAMES, InterfaceChecker
+from .node_settings import SettingsChecker, type_setting
 from ._core import BnError, Diagnostic, ast, colors, parse, printer
+from .values import Const, Empty, Lit, Out, Sym, Typed, Zone
 from .schema import (CLOSURE_INPUT, CLOSURE_OUTPUT, CLOSURE_TO_LIST, COMBINE_BUNDLE, DATABLOCKS, DEPRECATED, EVALUATE_CLOSURE, FIELD_TYPES, IMPLICIT,
-                     ITEM_NODES, ITEM_TYPES, NO_DEFAULT, NO_VALUE, RANGED, SEPARATE_BUNDLE, SIGNATURE_NODES, STRICT,
-                     TREE_KINDS, TYPES, CURVE, CURVES, EMPTY_GROUP, HANDLES, MAPPING_OPTIONS, MATERIAL, MATERIAL_OUTPUTS, RAMP,
-                     RAMP_OPTIONS, Socket, by_position, can_link, enum_settings, holders, is_material, key, loose, snake)
+                     ITEM_NODES, ITEM_TYPES, NO_DEFAULT, NO_VALUE, SEPARATE_BUNDLE, SIGNATURE_NODES, STRICT,
+                     TREE_KINDS, TYPES, EMPTY_GROUP, MATERIAL,
+                     Socket, can_link, is_material, key, loose, snake)
 
 
 # The type of what a node of each kind of tree works on, given first and unnamed when linked: the pipe's
@@ -31,34 +35,6 @@ GROUP_NODES = {
 }
 
 
-@dataclass
-class Out:
-    """A node's output. `chosen` is None until `.socket` picks one: the first is used."""
-    node: str
-    outputs: list
-    chosen: Socket | None
-    label: str
-
-    @property
-    def socket(self):
-        return self.chosen or (self.outputs[0] if self.outputs else None)
-
-
-@dataclass
-class Lit:
-    value: object
-    type: str
-
-
-@dataclass
-class Const(Out):
-    """A literal bound to a name: `size = 10`. Its own input node, so the tree keeps the name;
-    where only a literal fits (a tuple, a node setting, a menu), its value."""
-    lit: Lit = None
-
-
-# The input node a named literal makes, by its type: (text name, Blender property holding the
-# value, or None when the node's output holds it)
 # Literal type -> (the node it makes, its property that holds the value or None, its bl_idname): a node
 # of that name but another type (Color in a shader tree is an RGB node) leaves the literal alone
 CONST_NODES = {"Float": ("Value", None, "ShaderNodeValue"), "Int": ("Integer", "integer", "FunctionNodeInputInt"),
@@ -73,53 +49,6 @@ RGB_NODES = {b: ("Color", None, b) for b in ("ShaderNodeRGB", "CompositorNodeRGB
 DATABLOCK_NODES = {"Font": ("Font", "font"), "Object": ("Object", "object"),
                    "Collection": ("Collection", "collection"), "Material": ("Material", "material"),
                    "Image": ("Image", "image")}
-# Input nodes whose value is an array the schema does not list among their settings, by bl_idname:
-# (the property, whether it holds integers). Written as a setting: Rotation[rotation_euler: (0.1, 0.0, 0.0)]()
-VALUE_PROPS = {"FunctionNodeInputRotation": ("rotation_euler", False),
-               "FunctionNodeInputVector": ("vector", False),
-               "FunctionNodeInputIntVector": ("vector", True)}
-# Nodes that hold their value on an output, by bl_idname: (the setting the text names it by, the
-# output). Written as a setting: Normal[normal: (0.0, 0.0, 1.0)](). A Value and an RGB node are
-# named literals instead: `size = 0.5`, `tint = (1.0, 0.5, 0.0, 1.0)`
-OUTPUT_PROPS = {"ShaderNodeNormal": ("normal", "Normal"), "CompositorNodeNormal": ("normal", "Normal")}
-
-
-@dataclass
-class Empty:
-    """A zone item with no value, written by its type alone: `cache: Bundle`."""
-    type: str
-
-
-@dataclass
-class Typed:
-    """An item's value given its type: `height: Float = 1`."""
-    value: object
-    type: str
-
-
-@dataclass
-class Zone:
-    """The zone whose body is being checked."""
-    word: str        # repeat, simulate, foreach or closure
-    out: object      # its output node
-    states: list     # of Socket: what its return may give (repeat, simulate)
-    skip: object     # the Skip socket of a simulation
-    given: set = field(default_factory=set)  # what the return gave
-    outputs: list = field(default_factory=list)  # a foreach's output sockets, once returned
-
-
-@dataclass
-class Sym:
-    """A name bound to nothing: an enum value, such as POWER or FACE."""
-    name: str
-
-
-@dataclass
-class Flags:
-    """A set of enum values, a setting's tuple of names: `mode: (LEFT, RIGHT)`, `mode: ()`."""
-    names: tuple
-
-
 def check(file, schema, filename="<text>", load=None, warnings=None):
     """Checked graphs, callees before callers, those of the modules first. Raises BnError.
 
@@ -284,17 +213,6 @@ def shown(name, types):
     return f"{name}<{', '.join(types)}>" if types else name
 
 
-# A type -> the values a node's type setting gives it by, in the order they are tried: a setting names a
-# type in its own words, VECTOR for a Switch, FLOAT_VECTOR for a Named Attribute
-TYPE_SETTINGS = {"Float": ("FLOAT",), "Int": ("INT", "INT32"), "Bool": ("BOOLEAN",),
-                 "Vector": ("VECTOR", "FLOAT_VECTOR"), "Color": ("RGBA", "FLOAT_COLOR"),
-                 "Rotation": ("ROTATION", "QUATERNION"), "Matrix": ("MATRIX", "FLOAT4X4"),
-                 "String": ("STRING",), "Menu": ("MENU",), "Geometry": ("GEOMETRY",), "Shader": ("SHADER",),
-                 "Object": ("OBJECT",), "Collection": ("COLLECTION",), "Material": ("MATERIAL",),
-                 "Image": ("IMAGE",), "Texture": ("TEXTURE",), "Font": ("FONT",), "Sound": ("SOUND",),
-                 "Scene": ("SCENE",), "Mask": ("MASK",), "Text": ("TEXT",), "Bundle": ("BUNDLE",), "Closure": ("CLOSURE",)}
-
-
 def infer_type(found):
     """The type a type parameter takes from what a call gives its inputs, `found` being
     [(input key, type or None, linked)]: the linked values decide, else the literals.
@@ -342,22 +260,6 @@ def branches_type(found):
 
 def takes_list(names):
     return ", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else "".join(names)
-
-
-# Every value a type setting gives a type by
-ALL_TYPE_SETTINGS = tuple(x for values in TYPE_SETTINGS.values() for x in values)
-
-
-def unique_hint(node, what, settings, shown):
-    """The error of a setting by position that several settings hold, `settings` sorted by name:
-    `AlignEulerToVector: X is a value of axis and of pivot_axis; name it, AlignEulerToVector[axis: X]`."""
-    of = " and of ".join([", of ".join(settings[:-1]), settings[-1]]) if len(settings) > 1 else settings[0]
-    return f"{node}: {what} of {of}; name it, {node}[{settings[0]}: {shown}]"
-
-
-def type_setting(t, items):
-    """The value of a node's type setting, among `items`, that gives it the type t; None if none does."""
-    return next((v for v in TYPE_SETTINGS.get(t, ()) if v in items), None)
 
 
 def specialize(g, types):
@@ -493,10 +395,8 @@ class Modules:
         for types in itertools.product(*(list(dict.fromkeys(t.types)) for t in g.type_params)):
             mapping = dict(zip((t.name for t in g.type_params), types))
             local = []
-            checker = GraphChecker(specialize(g, mapping), callable_, self.schema, filename, local)
-            checker.unsure = unsure
-            checker.modules = self
-            checker.type_args = mapping
+            checker = GraphChecker(specialize(g, mapping), callable_, self.schema, filename, local,
+                                   unsure=unsure, modules=self, type_args=mapping)
             # The groups its calls build while it is checked are not the text's: no caller needs them
             self.collecting.append([])
             try:
@@ -539,11 +439,8 @@ class Modules:
             g = specialize(callee, mapping)
             g.kind = kind
             diags = []
-            checker = GraphChecker(g, callable_, self.schema, filename, diags)
-            checker.unsure = unsure
-            checker.modules = self
-            checker.variant = kind != callee.kind
-            checker.type_args = mapping
+            checker = GraphChecker(g, callable_, self.schema, filename, diags, unsure=unsure, modules=self,
+                                   type_args=mapping, variant=kind != callee.kind)
             made = checker.run()
             if made is None or diags:
                 self.variants[at] = (None, diags or [Diagnostic(filename, callee.line, callee.col, "not built")])
@@ -669,9 +566,7 @@ def check_graphs(graphs, by_name, callable_, schema, filename, diags, unsure=Fal
     """The file's own graphs, checked, callees before callers."""
     checked, calls = {}, {}
     for g in graphs:
-        c = GraphChecker(g, callable_, schema, filename, diags)
-        c.unsure = unsure
-        c.modules = modules
+        c = GraphChecker(g, callable_, schema, filename, diags, unsure=unsure, modules=modules)
         checked[key(g.name)] = c.run()
         calls[key(g.name)] = c.calls
 
@@ -698,7 +593,8 @@ def check_graphs(graphs, by_name, callable_, schema, filename, diags, unsure=Fal
 
 
 class GraphChecker:
-    def __init__(self, graph, graphs, schema, filename, diags):
+    def __init__(self, graph, graphs, schema, filename, diags, unsure=False, modules=None, type_args=None,
+                 variant=False):
         self.g = graph
         self.graphs = graphs
         self.schema = schema
@@ -715,13 +611,15 @@ class GraphChecker:
         self.zone = None  # inside a zone's body: the Zone
         self.signatures = {}  # Closure Output id -> (input items, output items, item options) it defines
         self.frame_now = None
-        self.unsure = False  # a module failed to load: an unknown call may be one of its graphs
+        self.unsure = unsure  # a module failed to load: an unknown call may be one of its graphs
         # The Modules that build a module's graph for this kind of tree, or a template for its types
         # (variant); None for a graph checked alone
-        self.modules = None
-        self.type_args = {}  # in a template's body: {type parameter: the type it is built for}
-        self.variant = False  # a module's graph checked again for another kind of tree
+        self.modules = modules
+        self.type_args = type_args or {}  # in a template's body: {type parameter: the type it is built for}
+        self.variant = variant  # a module's graph checked again for another kind of tree
         self.implicit = []  # (input key, field) a variant's call must give: see group_signature
+        self.interface = InterfaceChecker(graph, self.error, self.eval, variant)
+        self.node_settings = SettingsChecker(self.error, self.eval, lambda name: name in self.env, self.type_args)
 
     def error(self, at, message):
         self.diags.append(Diagnostic(self.filename, at.line, at.col, message))
@@ -756,7 +654,7 @@ class GraphChecker:
         if not ok:
             return None
 
-        defaults = self.defaults()
+        defaults = self.interface.defaults()
         gin = ir.Node(ir.GROUP_INPUT, "NodeGroupInput", n_outputs=len(g.params), line=g.line, col=g.col)
         gout = ir.Node(ir.GROUP_OUTPUT, "NodeGroupOutput", n_inputs=len(g.outputs), line=g.line, col=g.col)
         self.nodes += [gin, gout]
@@ -783,12 +681,12 @@ class GraphChecker:
                          [(o.name, o.type) for o in g.outputs], self.nodes, g.line, g.col, self.frames, defaults)
         if group != g.name:
             graph.called_as = g.name  # a module's graph in a group of another name: see Modules.name_groups
-        graph.options = self.options()
+        graph.options = self.interface.options()
         graph.description = g.description
         graph.input_keys = [p.key for p in g.params]
         graph.output_keys = [o.key for o in g.outputs]
-        graph.panels, graph.panel_of = self.panels()
-        graph.settings = self.literal_options(g.settings, "setting")
+        graph.panels, graph.panel_of = self.interface.panels()
+        graph.settings = self.interface.literal_options(g.settings, "setting")
         if DEPRECATED in graph.settings:
             # Not the tree's: said to whoever calls the graph (deprecated_calls)
             del graph.settings[DEPRECATED]
@@ -798,233 +696,8 @@ class GraphChecker:
             else:
                 self.error(written, f"setting '{DEPRECATED}': true, or what to use instead, in quotes")
         if MATERIAL in graph.settings:
-            self.material(graph)
+            self.interface.material(graph)
         return graph
-
-    def material(self, graph):
-        """A material's own tree: no input, and the Material Output's sockets as outputs."""
-        g = self.g
-        if not isinstance(graph.settings[MATERIAL], bool):
-            self.error(g, f"setting '{MATERIAL}': true or false")
-            return
-        if not graph.settings[MATERIAL]:
-            return
-        if g.kind != "shader":
-            self.error(g, f"only a shader graph is a material, not a {g.kind} graph")
-            return
-        if g.params:
-            self.error(g.params[0], "a material takes no input: its values are written in its nodes")
-        for o in g.outputs:
-            wanted = MATERIAL_OUTPUTS.get(o.key)
-            if wanted is None:
-                self.error(o, f"'{o.key}' is not a Material Output socket; outputs: "
-                              + ", ".join(f"{k}: {t}" for k, t in MATERIAL_OUTPUTS.items()))
-            elif o.type != wanted:
-                self.error(o, f"Material Output '{o.key}' is a {wanted}, not a {o.type}")
-
-    def panels(self):
-        """(ir panels, {(side, key): panel id}) from the panels of both lists, one per path of names."""
-        found = {}  # path of names -> (ir.Panel, whether its settings were given)
-        panel_of = {}
-
-        def walk(items, side, path, parent):
-            seen_panel = None
-            names = set()
-            for n, item in enumerate(items):
-                if isinstance(item, ast.Param):
-                    if seen_panel is not None:
-                        self.error(item, f"'{item.name}' comes after panel '{seen_panel.name}': "
-                                         "Blender places sockets before panels")
-                    if parent is not None:
-                        panel_of[(side, item.key)] = parent.id
-                    self.toggle(item, side, parent, n)
-                    continue
-                seen_panel = item
-                if item.name in names:
-                    self.error(item, f"panel '{item.name}' written twice in the same list")
-                    continue
-                names.add(item.name)
-                here = path + (item.name,)
-                if here not in found:
-                    panel = ir.Panel(f"p{len(found)}", item.name, parent.id if parent else None,
-                                     line=item.line, col=item.col)
-                    found[here] = (panel, False)
-                panel, given = found[here]
-                if item.options:
-                    if given:
-                        self.error(item, f"panel '{item.name}' settings given twice: "
-                                         "define them once, in the first list where it appears")
-                    else:
-                        panel.options = self.literal_options(item.options, "setting")
-                        found[here] = (panel, True)
-                walk(item.items, side, here, panel)
-
-        walk(self.g.tree("INPUT"), "INPUT", (), None)
-        if not self.g.single_output:
-            walk(self.g.tree("OUTPUT"), "OUTPUT", (), None)
-        return [p for p, _given in found.values()], panel_of
-
-    def toggle(self, p, side, panel, position):
-        """`"Settings": Bool(is_panel_toggle: true)` turns its panel on and off, as Blender has it."""
-        flag = next((a for a in p.options if a.name == "is_panel_toggle"), None)
-        if flag is None or not (isinstance(flag.value, ast.Bool) and flag.value.value):
-            return
-        if side != "INPUT" or panel is None or p.type != "Bool":
-            self.error(flag, "is_panel_toggle: must be a Bool input, the first in a panel")
-        elif position != 0:
-            self.error(flag, f"is_panel_toggle: toggle switch must be first in panel '{panel.name}'")
-        elif p.name != panel.name:
-            self.error(flag, f"is_panel_toggle: toggle switch must match panel name '{panel.name}'")
-
-    def literal_options(self, items, what):
-        """{name: value} of `(name: value, …)` settings, each a plain value: Blender checks the names."""
-        found = {}
-        for a in items:
-            if a.name in found:
-                self.error(a, f"{what} '{a.name}' given twice")
-                continue
-            v = a.value
-            if isinstance(v, ast.Ref):
-                found[a.name] = v.name
-            elif isinstance(v, (ast.Number, ast.String, ast.Bool, ast.Neg)) and isinstance(self.eval(v), Lit):
-                found[a.name] = self.eval(v).value
-            else:
-                self.error(a, f"{what} '{a.name}': expected number, true/false, string, or enum value like FACTOR")
-        return found
-
-    # Interface
-
-    def defaults(self):
-        """{input key: {"value", "min", "max", "implicit"}} from `name: Type = default in lo..hi`."""
-        for o in self.g.outputs:
-            if o.default is not None or o.range is not None:
-                self.error(o, f"output '{o.name}' has no default value or range")
-        out = {}
-        for p in self.g.params:
-            spec = {}
-            d = p.default
-            if isinstance(d, ast.Call) and d.name in IMPLICIT:
-                mode, wanted = IMPLICIT[d.name]
-                if d.args:
-                    self.error(d, f"{d.name}() default value does not take arguments")
-                elif self.g.kind != "geometry":
-                    # A field taken from the context: geometry trees have them, the others not.
-                    # A module's graph built for another tree has none: its callers give the value
-                    if not self.variant:
-                        self.error(d, f"{d.name}() default value only applies in a geometry tree")
-                elif p.type != wanted:
-                    self.error(d, f"{d.name}() default value only applies to a {wanted} input")
-                else:
-                    spec["implicit"] = mode
-            elif d is not None:
-                value = self.default_value(p, d)
-                if value is not None:
-                    spec["value"] = value
-            if p.range is not None:
-                bounds = self.bounds(p)
-                if bounds is not None:
-                    spec.update((k, v) for k, v in zip(("min", "max"), bounds) if v is not None)
-            if spec:
-                out[p.key] = spec
-        return out
-
-    def options(self):
-        """{(side, name): {property: value}} from `x: Float(subtype: FACTOR, …)`.
-
-        The property names are Blender's, checked by the builder; here only their values are."""
-        out = {}
-        for side, params in (("INPUT", self.g.params), ("OUTPUT", self.g.outputs)):
-            for p in params:
-                found = {}
-                for a in p.options:
-                    # An output has no default to give its size: its dimensions are an option
-                    if a.name in WRITTEN_ELSEWHERE and not (side == "OUTPUT" and a.name == "dimensions"):
-                        self.error(a, f"{a.name} is written {WRITTEN_ELSEWHERE[a.name]}")
-                        continue
-                    if a.name in found:
-                        self.error(a, f"option '{a.name}' given twice")
-                        continue
-                    value = self.option_value(a)
-                    if value is not None:
-                        found[a.name] = value
-                if found:
-                    out[(side, p.key)] = found
-        return out
-
-    def option_value(self, a):
-        """The value of `option: value`, a literal or an enum name; None after an error."""
-        v = a.value
-        if isinstance(v, ast.Ref):
-            return v.name
-        if isinstance(v, (ast.Number, ast.String, ast.Bool, ast.Neg)) and isinstance(self.eval(v), Lit):
-            return self.eval(v).value
-        self.error(a, f"option '{a.name}': expected number, true/false, string, or enum value like FACTOR")
-        return None
-
-    def item_options(self, c, a):
-        """{option: value} from `name(option: value): …`, by the item's Blender property names.
-
-        The names are checked by the builder, against the item; here only the values are."""
-        found = {}
-        for o in a.options:
-            if o.name in ("name", "socket_type", "data_type", "type"):
-                self.error(o, f"{c.name}: item name and type must be written 'name: value'")
-                continue
-            if o.name in found:
-                self.error(o, f"option '{o.name}' given twice")
-                continue
-            value = self.option_value(o)
-            if value is not None:
-                found[o.name] = value
-        return found
-
-    def default_value(self, p, d):
-        t = p.type
-        if t in NO_DEFAULT:
-            self.error(d, f"a {t} input does not take a default value")
-            return None
-        if t in BARE_NAMES and isinstance(d, (ast.Ref, ast.String)):
-            return d.name if isinstance(d, ast.Ref) else d.value
-        if not isinstance(d, (ast.Number, ast.String, ast.Bool, ast.Tuple, ast.Neg)):
-            self.error(d, f"default value for '{p.name}': expected number, tuple, true/false, string"
-                          f" or {', '.join(n + '()' for n in IMPLICIT)}")
-            return None
-        v = self.eval(d)
-        if v is None:
-            return None
-        if t == "Float" and v.type in ("Int", "Float"):
-            return float(v.value)
-        if t in ("Int", "Bool") and v.type == t:
-            return v.value
-        # A Vector of 2 or 4 numbers sets the socket's dimensions
-        if t == "Vector" and isinstance(v.value, tuple) or t == "Rotation" and v.type == "Vector" and len(v.value) == 3:
-            return v.value
-        if t == "Color" and v.type in ("Vector", "Color") and len(v.value) in (3, 4):
-            return v.value
-        if (t == "String" or t in DATABLOCKS) and v.type == "String":
-            return v.value
-        self.error(d, f"default value of type {v.type} for a {t} input")
-        return None
-
-    def bounds(self, p):
-        at = p.range[0] or p.range[1]
-        if p.type not in RANGED:
-            self.error(at, f"a {p.type} input does not take bounds; bounds apply to: {', '.join(sorted(RANGED))}")
-            return None
-        values = []
-        for b in p.range:
-            if b is None:
-                values.append(None)
-                continue
-            v = self.eval(b) if isinstance(b, (ast.Number, ast.Neg)) else None
-            if not (isinstance(v, Lit) and v.type in ("Int", "Float")) or p.type == "Int" and v.type != "Int":
-                self.error(b, f"bound for '{p.name}': expected a{'n integer' if p.type == 'Int' else ''} number")
-                return None
-            values.append(v.value if p.type == "Int" else float(v.value))
-        if None not in values and values[0] > values[1]:
-            self.error(at, f"bounds for '{p.name}': min exceeds max")
-            return None
-        return tuple(values)
 
     # Statements
 
@@ -1156,32 +829,6 @@ class GraphChecker:
         if spec is not None:
             hint += f', or name a {made[0]} node: {const.label} = {made[0]}[{made[1]}: "{value}"]()'
         return f"{where} expects {sock.type}, receives a String ({const.label}): {hint}"
-
-    def value_prop(self, spec, node, v, a):
-        """`Rotation[rotation_euler: (0.1, 0.0, 0.0)]()`, `Vector[vector: (1.0, 2.0, 3.0, 4.0)]()`: the value
-        of an input node that no literal makes, a tuple of as many numbers as the node holds. A Vector's
-        vector_dimensions follow the tuple, unless written."""
-        prop, integers = VALUE_PROPS[spec.bl_idname]
-        if isinstance(v, Const):
-            v = v.lit
-        if not (isinstance(v, Lit) and isinstance(v.value, tuple)):
-            self.error(a, f"{prop} expects a tuple of numbers")
-            return
-        value = v.value
-        if "vector_dimensions" in spec.props:
-            size = node.props.setdefault("vector_dimensions", len(value))
-            if not isinstance(size, int) or size != len(value):
-                self.error(a, f"{prop} expects {size} numbers (vector_dimensions), receives {len(value)}")
-                return
-        elif len(value) != 3:
-            self.error(a, f"{prop} expects 3 numbers, receives {len(value)}")
-            return
-        if integers:
-            if any(x != int(x) for x in value):
-                self.error(a, f"{prop} expects whole numbers")
-                return
-            value = tuple(int(x) for x in value)
-        node.props[prop] = value
 
     def look(self, node, look):
         """`@ "Label" #color hide mute`: the Blender properties of how a node is shown."""
@@ -1546,7 +1193,7 @@ class GraphChecker:
                 self.error(p, f"item '{p.name}' declared twice")
                 continue
             items.append((p.name, p.type))
-            found = self.item_options(p, p)
+            found = self.interface.item_options(p, p)
             if found:
                 options[p.name if side == "in" else ("out", p.name)] = found
         return items
@@ -1560,7 +1207,7 @@ class GraphChecker:
         node = ir.Node("", spec.bl_idname, line=c.line, col=c.col)
         positional = [(piped, c)] if piped is not None else []
         named = []
-        self.settings(c, spec, node)
+        self.node_settings.check(c, spec, node)
         for a in c.args:
             if a.name is None:
                 positional.append((None if is_no_value(a.value) else self.eval(a.value), a.value))
@@ -1700,7 +1347,7 @@ class GraphChecker:
                 ok = False
                 continue
             items.append((a.name, t))
-            found = self.item_options(c, a)
+            found = self.interface.item_options(c, a)
             if found:
                 options[a.name] = found
             if not isinstance(v, Empty):
@@ -2137,7 +1784,7 @@ class GraphChecker:
                 self.unknown_node(c)
             return None
         node.bl_idname = spec.bl_idname
-        self.settings(c, spec, node)
+        self.node_settings.check(c, spec, node)
         if spec.bl_idname in ITEM_NODES:
             inputs, outputs = self.item_sockets(c, spec, node, positional, named)
             return None if inputs is None else (inputs, outputs)
@@ -2317,7 +1964,7 @@ class GraphChecker:
                 self.error(a, f"{c.name}: '{name}' is already an item key")
                 continue
             if getattr(a, "options", None):
-                options[name] = self.item_options(c, a)
+                options[name] = self.interface.item_options(c, a)
             if isinstance(v, Sym) and v.name == NO_VALUE and not shape.typed:
                 # An empty item: no link, its default value (an empty geometry…)
                 items.append((name, None))
@@ -2469,298 +2116,6 @@ class GraphChecker:
             types.append(chosen)
         return types
 
-    def type_setting(self, v, prop, a, owner):
-        """`Mix[data_type: T]` in a template's body: the value of the setting for T's type, or None."""
-        t = self.type_args[v.name]
-        values = TYPE_SETTINGS.get(t, ())
-        chosen = next((x for x in values if not prop.items or x in prop.items), None)
-        if chosen is None:
-            self.error(a, f"{v.name} is {t}: {owner} has no {prop.name} for {t}; "
-                          f"values: {short_list(prop.items)}")
-        return chosen
-
-    def settings(self, c, spec, node):
-        """The settings a call writes in brackets, into node.props and node.data: `Math[ADD,
-        use_clamp: true]`. A setting by position is an enum value: it goes to the one enum setting of
-        the node that holds it (a template's type to the one that has a value for it), whatever their
-        order (positional_setting). The others are named."""
-        given = set()
-        value = None
-        names = setting_names(spec)
-        for s in c.settings:
-            v = self.setting_value(s)
-            if v is None:
-                continue
-            if s.name is None:
-                prop = self.positional_setting(c, spec, s, v)
-                if prop is None:
-                    continue
-                name = prop.name
-            else:
-                name = s.name
-            if name in given:
-                self.error(s, f"setting '{name}' given twice")
-                continue
-            given.add(name)
-            if name in spec.data:
-                self.data_prop(node, spec.data[name], s)
-            elif name in spec.props:
-                self.prop(node, spec.props[name], v, s, c.name)
-            elif spec.bl_idname in VALUE_PROPS and VALUE_PROPS[spec.bl_idname][0] == name:
-                value = (v, s)
-            elif spec.bl_idname in OUTPUT_PROPS and OUTPUT_PROPS[spec.bl_idname][0] == name:
-                if isinstance(v, Lit) and isinstance(v.value, tuple) and len(v.value) == 3:
-                    node.out_values[OUTPUT_PROPS[spec.bl_idname][1]] = v.value
-                else:
-                    self.error(s, f"{name} expects 3 numbers: {name}: (0.0, 0.0, 1.0)")
-            else:
-                close = difflib.get_close_matches(name, names, 1)
-                hint = f"; did you mean {close[0]}?" if close else ""
-                listed = f"; settings: {short_list(names)}" if names else ": it has none"
-                self.error(s, f"{c.name} has no setting '{name}'{hint}{listed}")
-        if value is not None:
-            # Once its dimensions are set: they make the array that holds it
-            self.value_prop(spec, node, *value)
-
-    def setting_value(self, s):
-        """What a setting holds, as the checker sees it: Lit, Sym (an enum value, a template's type,
-        `_`), or the ast.Call of a ramp or curves. None after an error."""
-        v = s.value
-        if isinstance(v, ast.Ref):
-            if v.name in self.env:
-                # A name only the zone or the checker knows holds a value: `iteration`, `index`
-                self.error(v, f"'{v.name}' holds a value, and no wire feeds a setting: "
-                              "give it in the parentheses, Name[SETTING](input: value)")
-                return None
-            return Sym(v.name)
-        if isinstance(v, ast.Call):
-            return v
-        if isinstance(v, ast.Tuple) and all(isinstance(i, (ast.Ref, ast.String)) for i in v.items) \
-                and not any(isinstance(i, ast.Ref) and i.name in self.env for i in v.items):
-            return Flags(tuple(i.name if isinstance(i, ast.Ref) else i.value for i in v.items))
-        return self.eval(v)
-
-    def positional_setting(self, c, spec, s, v):
-        """The enum setting a setting given by position goes to, or None after an error: the one that
-        holds its value (schema.by_position), a template's type to the one that has a value for it.
-        A value two settings hold is named, whatever Blender's order of them."""
-        enums = enum_settings(spec)
-        if isinstance(v, Sym) and v.name in self.type_args:
-            t = self.type_args[v.name]
-            found = by_position(enums, TYPE_SETTINGS.get(t, ()))
-            if found is not None:
-                return spec.props[found]
-            several = holders(enums, TYPE_SETTINGS.get(t, ()))
-            if several:
-                self.error(s, unique_hint(c.name, f"{v.name} is {t}, a value", several, v.name))
-                return None
-            # None has a value for it: the one setting of a type says so, `NamedAttribute has no data_type for Matrix`
-            typed = holders(enums, ALL_TYPE_SETTINGS)
-            if len(typed) != 1:
-                self.error(s, f"{v.name} is {t}: {c.name} has no setting " + ("for " + t if typed else "of a type"))
-                return None
-            return spec.props[typed[0]]
-        word = v.name if isinstance(v, Sym) and v.name != NO_VALUE else \
-            v.value if isinstance(v, Lit) and v.type == "String" else None
-        if word is None:
-            names = setting_names(spec)
-            self.error(s, f"{c.name}: a setting by position is an enum value; name the others, "
-                          f"{c.name}[{names[0] if names else 'name'}: …]")
-            return None
-        found = by_position(enums, word)
-        if found is not None:
-            return spec.props[found]
-        several = holders(enums, word)
-        if several:
-            shown = word if isinstance(v, Sym) else printer.expr(s.value)
-            self.error(s, unique_hint(c.name, f"{shown} is a value", several, shown))
-            return None
-        values = [x for items in enums.values() for x in items]
-        close = difflib.get_close_matches(word, values, 1)
-        hint = f"; did you mean {close[0]}?" if close else ""
-        listed = f"; settings: {short_list(list(enums))}" if enums else ""
-        self.error(s, f"no setting of {c.name} takes {word}{hint}{listed}")
-        return None
-
-    def prop(self, node, prop, v, a, owner=None):
-        if isinstance(v, Const):
-            v = v.lit
-        if prop.kind == "ENUM" and isinstance(v, Sym) and v.name in self.type_args:
-            value = self.type_setting(v, prop, a, owner or "the node")
-            if value is not None:
-                node.props[prop.name] = value
-            return
-        if prop.kind == "ENUM":
-            value = v.name if isinstance(v, Sym) else v.value if isinstance(v, Lit) and v.type == "String" else None
-            if value is None:
-                self.error(a, f"{prop.name} expects a value like {prop.items[0] if prop.items else 'MODE'}")
-                return
-            if prop.items and value not in prop.items:
-                close = difflib.get_close_matches(value, prop.items, 1)
-                hint = f"; did you mean {close[0]}?" if close else ""
-                self.error(a, f"{prop.name}: unknown {value}{hint}; values: {short_list(prop.items)}")
-                return
-        elif prop.kind == "ENUM_FLAG":
-            if not isinstance(v, Flags):
-                example = prop.items[0] if prop.items else "MODE"
-                self.error(a, f"{prop.name} is a set of values, in parentheses: {prop.name}: ({example},)")
-                return
-            unknown = [x for x in v.names if prop.items and x not in prop.items]
-            if unknown:
-                close = difflib.get_close_matches(unknown[0], prop.items, 1)
-                hint = f"; did you mean {close[0]}?" if close else ""
-                self.error(a, f"{prop.name}: unknown {unknown[0]}{hint}; values: {short_list(prop.items)}")
-                return
-            if len(set(v.names)) < len(v.names):
-                self.error(a, f"{prop.name}: a value given twice")
-                return
-            value = tuple(x for x in prop.items if x in v.names) if prop.items else v.names
-        elif prop.kind == "BOOLEAN" and isinstance(v, Lit) and v.type == "Bool":
-            value = v.value
-        elif prop.kind == "INT" and isinstance(v, Lit) and v.type == "Int":
-            value = v.value
-        elif prop.kind == "FLOAT" and isinstance(v, Lit) and v.type in ("Int", "Float"):
-            value = float(v.value)
-        elif prop.kind in ("STRING", "ID") and isinstance(v, Lit) and v.type == "String":
-            value = v.value
-        elif prop.kind == "ID" and isinstance(v, Sym) and v.name == NO_VALUE:
-            value = None  # no datablock: a Font node left without its font
-        elif prop.kind == "ID":
-            self.error(a, f'{prop.name} expects a datablock name ({prop.datablock or "ID"}): "Name"')
-            return
-        else:
-            self.error(a, f"{prop.name} expects a {prop.kind.lower()} value")
-            return
-        node.props[prop.name] = value
-
-    # Ramps and curves
-
-    def data_prop(self, node, prop, a):
-        """A ramp or the curves of a node, as written: Ramp(…), Curve(…), Curves(c: Curve(…))."""
-        if a.name in node.data:
-            self.error(a, f"{a.name} given twice")
-            return
-        value = self.ramp(prop, a.value) if prop.kind == "RAMP" else self.mapping(prop, a.value)
-        if value is not None:
-            node.data[prop.name] = value
-
-    def ramp(self, prop, v):
-        if not (isinstance(v, ast.Call) and v.name == RAMP):
-            self.error(v, f"{prop.name} expects {RAMP}((position, color), …)")
-            return None
-        stops, options = [], {}
-        for a in v.args:
-            if a.name is None:
-                stop = self.ramp_stop(a.value)
-                if stop is None:
-                    return None
-                stops.append(stop)
-            elif not self.data_option(a, RAMP, RAMP_OPTIONS, options):
-                return None
-        if not stops:
-            self.error(v, f"a {RAMP} has one stop at least: (position, color)")
-            return None
-        return {"stops": stops, "options": options}
-
-    def ramp_stop(self, e):
-        position = plain_number(e.items[0]) if isinstance(e, ast.Tuple) and len(e.items) == 2 else None
-        color = plain_numbers(e.items[1]) if position is not None else None
-        if color is None or len(color) not in (3, 4):
-            self.error(e, f"a {RAMP} stop is (position, color): (0.5, (1.0, 0.5, 0.0, 1.0))")
-            return None
-        if not 0.0 <= position <= 1.0:
-            self.error(e, f"a {RAMP} stop's position is from 0.0 to 1.0, not {position}")
-            return None
-        return position, color if len(color) == 4 else (*color, 1.0)
-
-    def mapping(self, prop, v):
-        """{"curves": {channel number: points}, "options": …}: one Curve, or Curves by channel."""
-        channels = prop.items
-        if not channels:
-            if not (isinstance(v, ast.Call) and v.name == CURVE):
-                self.error(v, f"{prop.name} expects {CURVE}((x, y), …)")
-                return None
-            options = {}
-            points = self.curve(v, options)
-            return None if points is None else {"curves": {0: points}, "options": options}
-        if not (isinstance(v, ast.Call) and v.name == CURVES):
-            self.error(v, f"{prop.name} expects {CURVES}({channels[0]}: {CURVE}((x, y), …), …); "
-                          f"channels: {', '.join(channels)}")
-            return None
-        curves, options = {}, {}
-        for a in v.args:
-            if a.name in channels:
-                if channels.index(a.name) in curves:
-                    self.error(a, f"curve '{a.name}' given twice")
-                    return None
-                if not (isinstance(a.value, ast.Call) and a.value.name == CURVE):
-                    self.error(a, f"{a.name} expects {CURVE}((x, y), …)")
-                    return None
-                points = self.curve(a.value, None)
-                if points is None:
-                    return None
-                curves[channels.index(a.name)] = points
-            elif a.name is None:
-                self.error(a, f"{CURVES} takes its curves by channel ({', '.join(channels)}): "
-                              f"{channels[0]}: {CURVE}(…)")
-                return None
-            elif not self.data_option(a, CURVES, MAPPING_OPTIONS, options, channels):
-                return None
-        return {"curves": curves, "options": options}
-
-    def curve(self, c, options):
-        """The points of a Curve(…); its settings go to `options`, or are refused when None:
-        those of several curves are their Curves'."""
-        points = []
-        for a in c.args:
-            if a.name is not None:
-                if options is None:
-                    self.error(a, f"'{a.name}' is a setting of the {CURVES}, not of one {CURVE}")
-                    return None
-                if not self.data_option(a, CURVE, MAPPING_OPTIONS, options):
-                    return None
-                continue
-            e = a.value
-            xy = [plain_number(i) for i in e.items[:2]] if isinstance(e, ast.Tuple) and len(e.items) in (2, 3) else []
-            handle = e.items[2].name if len(xy) == 2 and len(e.items) == 3 and isinstance(e.items[2], ast.Ref) \
-                else "AUTO" if len(xy) == 2 and len(e.items) == 2 else None
-            if None in xy or handle not in HANDLES:
-                self.error(e, f"a {CURVE} point is (x, y), or (x, y, handle) with handle one of "
-                              f"{', '.join(HANDLES)}")
-                return None
-            points.append((xy[0], xy[1], handle))
-        if len(points) < 2:
-            self.error(c, f"a {CURVE} has two points at least: (x, y)")
-            return None
-        return points
-
-    def data_option(self, a, call, known, options, channels=()):
-        """One named setting of a Ramp, Curve or Curves into `options`; False on an error."""
-        if a.name not in known:
-            names = [*channels, *known]
-            self.error(a, f"{call} has no setting '{a.name}'; settings: {', '.join(names)}")
-            return False
-        if a.name in options:
-            self.error(a, f"setting '{a.name}' given twice")
-            return False
-        kind, v = known[a.name], a.value
-        if isinstance(kind, tuple):
-            value = v.name if isinstance(v, ast.Ref) and v.name in kind else None
-        elif kind == "BOOLEAN":
-            value = v.value if isinstance(v, ast.Bool) else None
-        elif kind == "FLOAT":
-            value = plain_number(v)
-        else:
-            value = plain_numbers(v)
-            value = value if value is not None and len(value) == 3 else None
-        if value is None:
-            what = f"one of {', '.join(kind)}" if isinstance(kind, tuple) else \
-                {"BOOLEAN": "true or false", "FLOAT": "a number", "COLOR": "a color (r, g, b)"}[kind]
-            self.error(a, f"{a.name} expects {what}")
-            return False
-        options[a.name] = value
-        return True
-
     def connect(self, node, sock, v, at, label, where=None):
         """Link or set one input of `node` from a value. `where` names the input in an error, when
         the text does not write its key."""
@@ -2820,18 +2175,6 @@ class GraphChecker:
             return
         node.values[sock.identifier] = v.value
 
-
-# The sockets whose value is a name, written bare when nothing of the graph is bound to it:
-# a menu's item (`mode: Read`), a material (`material: Rust`, a graph of the text or of the file)
-BARE_NAMES = ("Menu", "Material")
-
-# Interface settings the text writes in their own way, not as options
-WRITTEN_ELSEWHERE = {
-    "name": "before the colon", "socket_type": "after the colon: x: Float",
-    "bl_socket_idname": "with type and subtype", "default_value": "after =: x: Float = 1.0",
-    "min_value": "with in: x: Float in 0.0..1.0", "max_value": "with in: x: Float in 0.0..1.0",
-    "default_input": "after =: p: Vector = Position()", "dimensions": "from default size: (0.5, 0.5) (an output's: Vector(dimensions: 2))",
-}
 
 # Text type -> the socket type of a zone item, for each kind of item Blender takes
 REPEAT_ITEMS = {t: v for t, v in ITEM_TYPES.items() if t != "Shader"}
@@ -2992,35 +2335,6 @@ def other_output(v, wanted, env):
     # Written as it is in the text: the name it was given, else the call
     name = next((k for k, x in env.items() if x is v), f"{v.label}(…)")
     return f"; did you mean {', '.join(f'{name}.{k}' for k in fits[:3])}?" if fits else ""
-
-
-def setting_names(spec):
-    """The settings of a node, in Blender's order: its properties, ramps and curves, and the value an
-    input node holds in an array (VALUE_PROPS)."""
-    held = [VALUE_PROPS[spec.bl_idname][0]] if spec.bl_idname in VALUE_PROPS else []
-    held += [OUTPUT_PROPS[spec.bl_idname][0]] if spec.bl_idname in OUTPUT_PROPS else []
-    return [*spec.props, *spec.data, *held]
-
-
-def short_list(items, limit=12):
-    items = list(items)
-    return ", ".join(items[:limit]) + (", …" if len(items) > limit else "")
-
-
-def plain_number(e):
-    """The value of a number written as such, `-0.5` too, else None."""
-    if isinstance(e, ast.Neg):
-        v = plain_number(e.value)
-        return None if v is None else -v
-    return float(e.value) if isinstance(e, ast.Number) else None
-
-
-def plain_numbers(e):
-    """The values of a tuple of numbers, else None."""
-    if not isinstance(e, ast.Tuple):
-        return None
-    values = tuple(plain_number(i) for i in e.items)
-    return None if None in values else values
 
 
 def suggest(name, nodes, others=()):
