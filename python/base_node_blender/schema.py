@@ -54,7 +54,7 @@ MATERIAL = "material"
 MATERIAL_OUTPUTS = {"surface": "Shader", "volume": "Shader", "displacement": "Vector", "thickness": "Float"}
 
 # `geometry(deprecated: "use curl2") graph curl(…)`: a graph on its way out. No setting of a tree:
-# the checker warns whoever calls the graph (typecheck.deprecated_calls)
+# the checker warns whoever calls the graph (lints.deprecated_calls)
 DEPRECATED = "deprecated"
 
 

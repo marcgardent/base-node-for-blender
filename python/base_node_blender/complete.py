@@ -51,7 +51,7 @@ class Signature:
 def complete(source, line, col, schema, load=None, asked=False):
     """(start column, items) at a 1-based cursor; an item replaces line[start:col].
 
-    With `load` (see typecheck.check), the graphs of the `use` lines are suggested too.
+    With `load` (see modules.check), the graphs of the `use` lines are suggested too.
     `asked` is a request of the user, not a key that opens the suggestions by itself:
     after a value in a call, the inputs left come with their comma."""
     lines = source.split("\n")
