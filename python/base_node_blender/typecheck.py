@@ -1205,14 +1205,8 @@ class GraphChecker:
 
         `target` is the closure of `f(x: …)`, a call on a name; else it is the first positional value."""
         node = ir.Node("", spec.bl_idname, line=c.line, col=c.col)
-        positional = [(piped, c)] if piped is not None else []
-        named = []
         self.node_settings.check(c, spec, node)
-        for a in c.args:
-            if a.name is None:
-                positional.append((None if is_no_value(a.value) else self.eval(a.value), a.value))
-            else:
-                named.append((a, self.zone_value(a)))
+        positional, named = self.signature_args(c, piped)
         fixed = SIGNATURE_NODES[spec.bl_idname]["inputs"][0]
         if target is not None:
             if positional:
@@ -1220,14 +1214,7 @@ class GraphChecker:
                 return None
             positional = [(target, c)]
         if len(positional) > fixed:
-            if spec.bl_idname == SEPARATE_BUNDLE:
-                self.error(positional[fixed][1], "SeparateBundle takes the bundle alone: "
-                                                 "SeparateBundle(b) -> (name: Type, …)")
-            elif spec.bl_idname == CLOSURE_TO_LIST:
-                self.error(positional[fixed][1], "ClosureToList takes Count and Closure: "
-                                                 "ClosureToList(count, closure) -> (name: Type, …)")
-            else:
-                self.error(positional[fixed][1], f"{c.name}: items are passed by name, {c.name}(…, name: value)")
+            self.too_many_positional(c, spec, positional[fixed][1])
             return None
 
         options = {}
@@ -1237,64 +1224,17 @@ class GraphChecker:
                 return None
             items, values = self.given_items(c, named, options)
         elif spec.bl_idname in (SEPARATE_BUNDLE, CLOSURE_TO_LIST):
-            fixed_sockets = self.schema.sockets(self.g.kind, spec, node.props)[0][:fixed]
-            fixed_values = [None] * fixed
-            if spec.bl_idname == CLOSURE_TO_LIST and len(positional) == 1 and not named:
-                val, _arg = positional[0]
-                if value_type(val) == "Closure":
-                    fixed_values[1] = positional[0]
-                else:
-                    fixed_values[0] = positional[0]
-            else:
-                for idx, pos in enumerate(positional):
-                    if idx < fixed:
-                        fixed_values[idx] = pos
-            for a, v in named:
-                sock = find_socket(fixed_sockets, a.name)
-                if isinstance(sock, Socket):
-                    matched_idx = fixed_sockets.index(sock)
-                    if fixed_values[matched_idx] is not None:
-                        self.error(a, f"input '{a.name}' given twice")
-                        return None
-                    fixed_values[matched_idx] = (v, a.value)
-                else:
-                    usage = "SeparateBundle(b)" if spec.bl_idname == SEPARATE_BUNDLE else "ClosureToList(count, closure)"
-                    self.error(a, f"{spec.name} declares items after '->': "
-                                  f"{usage} -> (name: Type, …)")
-                    return None
-            if c.outputs is None:
-                usage = "SeparateBundle(b)" if spec.bl_idname == SEPARATE_BUNDLE else "ClosureToList(count, closure)"
-                self.error(c, f"{spec.name} declares items: {usage} -> (name: Type, …)")
+            positional = self.fixed_inputs(c, spec, node, positional, named, fixed)
+            if positional is None:
                 return None
             items, values = [], []
-            positional = fixed_values
         elif c.outputs is not None:
             items, values = self.given_items(c, named, options)
         else:
-            # Evaluate Closure without `->`: the items of the closure it is given, defined in this graph
-            closure = positional[0][0] if positional else None
-            sig = self.signatures.get(closure.node) if isinstance(closure, Out) else None
-            if sig is None:
-                self.error(c, f"{c.name}: closure signature is not known here; declare its items: "
-                              f"{c.name}(x: Float = …) -> (r: Float)")
+            found = self.closure_items(c, positional, named)
+            if found is None:
                 return None
-            items, outs, sig_options = sig
-            options = dict(sig_options)
-            node.out_items = outs
-            values = []
-            for a, v in named:
-                if isinstance(v, (Empty, Typed)):
-                    self.error(a, f"'{a.name}': when given a type, outputs must also be declared: {c.name}(…) -> (…)")
-                    return None
-                if a.options:
-                    self.error(a, f"'{a.name}': when given options, outputs must also be declared: {c.name}(…) -> (…)")
-                    return None
-                name = next((n for n, _t in items if key(n) == key(a.name)), None)
-                if name is None:
-                    self.error(a, f"closure has no input '{a.name}'; inputs: "
-                                  f"{', '.join(n for n, _t in items) or 'none'}")
-                elif v is not None and not (isinstance(v, Sym) and v.name == NO_VALUE):
-                    values.append((name, v, a))
+            items, values, options, node.out_items = found
         if items is None:
             return None
         if c.outputs is not None:
@@ -1302,20 +1242,92 @@ class GraphChecker:
         if spec.bl_idname not in (SEPARATE_BUNDLE, CLOSURE_TO_LIST):
             node.items = items
         node.item_options = options
+        return self.signature_node(c, spec, node, positional, values, fixed)
 
+    def signature_args(self, c, piped):
+        """([(value, at)] by position, the piped value first; [(arg, zone value)] by name)."""
+        positional = [(piped, c)] if piped is not None else []
+        named = []
+        for a in c.args:
+            if a.name is None:
+                positional.append((None if is_no_value(a.value) else self.eval(a.value), a.value))
+            else:
+                named.append((a, self.zone_value(a)))
+        return positional, named
+
+    def too_many_positional(self, c, spec, at):
+        if spec.bl_idname in SIGNATURE_USAGE:
+            usage = SIGNATURE_USAGE[spec.bl_idname]
+            what = "the bundle alone" if spec.bl_idname == SEPARATE_BUNDLE else "Count and Closure"
+            self.error(at, f"{usage.split('(')[0]} takes {what}: {usage} -> (name: Type, …)")
+        else:
+            self.error(at, f"{c.name}: items are passed by name, {c.name}(…, name: value)")
+
+    def fixed_inputs(self, c, spec, node, positional, named, fixed):
+        """The values of the fixed inputs of a Separate Bundle or a Closure to List, by position or by
+        name: [(value, at) or None] for each; None after an error. Their items are declared after `->`."""
+        sockets = self.schema.sockets(self.g.kind, spec, node.props)[0][:fixed]
+        given = [None] * fixed
+        if spec.bl_idname == CLOSURE_TO_LIST and len(positional) == 1 and not named:
+            # One value: the closure goes to Closure, anything else to Count
+            given[1 if value_type(positional[0][0]) == "Closure" else 0] = positional[0]
+        else:
+            given[:len(positional)] = positional
+        usage = SIGNATURE_USAGE[spec.bl_idname]
+        for a, v in named:
+            sock = find_socket(sockets, a.name)
+            if not isinstance(sock, Socket):
+                self.error(a, f"{spec.name} declares items after '->': {usage} -> (name: Type, …)")
+                return None
+            at = sockets.index(sock)
+            if given[at] is not None:
+                self.error(a, f"input '{a.name}' given twice")
+                return None
+            given[at] = (v, a.value)
+        if c.outputs is None:
+            self.error(c, f"{spec.name} declares items: {usage} -> (name: Type, …)")
+            return None
+        return given
+
+    def closure_items(self, c, positional, named):
+        """Evaluate Closure without `->`: (items, values, item options, output items) of the closure
+        it is given, defined in this graph; None after an error."""
+        closure = positional[0][0] if positional else None
+        sig = self.signatures.get(closure.node) if isinstance(closure, Out) else None
+        if sig is None:
+            self.error(c, f"{c.name}: closure signature is not known here; declare its items: "
+                          f"{c.name}(x: Float = …) -> (r: Float)")
+            return None
+        items, outs, options = sig
+        values = []
+        for a, v in named:
+            if isinstance(v, (Empty, Typed)):
+                self.error(a, f"'{a.name}': when given a type, outputs must also be declared: {c.name}(…) -> (…)")
+                return None
+            if a.options:
+                self.error(a, f"'{a.name}': when given options, outputs must also be declared: {c.name}(…) -> (…)")
+                return None
+            name = next((n for n, _t in items if key(n) == key(a.name)), None)
+            if name is None:
+                self.error(a, f"closure has no input '{a.name}'; inputs: "
+                              f"{', '.join(n for n, _t in items) or 'none'}")
+            elif v is not None and not (isinstance(v, Sym) and v.name == NO_VALUE):
+                values.append((name, v, a))
+        return items, values, dict(options), outs
+
+    def signature_node(self, c, spec, node, positional, values, fixed):
+        """The node of a signature call, numbered once its arguments have made their own nodes, its
+        fixed inputs and its items linked."""
         sides = SIGNATURE_NODES[spec.bl_idname]
         fixed_inputs, fixed_outputs = self.schema.sockets(self.g.kind, spec, node.props)
         inputs = fixed_inputs[:sides["inputs"][0]] + item_sockets(node.items or [])
         outputs = fixed_outputs[:sides["outputs"][0]] + item_sockets(node.out_items or [])
         node.n_inputs, node.n_outputs = len(inputs), len(outputs)
-        # Numbered once its arguments have made their own nodes
         node.id = f"n{len(self.nodes)}"
         self.nodes.append(node)
         for pos, sock in zip(positional, inputs):
-            if pos is not None:
-                v, a = pos
-                if v is not None:
-                    self.connect(node, sock, v, a, c.name)
+            if pos is not None and pos[0] is not None:
+                self.connect(node, sock, pos[0], pos[1], c.name)
         names = [n for n, _t in node.items or []]
         for name, v, a in values:
             self.connect(node, inputs[fixed + names.index(name)], v, a, c.name)
@@ -2247,6 +2259,8 @@ def plus_terms(e):
     return [e]
 
 
+# How a node that declares its items after `->` takes its fixed inputs
+SIGNATURE_USAGE = {SEPARATE_BUNDLE: "SeparateBundle(b)", CLOSURE_TO_LIST: "ClosureToList(count, closure)"}
 # The sockets a tuple of numbers can set; a Color takes (r, g, b) too, its alpha 1
 TUPLE_SOCKETS = ("Vector", "Color", "Rotation")
 # The settings that choose a node's socket types, and their values for a tuple
