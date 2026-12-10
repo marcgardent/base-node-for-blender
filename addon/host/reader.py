@@ -80,15 +80,15 @@ SIGNATURE_READ = {COMBINE_BUNDLE: ("bundle_items", None), SEPARATE_BUNDLE: (None
                   EVALUATE_CLOSURE: ("input_items", "output_items"), CLOSURE_TO_LIST: (None, "list_items")}
 
 
-def export_tree(tree, portable=False, name=None):
+def export_tree(tree, portable=False, name=None, readers=None):
     """(text, warnings) for a node group and every group it calls, callees first.
 
     `portable` writes a text that builds in any file: see read_tree. `name`, when given, is
-    the name the text gives the tree's own graph.
+    the name the text gives the tree's own graph. `readers`, a list when given, is filled as read_tree fills it.
     """
     holders = {}
     with BlenderSchema() as schema:
-        file, warnings = read_tree(tree, schema, holders, portable)
+        file, warnings = read_tree(tree, schema, holders, portable, readers)
     if name is not None:
         file.graphs[-1].name = name  # callees first: the tree's own graph is the last one
     notes = comments.notes_of(tree)
@@ -99,9 +99,11 @@ def export_tree(tree, portable=False, name=None):
     return (head + "\n" if head else "") + header + uses + comments.write(to_source(file), file, holders), warnings
 
 
-def read_tree(tree, schema, holders=None, portable=False):
+def read_tree(tree, schema, holders=None, portable=False, readers=None):
     """(ast.File, warnings) for a node group and the groups it calls.
 
+    `readers`, a list when given, is given (ast.Graph, its tree, its GraphReader) for each graph written:
+    what the .bnl needs to tell which node each expression stands for (host/canvas.py).
     `holders`, when given, is filled with what holds the comments of each statement: see comments.write.
     `portable` writes only the uses another file finds too, those of the bundled standard library:
     the groups of any other module are written in the text, as the tree's own callees are.
@@ -146,6 +148,8 @@ def read_tree(tree, schema, holders=None, portable=False):
         # writes for it (`sdf circle (Shader)`), and one a use writes by the name of its module's graph
         reader.call_name = lambda callee: graph_name(callee) if written_by(callee) is not None else callee.name
         graph = reader.read()
+        if readers is not None:
+            readers.append((graph, t, reader))
         if holders is not None:
             holders.update(reader.holders)
         # The groups its nodes call are exported with it
@@ -247,6 +251,8 @@ class GraphReader:
         self.warnings = warnings
         self.index = {n.name: i for i, n in enumerate(tree.nodes)}
         self.exprs = {}
+        self.accesses = {}  # name of a Separate XYZ written as v.x -> the Member expressions it is
+        self.rewritten = {}  # id of a node's expression -> the one the text writes in its place (a pipe's head)
         self.chain_heads = set()  # ids of calls whose first argument is a geometry (or image) name
         self.opened = set()  # frames written as blocks so far
         self.aliases = {}  # node name -> the key of each of its items, see item_aliases
@@ -847,7 +853,10 @@ class GraphReader:
             i = [s for s in node.outputs if s.type != "CUSTOM"].index(sock)
             return ast.Ref(self.param_keys[i], 0, 0)
         if node.name in self.separates:
-            return member(self.use(*self.separates[node.name]), COMPONENT[sock.identifier])
+            access = member(self.use(*self.separates[node.name]), COMPONENT[sock.identifier])
+            # The accesses a Separate XYZ is written as: the .bnl places it at the first of them
+            self.accesses.setdefault(node.name, []).append(access)
+            return access
         outputs = [s for s in node.outputs if not s.is_unavailable and s.type != "CUSTOM"]
         if node.name in self.bound:
             target = ast.Ref(self.bound[node.name], 0, 0)
@@ -1350,6 +1359,7 @@ class GraphReader:
                 # The chain starts from the inner call's own geometry
                 inner = ast.Call(first.name, first.args[1:], 0, 0, type_args=first.type_args,
                                  settings=first.settings)
+                self.rewritten[id(first)] = inner
                 first = ast.Pipe(first.args[0].value, inner if socket is None else ast.Member(inner, socket, 0, 0), 0, 0)
             elif socket is not None:
                 first = ast.Member(first, socket, 0, 0)

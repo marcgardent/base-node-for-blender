@@ -147,6 +147,11 @@ jobs:
         run: >-
           ~/blender/blender --background --factory-startup --gpu-backend opengl --python-exit-code 1
           --python addon/tests/test_extension.py
+      - name: Run the .bnl round trip (code and layout back as they were)
+        if: success() || failure()
+        run: >-
+          ~/blender/blender --background --factory-startup --gpu-backend opengl --python-exit-code 1
+          --python addon/tests/test_bnl.py
       - name: Check the backend the reference reads (nodes, stdlib per kind of tree)
         if: success() || failure()
         run: >-

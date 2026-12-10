@@ -64,6 +64,8 @@ class Node:
     # A ramp's or curves' property -> what the text gives it: {"stops": [(position, rgba)], "options": {…}}
     # for a ramp, {"curves": {channel number: [(x, y, handle)]}, "options": {…}} for curves
     data: dict = field(default_factory=dict)
+    # The expression or statement of the text that made it: where the .bnl places it (bnl.addresses)
+    origin: object = field(default=None, compare=False, repr=False)
 
 
 @dataclass
@@ -74,6 +76,7 @@ class Frame:
     parent: str | None = None
     line: int = 0
     col: int = 0
+    origin: object = field(default=None, compare=False, repr=False)  # the block of the text that opened it
 
 
 @dataclass
@@ -120,6 +123,7 @@ class Graph:
     types: list | None = None
     # …and, for each type parameter, the positions of the inputs of that type: Tree → Text infers from them
     type_inputs: list | None = None
+    origin: object = field(default=None, compare=False, repr=False)  # the graph of the text
 
     def keys(self, side):
         return self.input_keys if side == "INPUT" else self.output_keys

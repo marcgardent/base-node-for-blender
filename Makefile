@@ -52,6 +52,7 @@ addon-lang: ## Link the modules of the core into addon/lang/, which the add-on e
 
 test-blender: addon-lang ## Blender add-on tests, and the backend the reference reads checked against Blender
 	$(BLENDER_RUN) addon/tests/test_extension.py
+	$(BLENDER_RUN) addon/tests/test_bnl.py
 	$(BLENDER_RUN) addon/tests/export_backend.py -- --check
 
 test-promised: ## make test-blender and make test-libraries with each Blender of BLENDERS (the promised versions)

@@ -781,6 +781,7 @@ class GraphChecker:
         group = self.group_name(g)
         graph = ir.Graph(g.kind, group, [(p.name, p.type) for p in g.params],
                          [(o.name, o.type) for o in g.outputs], self.nodes, g.line, g.col, self.frames, defaults)
+        graph.origin = g
         if group != g.name:
             graph.called_as = g.name  # a module's graph in a group of another name: see Modules.name_groups
         graph.options = self.options()
@@ -1055,6 +1056,8 @@ class GraphChecker:
                 # A repeat body has placed its own nodes, frames included
                 if n.frame is None:
                     n.frame = frame
+                if n.origin is None:
+                    n.origin = stmt.value
 
     def frame_stmt(self, f, gout, parent):
         color = None
@@ -1071,7 +1074,7 @@ class GraphChecker:
                 return
             self.statements(f.body, gout, known)
             return
-        frame = ir.Frame(f"f{len(self.frames)}", f.label, color, parent, f.line, f.col)
+        frame = ir.Frame(f"f{len(self.frames)}", f.label, color, parent, f.line, f.col, origin=f)
         self.frames.append(frame)
         if f.body:
             # A note is not continued: the frames around statements are
@@ -1710,6 +1713,15 @@ class GraphChecker:
     # Expressions
 
     def eval(self, e):
+        """The value of an expression; the nodes it makes, and no inner expression made, have it as origin."""
+        created = len(self.nodes)
+        value = self.value(e)
+        for n in self.nodes[created:]:
+            if n.origin is None:
+                n.origin = e
+        return value
+
+    def value(self, e):
         if isinstance(e, ast.Number):
             return Lit(e.value, "Int" if e.is_int else "Float")
         if isinstance(e, ast.String):
