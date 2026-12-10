@@ -263,55 +263,85 @@ class GraphReader:
         self.warnings.append(f"{self.name}: {message}")
 
     def read(self):
-        tree = self.tree
         if self.kind is None:
-            raise ValueError(f"{tree.name} is not a readable node tree")
-        # (side, interface socket identifier) -> its Param: an input and an output may share an identifier
-        written = {}
-        for io in ("INPUT", "OUTPUT"):
-            for item in tree.interface.items_tree:
-                if item.item_type == "SOCKET" and item.in_out == io:
-                    p = self.param(item)
-                    written[(io, item.identifier)] = self.defaults(p, item) if io == "INPUT" else p
-            for ident, k in socket_keys(tree, io).items():
-                if k != key(written[(io, ident)].name):
-                    written[(io, ident)].alias = k
-        param_tree, output_tree = self.interface(written)
+            raise ValueError(f"{self.tree.name} is not a readable node tree")
+        param_tree, output_tree = self.interface(self.interface_params())
         params, outputs = ast.flatten(param_tree), ast.flatten(output_tree)
         self.param_keys = [p.key for p in params]
         paneled = any(isinstance(i, ast.Panel) for i in output_tree)
         single = len(outputs) == 1 and outputs[0].name == outputs[0].type and not outputs[0].options and not paneled
-
         self.incoming = self.resolve_links()
+        out, outputs, single = self.group_output(outputs, single)
+        reached = self.reached(out)
+        uses = self.count_uses(reached)
+        self.inline_separates(reached, uses)
+        self.bind(reached, out, uses)
+        self.outer = self.outer_names(reached)
+        graph = ast.Graph(self.kind, self.name, params, outputs, single, self.body(out, outputs, single), 0, 0)
+        self.holders[id(graph)] = (self.tree, "")
+        if any(isinstance(i, ast.Panel) for i in param_tree):
+            graph.param_tree = param_tree
+        if paneled:
+            graph.output_tree = output_tree
+        graph.settings = self.settings()
+        if self.tree.description:
+            graph.description = self.tree.description
+        self.unwritten()
+        return graph
+
+    def interface_params(self):
+        """{(side, interface socket identifier): its Param}: an input and an output may share an
+        identifier."""
+        written = {}
+        for io in ("INPUT", "OUTPUT"):
+            for item in self.tree.interface.items_tree:
+                if item.item_type == "SOCKET" and item.in_out == io:
+                    p = self.param(item)
+                    written[(io, item.identifier)] = self.defaults(p, item) if io == "INPUT" else p
+            for ident, k in socket_keys(self.tree, io).items():
+                if k != key(written[(io, ident)].name):
+                    written[(io, ident)].alias = k
+        return written
+
+    def group_output(self, outputs, single):
+        """(the output node the graph returns through, its outputs, single): a material's Material
+        Output, else the active Group Output; the other outputs are not written."""
         if self.material is not None:
             out, outputs = self.material_output()
-            single = False
-            outs = [out]  # the other Material Outputs are written as nodes, for their own target
-        else:
-            outs = [n for n in tree.nodes if n.bl_idname == "NodeGroupOutput"]
-            out = next((n for n in outs if n.is_active_output), outs[0] if outs else None)
-        # A zone's output reaches its input even when no link joins them
-        self.pairs = {n.paired_output.name: n for n in tree.nodes
-                      if n.bl_idname in ZONE_INPUTS and n.paired_output is not None}
+            return out, outputs, False
+        outs = [n for n in self.tree.nodes if n.bl_idname == "NodeGroupOutput"]
+        out = next((n for n in outs if n.is_active_output), outs[0] if outs else None)
         others = [n for n in outs if n != out]
         if others:
             self.warn(f"{len(others)} inactive group output(s) not exported; "
                       "their inputs are still written")
+        return out, outputs, single
+
+    def reached(self, out):
+        """The nodes the text writes: those `out` reaches, and those nothing uses (`roots`). A
+        zone's output reaches its input even when no link joins them."""
+        self.pairs = {n.paired_output.name: n for n in self.tree.nodes
+                      if n.bl_idname in ZONE_INPUTS and n.paired_output is not None}
         self.roots = self.dead_roots(self.reach([out]))
         reached = self.reach([out] + self.roots)
         self.zone_of = self.zones(reached)
-
         self.callees = {n.node_tree for n in reached if n.bl_idname in GROUP_NODES and n.node_tree is not None}
-        uses, user = {}, {}
+        return reached
+
+    def count_uses(self, reached):
+        """{node name: how many links read it}; `self.user` gets the last node using each."""
+        uses, self.user = {}, {}
         for n in reached:
             for links in self.incoming.get(n.name, {}).values():
                 for src, _sock in links:
                     uses[src.name] = uses.get(src.name, 0) + 1
-                    user[src.name] = n
-        self.user = user
-        # A Separate XYZ of a vector, a color or an integer vector reads as v.x: it vanishes, and v is written
-        # once per component. The text makes one Separate XYZ per vector: a second one of the same vector
-        # stays a call
+                    self.user[src.name] = n
+        return uses
+
+    def inline_separates(self, reached, uses):
+        """A Separate XYZ of a vector, a color or an integer vector reads as v.x: it vanishes, and
+        v is written once per component. The text makes one Separate XYZ per vector: a second one
+        of the same vector stays a call."""
         self.separates = {}
         separated = set()
         for n in sorted(reached, key=lambda n: self.index[n.name]):
@@ -325,80 +355,75 @@ class GraphReader:
                 self.separates[n.name] = vector[0]
                 src = vector[0][0].name
                 uses[src] = uses.get(src, 0) + uses.get(n.name, 0) - 1
+
+    def bind(self, reached, out, uses):
+        """Name the nodes written as statements of their own, in `self.bound`; `self.taken` holds
+        every name of the text."""
         taken = set(self.param_keys)
         for rout, rin in self.pairs.items():
             if rout in self.zone_of or any(n.name == rout for n in reached):
                 taken.update(self.body_names(rin))
-        self.taken = taken  # every name of the text, the bound ones added below
+        self.taken = taken
         self.bound = {}
         for n in sorted(reached, key=lambda n: self.index[n.name]):
             if n.bl_idname in ("NodeGroupInput", "NodeGroupOutput", *ZONE_INPUTS) or n.name in self.separates \
                     or n == out:
                 continue
-            if n.bl_idname in ZONE_OUTPUTS:
-                # A zone is a block: always a statement of its own
+            if n.bl_idname in ZONE_OUTPUTS or self.own_statement(n, uses):
                 self.bound[n.name] = unique(self.binding_name(n), taken)
-                continue
-            # Written inline, a node would land in its user's frame
-            used_by = user.get(n.name)
-            while used_by is not None and used_by.name in self.separates:
-                used_by = user.get(used_by.name)
-            framed_apart = used_by is not None and frame_name(n) != frame_name(used_by)
-            # Inline, a join in a join would melt into it: `a + b + c` is one node
-            nested = used_by is not None and self.joins(n) and self.joins(used_by)
-            # A node shown otherwise than a new one carries its look on a statement
-            # A constant the builder made for a literal given to an input an implicit field feeds is
-            # that literal again, in place (Builder.literal_node)
-            in_place = n.get(LITERAL) and uses.get(n.name, 0) == 1
-            if uses.get(n.name, 0) > 1 or self.hand_named(n) or framed_apart or nested or n in self.roots \
-                    or self.look(n) or self.constant(n) is not None and not in_place or comments.KEY in n:
-                self.bound[n.name] = unique(self.binding_name(n), taken)
-        self.outer = self.outer_names(reached)
 
-        body = []
-        fields = []
-        if out is not None:
-            out_inputs = [s for s in out.inputs if s.type != "CUSTOM"]
-            if self.material is not None:
-                # A material's outputs are some of the Material Output's sockets, by key
-                out_inputs = [s for s in out_inputs if snake(s.name) in {o.key for o in outputs}]
-            # A name two outputs share is no name: each goes by its key, the second by its alias
-            shared = [o.name for o in outputs]
-            for sock, o in zip(out_inputs, outputs):
-                links = self.incoming.get(out.name, {}).get(sock.identifier)
-                name = o.alias or (o.name if shared.count(o.name) == 1 else o.key)
-                if links:
-                    fields.append((name, self.use(*links[0])))
-                elif self.material is None:
-                    # The value of an output nothing feeds, which a shader group gives: written when
-                    # it is not the one a new output starts with
-                    value = self.output_value(sock)
-                    if value is not None:
-                        fields.append((name, value))
-        for name in self.statement_order(None):
-            node = self.tree.nodes[name]
-            body.append((node, self.assign(node)))
+    def own_statement(self, n, uses):
+        """Whether a node is a statement of its own rather than written inline where it is used:
+        used more than once, named by hand, in another frame than its user (inline, it would land
+        in its user's frame), a join in a join (inline it would melt into it: `a + b + c` is one
+        node), unused, shown otherwise than a new node, a constant, or holding a comment. A constant
+        the builder made for a literal (Builder.literal_node) is that literal again, in place."""
+        used_by = self.user.get(n.name)
+        while used_by is not None and used_by.name in self.separates:
+            used_by = self.user.get(used_by.name)
+        framed_apart = used_by is not None and frame_name(n) != frame_name(used_by)
+        nested = used_by is not None and self.joins(n) and self.joins(used_by)
+        in_place = n.get(LITERAL) and uses.get(n.name, 0) == 1
+        return bool(uses.get(n.name, 0) > 1 or self.hand_named(n) or framed_apart or nested or n in self.roots
+                    or self.look(n) or self.constant(n) is not None and not in_place or comments.KEY in n)
+
+    def body(self, out, outputs, single):
+        """The statements of the graph, framed, and its return: a tree with no Group Output node
+        has none."""
+        fields = self.return_fields(out, outputs)
+        body = [(self.tree.nodes[name], self.assign(self.tree.nodes[name])) for name in self.statement_order(None)]
         if single and fields:
             value = fields[0][1]
         else:
             value = ast.Record([ast.Arg(n, v, 0, 0) for n, v in fields], 0, 0)
-        # A tree with no Group Output node has no return
         if out is not None or self.material is not None:
             body.append((out, ast.Return(value, 0, 0, self.looked(out) if out is not None else None)))
         body = self.framed(body)
         self.continuations(body)
         self.frame_comments(body)
-        graph = ast.Graph(self.kind, self.name, params, outputs, single, body, 0, 0)
-        self.holders[id(graph)] = (tree, "")
-        if any(isinstance(i, ast.Panel) for i in param_tree):
-            graph.param_tree = param_tree
-        if paneled:
-            graph.output_tree = output_tree
-        graph.settings = self.settings()
-        if tree.description:
-            graph.description = tree.description
-        self.unwritten()
-        return graph
+        return body
+
+    def return_fields(self, out, outputs):
+        """(name, value) of each output the graph returns. A name two outputs share is no name: each
+        goes by its key, the second by its alias. An output nothing feeds, which a shader group
+        gives, is written when it is not the value a new output starts with."""
+        if out is None:
+            return []
+        out_inputs = [s for s in out.inputs if s.type != "CUSTOM"]
+        if self.material is not None:
+            out_inputs = [s for s in out_inputs if snake(s.name) in {o.key for o in outputs}]
+        shared = [o.name for o in outputs]
+        fields = []
+        for sock, o in zip(out_inputs, outputs):
+            links = self.incoming.get(out.name, {}).get(sock.identifier)
+            name = o.alias or (o.name if shared.count(o.name) == 1 else o.key)
+            if links:
+                fields.append((name, self.use(*links[0])))
+            elif self.material is None:
+                value = self.output_value(sock)
+                if value is not None:
+                    fields.append((name, value))
+        return fields
 
     def material_output(self):
         """(the Material Output the return stands for, the outputs it writes): its linked
@@ -1162,55 +1187,88 @@ class GraphReader:
     def call(self, node):
         group = node.bl_idname in GROUP_NODES
         spec = None if group else self.spec(node)
+        if group and node.node_tree is None:
+            # Without a tree a Group node has no socket: nothing in or out to write
+            self.warn(f"'{node.name}': Group node with no tree, written as Group()")
+            return ast.Call("Group", [], 0, 0)
+        name = self.callee(node, group, spec)
+        props, data, prop_defaults = self.changed_settings(node, spec)
+        sugared = self.sugared(node, spec, props)
+        if sugared is not None:
+            return sugared
+        args, written, geometry_first = self.arguments(node, name, group, self.input_defaults(node, group, spec, props),
+                                                       props)
+        incoming = self.incoming.get(node.name, {})
+        if spec is not None and spec.bl_idname == SWITCH and SWITCH_PROP in spec.props:
+            self.switch_type(node, spec, incoming, written, props, prop_defaults)
+        settings = self.call_settings(node, spec, props, data) if spec is not None else []
+        type_args = self.template_types(node, incoming, written) if group else None
+        call = ast.Call(name, args, 0, 0, type_args=type_args, settings=settings)
+        if not (geometry_first and args and args[0].name is None):
+            return call
+        return self.piped_call(call)
+
+    def callee(self, node, group, spec):
+        """The name a node's call goes by; a node the text cannot write yet is warned of."""
         if group:
-            if node.node_tree is None:
-                # Without a tree a Group node has no socket: nothing in or out to write
-                self.warn(f"'{node.name}': Group node with no tree, written as Group()")
-                return ast.Call("Group", [], 0, 0)
-            name = key(self.call_name(node.node_tree))
-        elif spec is None:
+            return key(self.call_name(node.node_tree))
+        if spec is None:
             name = ui_name(node.bl_idname) or text_name(node.bl_idname)
             self.warn(f"{name} ('{node.name}') is not yet supported in text")
-        else:
-            name = spec.name
-            if has_items(node) and node.bl_idname not in ITEM_NODES:
-                self.warn(f"{name} ('{node.name}') has manually added sockets, "
-                          "not yet supported in text")
+            return name
+        if has_items(node) and node.bl_idname not in ITEM_NODES:
+            self.warn(f"{spec.name} ('{node.name}') has manually added sockets, "
+                      "not yet supported in text")
+        return spec.name
 
-        args = []
-        props = {}
-        data = {}  # property -> the Ramp or Curve(s) call of a ramp or curves a new node has not
-        if spec is not None:
-            fresh = self.schema.fresh_data(self.kind, spec) if spec.data else {}
-            for p in spec.data.values():
-                value = data_value(getattr(node, p.name))
-                if not same(value, fresh[p.name]):
-                    data[p.name] = data_literal(p, value, fresh[p.name])
-            _values, prop_defaults = self.schema.defaults(self.kind, spec, {})
-            for p in spec.props.values():
-                value = prop_value(node, p.name)
-                if p.name in ALWAYS or not same(value, prop_defaults.get(p.name)):
-                    props[p.name] = value
-        if spec is not None and spec.bl_idname == JOIN and not props:
-            joined = self.join(node)
-            if joined is not None:
-                return joined
-        if spec is not None and spec.bl_idname in FORMULA_NODES:
-            formula = self.formula(node, spec, props)
-            if formula is not None:
-                return formula
-        if spec is not None and spec.bl_idname in (SWITCH, MIX, MIX_SHADER):
-            ternary = self.ternary(node, spec, props)
-            if ternary is not None:
-                return ternary
+    def changed_settings(self, node, spec):
+        """(props, data, prop defaults): the settings of a node that a new one does not hold, and
+        the Ramp or Curve(s) call of each ramp or curves that a new node does not have."""
+        props, data, prop_defaults = {}, {}, {}
+        if spec is None:
+            return props, data, prop_defaults
+        fresh = self.schema.fresh_data(self.kind, spec) if spec.data else {}
+        for p in spec.data.values():
+            value = data_value(getattr(node, p.name))
+            if not same(value, fresh[p.name]):
+                data[p.name] = data_literal(p, value, fresh[p.name])
+        _values, prop_defaults = self.schema.defaults(self.kind, spec, {})
+        for p in spec.props.values():
+            value = prop_value(node, p.name)
+            if p.name in ALWAYS or not same(value, prop_defaults.get(p.name)):
+                props[p.name] = value
+        return props, data, prop_defaults
+
+    def sugared(self, node, spec, props):
+        """The node written as an operator rather than a call: a join, a formula, a ternary; or None."""
+        if spec is None:
+            return None
+        if spec.bl_idname == JOIN and not props:
+            return self.join(node)
+        if spec.bl_idname in FORMULA_NODES:
+            return self.formula(node, spec, props)
+        if spec.bl_idname in (SWITCH, MIX, MIX_SHADER):
+            return self.ternary(node, spec, props)
+        return None
+
+    def input_defaults(self, node, group, spec, props):
+        """{input identifier: the value a new node of these settings holds}."""
         if group:
-            defaults = {i.identifier: snapshot(i) for i in node.node_tree.interface.items_tree
-                        if i.item_type == "SOCKET" and i.in_out == "INPUT"}
-        elif spec is not None:
-            defaults, _ = self.schema.defaults(self.kind, spec, props)
-        else:
-            defaults = {}
+            return {i.identifier: snapshot(i) for i in node.node_tree.interface.items_tree
+                    if i.item_type == "SOCKET" and i.in_out == "INPUT"}
+        if spec is not None:
+            return self.schema.defaults(self.kind, spec, props)[0]
+        return {}
 
+    def arguments(self, node, name, group, defaults, props):
+        """(args, written, geometry_first) of a call.
+
+        Every input is named, as nobody can tell an input by its rank, but where a name cannot be
+        written: the items of a switch (IndexSwitch(0, a, b)) and the values of a multi-input, and
+        the inputs before them. The geometry (or image) a node works on comes first, unnamed: the
+        pipe's. `written` maps a socket identifier to (its values, whether linked): what a
+        template's call infers from."""
+        args = []
         inputs = [s for s in node.inputs if not s.is_unavailable and s.type != "CUSTOM"]
         incoming = self.incoming.get(node.name, {})
         shape = ITEM_NODES.get(node.bl_idname)
@@ -1223,10 +1281,7 @@ class GraphReader:
             fresh = fresh_item_options(node.bl_idname, made)
             item_of = {s.identifier: (i, f) for s, i, f in zip(every, getattr(node, shape.collection), fresh)}
             aliases = self.item_aliases(node)
-        # Every input is named, as nobody can tell an input by its rank, but where a name cannot
-        # be written: the items of a switch (IndexSwitch(0, a, b)) and the values of a multi-input,
-        # and the inputs before them. The geometry (or image) a node works on comes first, unnamed: the pipe's
-        written = {}  # socket identifier -> (its values, whether linked): what a template's call infers from
+        written = {}
         positional = True
         by_position = shape is not None and not shape.named or any(s.is_multi_input for s in inputs)
         geometry_first = False
@@ -1276,21 +1331,17 @@ class GraphReader:
             if sock.is_multi_input:
                 # Every positional value goes to a multi-input: the inputs after it are named
                 positional = False
-        if spec is not None and spec.bl_idname == SWITCH and SWITCH_PROP in spec.props:
-            self.switch_type(node, spec, incoming, written, props, prop_defaults)
-        settings = self.call_settings(node, spec, props, data) if spec is not None else []
+        return args, written, geometry_first
 
-        type_args = self.template_types(node, incoming, written) if group else None
-        call = ast.Call(name, args, 0, 0, type_args=type_args, settings=settings)
-        if not (geometry_first and args and args[0].name is None):
-            return call
-        # Geometry (or an image) passed from call to call reads as a pipe
+    def piped_call(self, call):
+        """A call whose first argument is the geometry (or image) passed from call to call, as a pipe.
+        A node of several outputs passes on the one it picks, in every tree kind:
+        `image |> Glare(…).image |> ColorBalance(…)`, `mesh |> TransferAttributes(…).target |> …`."""
+        args = call.args
         first = args[0].value
-        rest = ast.Call(name, args[1:], 0, 0, type_args=type_args, settings=settings)
+        rest = ast.Call(call.name, args[1:], 0, 0, type_args=call.type_args, settings=call.settings)
         if isinstance(first, ast.Pipe):
             return ast.Pipe(first, rest, 0, 0)
-        # A node of several outputs passes on the one it picks, in every tree kind:
-        # `image |> Glare(…).image |> ColorBalance(…)`, `mesh |> TransferAttributes(…).target |> …`
         socket = first.socket if isinstance(first, ast.Member) and isinstance(first.target, ast.Call) else None
         if socket is not None:
             first = first.target
