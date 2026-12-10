@@ -9,10 +9,12 @@ What a line holds, Blender's attributes:
 
     graph   color_tag, node_width (default_group_node_width)
     node    at (location_absolute), width, name, hide_in / hide_out (the hidden sockets, see
-            socket_key), pins (pin_gizmo), options off (show_options), preview, texture,
+            socket_key), pins / pins_out (pin_gizmo), height, options off (show_options), preview, texture,
+            expand_in / expand_out (show_expanded),
             warnings (warning_propagation), panels (open or closed, each panel of the node),
             active_index and the other ACTIVE_ROWS (the row of a list shown as active); for what has no statement of its own (a Group Input,
-            a zone's input, a reroute): label, color, collapsed, mute; parent (the address of its
+            a zone's input, a reroute): label, custom_color, collapsed, mute; color (exact, used or
+            not) for any node whose color is used or is not a new node's; parent (the address of its
             frame, or none) where the frame differs from the one the code puts it in
     frame   at, size, name, free (shrink off), label_size, text (the Text datablock it shows: its name),
             text_body (its content)
@@ -32,7 +34,9 @@ from ..blender import bnl, ir
 from ..blender.ir import ZONE_INPUTS, ZONE_OUTPUTS
 
 FRAME_LABEL_SIZE = 20  # a new frame's label_size
+NODE_COLOR = 0.608  # each component of a new node's color, used or not
 # Which row of a node's lists the editor shows as active, when not the first
+NODE_HEIGHT = 100.0  # a new node's
 ACTIVE_ROWS = ("active_index", "active_input_index", "active_output_index", "active_generation_index",
                "active_main_index")
 
@@ -95,8 +99,8 @@ def node_places(tree, reader, exprs, scope, rank):
     out = {}
 
     def at(e):
-        while e is not None and id(e) in reader.rewritten:
-            e = reader.rewritten[id(e)]
+        while e is not None and id(e) in reader.rewritten and reader.rewritten[id(e)][0] is e:
+            e = reader.rewritten[id(e)][1]
         return exprs.get(id(e)) if e is not None else None
 
     for node in tree.nodes:
@@ -146,14 +150,19 @@ def node_attrs(node, frame_of, code_frame):
     a = {"at": coords(node.location_absolute)}
     if node.bl_idname != "NodeReroute":
         a["width"] = float(bnl.number(node.width))
+    # Kept by the file, drawn by no editor since 2.8, but there: a node of old files has its own
+    if node.bl_idname != "NodeFrame" and node.height != NODE_HEIGHT:
+        a["height"] = float(bnl.number(node.height))
     a["name"] = node.name
     for side, sockets in (("hide_in", node.inputs), ("hide_out", node.outputs)):
         hidden = tuple(socket_key(s, sockets) for s in sockets if s.hide)
         if hidden:
             a[side] = hidden
-    pinned = tuple(socket_key(s, node.inputs) for s in node.inputs if getattr(s, "pin_gizmo", False))
-    if pinned:
-        a["pins"] = pinned
+    for side, sockets, prop in (("expand_in", node.inputs, "show_expanded"), ("expand_out", node.outputs, "show_expanded"),
+                                ("pins", node.inputs, "pin_gizmo"), ("pins_out", node.outputs, "pin_gizmo")):
+        keys = tuple(socket_key(s, sockets) for s in sockets if getattr(s, prop, False))
+        if keys:
+            a[side] = keys
     if not node.show_options:
         a["options"] = bnl.Word("off")
     if node.show_preview:
@@ -173,11 +182,14 @@ def node_attrs(node, frame_of, code_frame):
         a["parent"] = bnl.Place(frame_of[node.parent.name])
     if getattr(node, "warning_propagation", "ALL") != "ALL":
         a["warnings"] = bnl.Word(node.warning_propagation)
+    # Exact, used or not: the code's #rrggbb has 8 bits a channel
+    if node.use_custom_color or any(bnl.number(c) != bnl.number(NODE_COLOR) for c in node.color):
+        a["color"] = tuple(float(bnl.number(c)) for c in node.color)
     if own_look(node):
         if node.label:
             a["label"] = node.label
         if node.use_custom_color:
-            a["color"] = tuple(float(bnl.number(c)) for c in node.color)
+            a["custom_color"] = True
         if node.hide:
             a["collapsed"] = True
         if node.mute:
@@ -211,14 +223,18 @@ def wires(tree, places):
     Input than the first, or muted."""
     first_input = next((n for n in tree.nodes if n.bl_idname == "NodeGroupInput"), None)
     out = []
+    # From tree.links alone: a socket's links wait for the tree's update, which a tree just built
+    # has not had
+    into = {l.to_node.name: l for l in tree.links if l.to_node.bl_idname == "NodeReroute"}
+    feeding = {l.from_node.name for l in tree.links}
     ends = [l for l in tree.links if l.to_node.bl_idname != "NodeReroute"]
     # A reroute nothing goes out of ends a wire of its own
-    ends += [r.inputs[0].links[0] for r in tree.nodes
-             if r.bl_idname == "NodeReroute" and not r.outputs[0].links and r.inputs[0].links]
+    ends += [into[r.name] for r in tree.nodes
+             if r.bl_idname == "NodeReroute" and r.name not in feeding and r.name in into]
     for last in ends:
         chain = [last]
-        while chain[0].from_node.bl_idname == "NodeReroute" and chain[0].from_node.inputs[0].links:
-            chain.insert(0, chain[0].from_node.inputs[0].links[0])
+        while chain[0].from_node.bl_idname == "NodeReroute" and chain[0].from_node.name in into:
+            chain.insert(0, into[chain[0].from_node.name])
         source = chain[0].from_node
         through = [l.to_node for l in chain[:-1]]
         muted = tuple(i for i, l in enumerate(chain) if l.is_muted)
@@ -324,9 +340,6 @@ def order(lines, graphs):
         g.nodes[:] = [n for _, _, n in sorted(zip(keys, range(len(keys)), g.nodes))]
 
 
-PLACE = re.compile(r"^(?P<address>.*?)(?:\((?P<socket>.*)\))?$")
-
-
 def apply(lines, graphs, made, built):
     """Put the canvas of the .bnl lines back on the trees just built: `graphs` the ir.Graphs,
     `made` the builder's {graph name: (nodes, frames)}, `built` {graph name: tree}. A line that
@@ -358,6 +371,12 @@ def apply_graph(lines, g, tree, nodes, frames):
             idname = pseudo(line.place)
             if idname is not None:
                 placed[line.place] = tree.nodes.new(idname)
+    # A tree with no Group Input: the code's one goes when nothing comes out of it
+    first = f"{bnl.graph_place(g.origin.name)}::{bnl.INPUT}"
+    if any(l.kind == "graph" for l in lines) and not any(l.kind == "node" and l.place == first for l in lines):
+        made = placed.pop(first, None)
+        if made is not None and made.name not in {l.from_node.name for l in tree.links}:
+            tree.nodes.remove(made)
     names = {}
     for line in lines:
         if line.kind == "graph":
@@ -375,6 +394,12 @@ def apply_graph(lines, g, tree, nodes, frames):
     for line in lines:
         if line.kind == "wire":
             wire_apply(tree, line, placed)
+    # A Group Input of the code's that the wires left with nothing coming out: the tree had none there
+    kept = set(placed.values())
+    feeding = {l.from_node.name for l in tree.links}
+    for made in [n for n in tree.nodes if n.bl_idname == "NodeGroupInput"]:
+        if made not in kept and any(l.kind == "node" for l in lines) and made.name not in feeding:
+            tree.nodes.remove(made)
     for line in lines:
         if line.kind == "node" and line.place in placed:
             sockets_apply(placed[line.place], line.attrs)
@@ -436,8 +461,9 @@ def node_apply(node, a, framed, code_frame, names):
         node.parent = frame
     if "label" in a:
         node.label = a["label"]
-    if "color" in a:
+    if "custom_color" in a:
         node.use_custom_color = True
+    if "color" in a:
         safely(lambda: setattr(node, "color", a["color"][:3]))
     if "collapsed" in a:
         node.hide = True
@@ -445,14 +471,15 @@ def node_apply(node, a, framed, code_frame, names):
         node.mute = True
     if "width" in a:
         safely(lambda: setattr(node, "width", a["width"]))
+    if "height" in a:
+        safely(lambda: setattr(node, "height", a["height"]))
     if "at" in a:
         safely(lambda: setattr(node, "location_absolute", a["at"]))
     if a.get("options") == "off":
         node.show_options = False
-    if "preview" in a:
-        node.show_preview = True
-    if "texture" in a:
-        node.show_texture = True
+    # Off when the line says nothing: some nodes are made with their preview shown (Render Layers)
+    safely(lambda: setattr(node, "show_preview", "preview" in a))
+    safely(lambda: setattr(node, "show_texture", "texture" in a))
     if "warnings" in a:
         safely(lambda: setattr(node, "warning_propagation", a["warnings"]))
     for i, state in enumerate(as_tuple(a.get("panels", ()))):
@@ -466,15 +493,13 @@ def node_apply(node, a, framed, code_frame, names):
 
 
 def sockets_apply(node, a):
-    for side, key in (("inputs", "hide_in"), ("outputs", "hide_out")):
+    for side, key, prop in (("inputs", "hide_in", "hide"), ("outputs", "hide_out", "hide"),
+                            ("inputs", "expand_in", "show_expanded"), ("outputs", "expand_out", "show_expanded"),
+                            ("inputs", "pins", "pin_gizmo"), ("outputs", "pins_out", "pin_gizmo")):
         for k in as_tuple(a.get(key, ())):
             s = find_socket(node, k, side)
             if s is not None:
-                s.hide = True
-    for k in as_tuple(a.get("pins", ())):
-        s = find_socket(node, k, "inputs")
-        if s is not None and hasattr(s, "pin_gizmo"):
-            s.pin_gizmo = True
+                safely(lambda s=s: setattr(s, prop, True))
 
 
 def as_tuple(v):
@@ -485,12 +510,10 @@ def as_tuple(v):
 
 def wire_apply(tree, line, placed):
     points = []
-    for part in line.place.split(" -> "):
-        m = PLACE.match(part)
-        node = placed.get(m.group("address"))
+    for address, ident in bnl.points(line.place):
+        node = placed.get(address)
         if node is None:
             return  # an end or a point the code no longer has: the link stays as the code makes it
-        ident = m.group("socket")
         points.append((node, bnl.parse_value(ident) if ident else None))
     if len(points) < 2:
         return
@@ -502,12 +525,13 @@ def wire_apply(tree, line, placed):
     muted = set(as_tuple(line.attrs.get("muted", ())))
     # The link the code made into that input, from the same output of any Group Input when the
     # source is one: it goes, the wire takes its place, in its place among a multi-input's links
-    order = [l for l in sorted(dst.links, key=lambda l: -l.multi_input_sort_id)]
+    # (tree.links: a socket's links wait for the tree's update)
+    order = sorted((l for l in tree.links if l.to_socket == dst), key=lambda l: -l.multi_input_sort_id)
     replaced = next((l for l in order if same_source(l, src)), None)
     # A reroute's sockets are made again when it is linked: each is looked up after
     prev = src
     for i, (n, _) in enumerate(points[1:-1]):
-        if not n.inputs[0].links:
+        if not any(l.to_socket == n.inputs[0] for l in tree.links):
             mute(tree.links.new(prev, n.inputs[0]), i in muted)
         prev = n.outputs[0]
     last = len(points) - 2

@@ -1743,7 +1743,14 @@ class GraphChecker:
             if left is None:
                 return None
             if isinstance(e.call, ast.Member):
-                return self.member(e.call, self.call(e.call.target, piped=left))
+                out = self.call(e.call.target, piped=left)
+                created = len(self.nodes)
+                # A node made for the access (a Separate XYZ) is the access's
+                value = self.member(e.call, out)
+                for n in self.nodes[created:]:
+                    if n.origin is None:
+                        n.origin = e.call
+                return value
             return self.call(e.call, piped=left)
         if isinstance(e, ast.BinOp) and e.op == "+":
             return self.plus(e)
@@ -1842,7 +1849,12 @@ class GraphChecker:
             if value_type(right) == "Geometry" and v is not None:
                 self.error(s.left, f"'+' joins Geometry, not {value_type(v)}")
                 return None
+            created = len(self.nodes)
             v = self.formula(s, "+", [(v, s.left), (right, s.right)])
+            # Each sum is a node of its own expression, not of the whole chain
+            for n in self.nodes[created:]:
+                if n.origin is None:
+                    n.origin = s
         return v
 
     def join(self, at, terms):

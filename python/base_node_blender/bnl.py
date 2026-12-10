@@ -94,7 +94,7 @@ def in_step(bnl, source):
 
 KINDS = ("graph", "node", "frame", "wire")
 # The attributes that are a word alone; any other takes one value
-FLAGS = {"collapsed", "free", "mute", "preview", "texture"}
+FLAGS = {"collapsed", "custom_color", "free", "mute", "preview", "texture"}
 
 
 @dataclass
@@ -177,7 +177,7 @@ def parse_value(word):
         return int(word)
     if re.fullmatch(r"-?(\d+\.\d*|\.\d+|\d+)(e-?\d+)?", word):
         return float(word)
-    return word
+    return Word(word)
 
 
 def split_commas(text):
@@ -344,14 +344,53 @@ def numbered(places):
     return out
 
 
+def points(place):
+    """The points of a wire's place, `[(address, socket text or None), …]`: split at the ` -> ` and
+    the last `(…)` that are not in a quoted name (`"WPG_1(p1)"::<input>(scale)`)."""
+    parts, quoted, start, i = [], False, 0, 0
+    while i < len(place):
+        c = place[i]
+        if quoted and c == "\\":
+            i += 1
+        elif c == '"':
+            quoted = not quoted
+        elif not quoted and place.startswith(" -> ", i):
+            parts.append(place[start:i])
+            start = i + 4
+            i += 3
+        i += 1
+    parts.append(place[start:])
+    return [split_socket(p) for p in parts]
+
+
+def split_socket(point):
+    """`address(socket)` -> (address, "socket"); a point with no socket -> (point, None)."""
+    quoted, depth, last, i = False, 0, None, 0
+    while i < len(point):
+        c = point[i]
+        if quoted and c == "\\":
+            i += 1
+        elif c == '"':
+            quoted = not quoted
+        elif not quoted and c == "(":
+            if depth == 0:
+                last = i
+            depth += 1
+        elif not quoted and c == ")":
+            depth -= 1
+        i += 1
+    if last is None or not point.endswith(")") or quoted:
+        return point, None
+    return point[:last], point[last + 1:-1]
+
+
 def sort(lines, order):
     """The lines in the printer's order: graphs, then nodes, frames, wires, each in the order of the
     text (`order`: address -> its rank, what is not in it after, by address)."""
     rank = {kind: i for i, kind in enumerate(("graph", "node", "frame", "wire"))}
 
     def key(line):
-        first = line.place.split(" -> ")[0]
-        base = re.sub(r"\(.*$", "", first)
+        base = points(line.place)[0][0]
         return rank[line.kind], order.get(base, len(order)), line.place
 
     return sorted(lines, key=key)
