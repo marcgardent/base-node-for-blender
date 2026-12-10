@@ -2010,48 +2010,92 @@ class GraphChecker:
         spec = None if c.name in self.graphs or self.is_function(c.name) else self.schema.node(self.g.kind, c.name)
         if spec is not None and spec.bl_idname in (COMBINE_BUNDLE, SEPARATE_BUNDLE, EVALUATE_CLOSURE, CLOSURE_TO_LIST):
             return self.signature_call(c, spec, piped)
+        closure = self.called_closure(c, spec)
+        if closure is not None:
+            return self.signature_call(c, closure, piped, target=self.env[c.name])
+        items = self.takes_items(c.name)
+        if not self.call_shape_ok(c, spec, items):
+            return None
+        if self.is_function(c.name):
+            return self.function_call(c, piped)
+        positional, named, failed = self.call_args(c, piped, items)
+        node = ir.Node(f"n{len(self.nodes)}", "", line=c.line, col=c.col)
+        self.implicit = []
+        spec = None if c.name in self.graphs else self.schema.node(self.g.kind, c.name)
+        group = self.existing_group(c) if c.name not in self.graphs and spec is None else None
+        sockets = self.callee_sockets(c, spec, group, node, positional, named)
+        if sockets is None:
+            return None
+        inputs, outputs = sockets
+        node.n_inputs, node.n_outputs = len(inputs), len(outputs)
+        self.nodes.append(node)
+        if failed:
+            named = [(n, v, a) for n, v, a in named if v is not None]
+        # A module's graph built again for another kind of tree was written for its own: its values are
+        # where that tree's canonical form puts them
+        node_call = spec is not None and group is None and c.name not in self.graphs and not self.variant
+        given = self.connect_positional(c, node, inputs, positional, node_call, spec)
+        self.connect_named(c, node, inputs, named, given)
+        for k, field_ in self.implicit:
+            if k not in given:
+                self.error(c, f"{c.name}: give '{k}', which is {field_}() in a geometry tree only")
+        self.implicit = []
+        return Out(node.id, outputs, None, c.name)
+
+    def called_closure(self, c, spec):
+        """The Evaluate Closure spec of a call on a name that holds a closure, when nothing else has
+        that name; else None."""
         if spec is None and c.name not in self.graphs and not self.is_function(c.name) \
                 and self.existing_group(c) is None and isinstance(self.env.get(c.name), Out) \
                 and value_type(self.env[c.name]) == "Closure":
-            # A call on a name that holds a closure, when nothing else has that name: Evaluate Closure
-            evaluate = self.schema.node(self.g.kind, "EvaluateClosure")
-            if evaluate is not None:
-                return self.signature_call(c, evaluate, piped, target=self.env[c.name])
+            return self.schema.node(self.g.kind, "EvaluateClosure")
+        return None
+
+    def call_shape_ok(self, c, spec, items):
+        """Whether what is written around a call's arguments fits what it calls: declared outputs,
+        types of a template, item types, settings. Each misfit is an error."""
         if c.outputs is not None:
             self.error(c, f"'->' declares items of SeparateBundle or EvaluateClosure, not {c.name}")
-            return None
+            return False
         if c.type_args is not None and c.name not in self.graphs:
-            if c.name in self.env:
-                # A name that holds a value where the parser did not know it: `<` compared
-                self.error(c, f"'{c.name}' is a value, not a template: "
-                              f"a comparison goes in parentheses, ({c.name} < {c.type_args[0]})")
-            elif spec is None and not self.unsure and not self.is_function(c.name) \
-                    and self.existing_group(c) is None:
-                # Nothing has that name: `x < y, z > (w)` compares an unknown x as much as it calls it
-                self.unknown(c, c.name)
-            else:
-                self.error(c, f"'{c.name}' is not a template: it takes no type")
-            return None
-        items = self.takes_items(c.name)
+            self.not_a_template(c, spec)
+            return False
         for a in c.args:
             if a.type is not None and not items:
                 self.error(a, f"'{a.name}: {a.type.type} = …' gives an item type: for item nodes, "
                               "zones, or EvaluateClosure")
-                return None
+                return False
         if c.settings and (c.name in self.graphs or self.is_function(c.name) or spec is None
                            and (c.name == EMPTY_GROUP or self.existing_group(c) is not None)):
             # A graph, a group of the file, a function: none has settings, only a node does
             self.error(c.settings[0], f"{c.name} has no settings")
-            return None
-        if self.is_function(c.name):
-            operands = [(piped, c)] if piped is not None else []
-            for a in c.args:
-                if a.name is not None:
-                    self.error(a, f"{c.name} does not take named arguments")
-                    return None
-                operands.append((self.eval(a.value), a.value))
-            return self.formula(c, c.name, operands)
+            return False
+        return True
 
+    def not_a_template(self, c, spec):
+        if c.name in self.env:
+            # A name that holds a value where the parser did not know it: `<` compared
+            self.error(c, f"'{c.name}' is a value, not a template: "
+                          f"a comparison goes in parentheses, ({c.name} < {c.type_args[0]})")
+        elif spec is None and not self.unsure and not self.is_function(c.name) \
+                and self.existing_group(c) is None:
+            # Nothing has that name: `x < y, z > (w)` compares an unknown x as much as it calls it
+            self.unknown(c, c.name)
+        else:
+            self.error(c, f"'{c.name}' is not a template: it takes no type")
+
+    def function_call(self, c, piped):
+        operands = [(piped, c)] if piped is not None else []
+        for a in c.args:
+            if a.name is not None:
+                self.error(a, f"{c.name} does not take named arguments")
+                return None
+            operands.append((self.eval(a.value), a.value))
+        return self.formula(c, c.name, operands)
+
+    def call_args(self, c, piped, items):
+        """(positional, named, failed): the values of the arguments, an item given its type or its
+        type alone; failed when one of them has none."""
         positional = [(piped, c)] if piped is not None else []
         named = []
         failed = False
@@ -2060,70 +2104,61 @@ class GraphChecker:
                 self.error(a, f"'{a.name} as {a.alias}': only item node items take an alias key")
             if a.options and not items:
                 self.error(a, f"'{a.name}(…)': only item node items take options")
-            # An item may be given its type, or be its type alone
             v = self.zone_value(a) if items and a.name is not None else self.eval(a.value)
             failed |= v is None
             if a.name is None:
                 positional.append((v, a.value))
             else:
                 named.append((a.name, v, a))
+        return positional, named, failed
 
-        node = ir.Node(f"n{len(self.nodes)}", "", line=c.line, col=c.col)
-        self.implicit = []
-        spec = None if c.name in self.graphs else self.schema.node(self.g.kind, c.name)
-        group = self.existing_group(c) if c.name not in self.graphs and spec is None else None
+    def callee_sockets(self, c, spec, group, node, positional, named):
+        """(inputs, outputs) of what a call makes, `node` given its type and settings; None on error."""
         if c.name in self.graphs:
             inputs, outputs = self.group_signature(c, node, positional, named)
-            if inputs is None:
-                return None
-        elif group is not None:
+            return None if inputs is None else (inputs, outputs)
+        if group is not None:
             if isinstance(group, list):
                 self.error(c, f"'{c.name}' refers to multiple groups in the file: "
                               f"{', '.join(g.name for g in group)}")
                 return None
             node.bl_idname = GROUP_NODES[self.g.kind]
             node.group = group.name
-            inputs = [Socket(n, k, t) for n, k, t in group.keys("INPUT")]
-            outputs = [Socket(n, k, t) for n, k, t in group.keys("OUTPUT")]
-        elif spec is None and c.name == EMPTY_GROUP:
+            return ([Socket(n, k, t) for n, k, t in group.keys("INPUT")],
+                    [Socket(n, k, t) for n, k, t in group.keys("OUTPUT")])
+        if spec is None and c.name == EMPTY_GROUP:
             if positional or named:
                 self.error(c, f"{EMPTY_GROUP}() is a Group node with no tree: it takes no input")
                 return None
             node.bl_idname = GROUP_NODES[self.g.kind]
-            inputs, outputs = [], []
-        else:
-            if spec is None:
-                if self.unsure:
-                    return None
-                # A node, a graph of the file, or, written in lower case, a function such as sin
-                funcs = sorted(sugar.FUNCS) if c.name[:1].islower() else []
-                nodes = self.schema.node_names(self.g.kind)
-                close = suggest(c.name, nodes, [*self.graphs, *funcs])
-                hint = f"; did you mean {', '.join(close)}?" if close else ""
-                self.error(c, f"unknown node '{c.name}' in a {self.g.kind} tree{hint}")
-                return None
-            node.bl_idname = spec.bl_idname
-            self.settings(c, spec, node)
-            if spec.bl_idname in ITEM_NODES:
-                inputs, outputs = self.item_sockets(c, spec, node, positional, named)
-                if inputs is None:
-                    return None
-            else:
-                self.tuple_type(spec, node, positional, named)
-                self.switch_type(spec, node, positional, named)
-                inputs, outputs = self.schema.sockets(self.g.kind, spec, node.props)
+            return [], []
+        if spec is None:
+            if not self.unsure:
+                self.unknown_node(c)
+            return None
+        node.bl_idname = spec.bl_idname
+        self.settings(c, spec, node)
+        if spec.bl_idname in ITEM_NODES:
+            inputs, outputs = self.item_sockets(c, spec, node, positional, named)
+            return None if inputs is None else (inputs, outputs)
+        self.tuple_type(spec, node, positional, named)
+        self.switch_type(spec, node, positional, named)
+        return self.schema.sockets(self.g.kind, spec, node.props)
 
-        node.n_inputs, node.n_outputs = len(inputs), len(outputs)
-        self.nodes.append(node)
-        if failed:
-            named = [(n, v, a) for n, v, a in named if v is not None]
+    def unknown_node(self, c):
+        """A node, a graph of the file, or, written in lower case, a function such as sin: none."""
+        funcs = sorted(sugar.FUNCS) if c.name[:1].islower() else []
+        nodes = self.schema.node_names(self.g.kind)
+        close = suggest(c.name, nodes, [*self.graphs, *funcs])
+        hint = f"; did you mean {', '.join(close)}?" if close else ""
+        self.error(c, f"unknown node '{c.name}' in a {self.g.kind} tree{hint}")
 
+    def connect_positional(self, c, node, inputs, positional, node_call, spec):
+        """Link the values given by position, in input order; returns the identifiers given. A
+        node's inputs go by name, but those the canonical form leaves unnamed: see unnamed. A value
+        that failed still takes its place: the next ones go to their own inputs."""
         given = set()
         i = 0
-        # A node's inputs go by name, but those the canonical form leaves unnamed: see unnamed
-        # A module's graph built again for another kind of tree was written for its own: its values are
-        # where that tree's canonical form puts them
-        node_call = spec is not None and group is None and c.name not in self.graphs and not self.variant
         free = self.unnamed(spec, inputs) if node_call else None
         args_of = {id(a.value): a for a in c.args if a.name is None}
         for k, (v, a) in enumerate(positional):
@@ -2133,13 +2168,14 @@ class GraphChecker:
             sock = inputs[i]
             if node_call and not free(k, i, v):
                 self.by_name(c, inputs, i, a, args_of.get(id(a)), k, len(positional))
-            # A value that failed still takes its place: the next ones go to their own inputs
             if v is not None:
                 self.connect(node, sock, v, a, c.name)
             given.add(sock.identifier)
             if not sock.multi_input:
                 i += 1
+        return given
 
+    def connect_named(self, c, node, inputs, named, given):
         for name, v, a in named:
             sock = find_socket(inputs, name)
             if isinstance(sock, list):
@@ -2153,12 +2189,6 @@ class GraphChecker:
                 continue
             given.add(sock.identifier)
             self.connect(node, sock, v, a, c.name)
-
-        for k, field_ in self.implicit:
-            if k not in given:
-                self.error(c, f"{c.name}: give '{k}', which is {field_}() in a geometry tree only")
-        self.implicit = []
-        return Out(node.id, outputs, None, c.name)
 
     def unnamed(self, spec, inputs):
         """Whether the k-th value by position, going to the i-th input, may stay unnamed: the canonical
