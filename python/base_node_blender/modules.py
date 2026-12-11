@@ -6,7 +6,7 @@ import dataclasses
 import itertools
 from dataclasses import dataclass
 
-from . import sugar
+from . import records, sugar
 from ._core import BnError, Diagnostic, ast, parse
 from .hints import short_list
 from .lints import deprecated_calls, member_names, precision_warnings, unreturned_warnings
@@ -31,8 +31,9 @@ def check(file, schema, filename="<text>", load=None, warnings=None):
 @dataclass
 class Unit:
     """A checked file: its graphs by key, and every graph it needs, callees first."""
-    graphs: dict  # key -> ast.Graph
+    graphs: dict  # key -> ast.Graph, its records and enums lowered (records.lower)
     order: list   # of ir.Graph, those of its own modules included
+    types: dict = dataclasses.field(default_factory=dict)  # name -> the records and enums it declares
 
 
 def variant_name(name, kind):
@@ -108,6 +109,7 @@ class Modules:
         diags = []
         self.name_groups(file, ident)
         imported = self.imports(file, filename, stack, diags)
+        file = self.lowered(file, filename, imported, diags)
         by_name = {}
         # Graphs are called by their key: "Smooth by Angle" is called as smooth_by_angle(...)
         for g in file.graphs:
@@ -148,7 +150,23 @@ class Modules:
             g.module = ident
         order = self.needed(file.uses, own + variants)
         seen = set()
-        return Unit(by_name, [g for g in order + variants + own if not (g.name in seen or seen.add(g.name))])
+        return Unit(by_name, [g for g in order + variants + own if not (g.name in seen or seen.add(g.name))],
+                    records.module_types(file))
+
+    def lowered(self, file, filename, imported, diags):
+        """The file with its records, enums, `with` and `match` lowered, its graphs keeping the node
+        groups name_groups gave them; the types a module declares come with every use of it."""
+        types = [self.units[id(u)].types for u in file.uses if id(u) in self.units]
+        bundles = self.schema.node("geometry", "StoreBundleItem") is not None
+        before = len(diags)
+        new = records.lower(file, filename, diags, {k: g for k, (g, _u) in imported.items()}, types, bundles)
+        if len(diags) > before:
+            # What a record or an enum would build is not known: checked, it would only say so again
+            raise BnError(diags)
+        for old, g in zip(file.graphs, new.graphs):
+            if id(old) in self.groups:
+                self.groups[id(g)] = self.groups.pop(id(old))
+        return new
 
     def check_template(self, g, callable_, filename, diags, unsure):
         """A template checked once for each of its types: an error of every type is written once,

@@ -5094,6 +5094,196 @@ def test_stdlib_tick_values():
     print(f"   ✓ {len(TICK_VALUES)} values of tick")
 
 
+# The module tick written again with records and enums (core/conformance/tick.bn, version 2.0.0):
+# the values of the module tick, the same, and those only records and enums give
+TICK_RECORDS = LIB_ROOT / "core" / "conformance" / "tick.bn"
+TICK_RECORD_VALUES = {
+    "rising_down": ("tick::rising(Button(now: true, before: false))", True),
+    "rising_held": ("tick::rising(Button(now: true, before: true))", False),
+    "falling_up": ("tick::falling(Button(now: false, before: true))", True),
+    "press_now": ("tick::press(Button(now: true), false).now", False),
+    "press_before": ("tick::press(Button(now: true), false).before", True),
+    "toggle_flips": ("tick::toggle(false, Button(now: true, before: false))", True),
+    "toggle_held": ("tick::toggle(true, Button(now: true, before: true))", True),
+    "timer_ends": ("tick::timer(Timer(left: 0.05, duration: 1.0), 0.1).timer.left", 0.0),
+    "timer_done": ("tick::timer(Timer(left: 0.05, duration: 1.0), 0.1).done", True),
+    "timer_runs": ("tick::timer(Timer(left: 0.5), 0.1).timer.left", 0.4),
+    "timer_not_done": ("tick::timer(Timer(left: 0.5), 0.1).done", False),
+    "timer_idle": ("tick::timer(Timer(), 0.1).done", False),
+    "timer_start": ("tick::timer(Timer(left: 0.3, duration: 2.0), 0.1, start: true).timer.left", 2.0),
+    "timer_keeps": ("tick::timer(Timer(left: 0.3, duration: 2.0), 0.1).timer.duration", 2.0),
+    "cooldown_fires": ("tick::cooldown(Cooldown(), 0.1, true).fired", True),
+    "cooldown_rearms": ("tick::cooldown(Cooldown(), 0.1, true).cooldown.left", 0.25),
+    "cooldown_waits": ("tick::cooldown(Cooldown(left: 0.2), 0.1, true).fired", False),
+    "cooldown_counts": ("tick::cooldown(Cooldown(left: 0.2), 0.1, true).cooldown.left", 0.1),
+    "pulse_phase": ("tick::pulse(Pulse(phase: 0.95), 0.1).pulse.phase", 0.05),
+    "pulse_beats": ("tick::pulse(Pulse(phase: 0.95), 0.1).beat", True),
+    "pulse_quiet": ("tick::pulse(Pulse(phase: 0.2), 0.1).beat", False),
+    "approach_steps": ("tick::approach(0.0, 10.0, 2.0, 0.5)", 1.0),
+    "damp": ("tick::damp(0.0, 1.0, 0.1, 0.1)", 0.5),
+    "spring_velocity": ("tick::spring(Spring(value: 0.0), 1.0, 0.01).velocity", 1.0),
+    "spring_value": ("tick::spring(Spring(value: 0.0), 1.0, 0.01).value", 0.01),
+    "spring_vector": (
+        'tick::"spring vector"(SpringVector(value: (0.0, 0.0, 0.0)), (1.0, 0.0, 0.0), 0.01).value', (0.01, 0.0, 0.0)),
+    "ease_linear": ("tick::ease(Easing.Linear, 0.25)", 0.25),
+    "ease_in": ("tick::ease(Easing.In, 0.5)", 0.25),
+    "ease_out": ("tick::ease(Easing.Out, 0.5)", 0.75),
+    "tween_half": ("tick::tween(Tween(from: 0.0, to: 10.0), 0.5).value", 5.0),
+    "tween_quarter": ("tick::tween(Tween(from: 0.0, to: 10.0), 0.25).value", 1.5625),
+    "tween_eased_in": ("tick::tween(Tween(from: 0.0, to: 10.0, easing: Easing.In), 0.5).value", 2.5),
+    "tween_after": ("tick::tween(Tween(from: 0.0, to: 10.0), 2.0).value", 10.0),
+    "tween_done": ("tick::tween(Tween(from: 0.0, to: 10.0), 2.0).done", True),
+    "tween_elapsed": ("tick::tween(Tween(from: 0.0, to: 10.0, elapsed: 0.25), 0.5).tween.elapsed", 0.75),
+    "advance": ("tick::advance(Rng(seed: 1, tick: 3)).tick", 4.0),
+    "chance_sure": ("tick::chance(Rng(seed: 1, tick: 3), 0, 1.0)", True),
+    "chance_never": ("tick::chance(Rng(seed: 1, tick: 3), 0, 0.0)", False),
+    "circles_touch": (
+        'tick::"circles overlap"(Circle(center: (0.0, 0.0, 0.0)), Circle(center: (1.5, 0.0, 0.0), radius: 0.6))',
+        True),
+    "circles_apart": (
+        'tick::"circles overlap"(Circle(center: (0.0, 0.0, 0.0)), Circle(center: (3.0, 0.0, 0.0), radius: 0.6))',
+        False),
+    "boxes_touch": ('tick::"boxes overlap"(Box(min: (0.0, 0.0, 0.0), max: (1.0, 1.0, 1.0)), '
+                    'Box(min: (0.5, 0.5, 0.5), max: (2.0, 2.0, 2.0)))', True),
+    "boxes_apart": ('tick::"boxes overlap"(Box(min: (0.0, 0.0, 0.0), max: (1.0, 1.0, 1.0)), '
+                    'Box(min: (0.5, 1.5, 0.5), max: (2.0, 2.0, 2.0)))', False),
+    "wrap": ('tick::"wrap position"((1.25, -0.25, 0.5), Box(min: (0.0, 0.0, 0.0), max: (1.0, 1.0, 1.0)))',
+             (0.25, 0.75, 0.5)),
+    "wrap_default_area": ('tick::"wrap position"((1.25, -0.25, 0.5))', (0.25, 0.75, 0.5)),
+    "random": ('tick::"random float"(Rng(seed: 1, tick: 3), 0, 2.0, 5.0)', None),
+    "random_again": ('tick::"random float"(Rng(seed: 1, tick: 3), 0, 2.0, 5.0)', None),
+    "random_next_tick": ('tick::"random float"(tick::advance(Rng(seed: 1, tick: 3)), 0, 2.0, 5.0)', None),
+    "random_other_id": ('tick::"random float"(Rng(seed: 1, tick: 3), 1, 2.0, 5.0)', None),
+}
+
+
+def probe_values(src, values, name):
+    """The values the graph `name` of `src` stores, one named attribute each, on its one point."""
+    from base_node.host import build_source
+
+    built = build_source(src, filename=f"{name}.bn")
+    probe = next(t for t in built if t.name == name)
+    probe.is_modifier = True
+    mesh = bpy.data.meshes.new(name)
+    ob = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(ob)
+    try:
+        ob.modifiers.new("probe", "NODES").node_group = probe
+        evaluated = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+        got = {}
+        for key_, (_, expected) in values.items():
+            item = evaluated.attributes[key_].data[0]
+            got[key_] = tuple(item.vector) if isinstance(expected, tuple) else item.value
+        return got
+    finally:
+        bpy.data.objects.remove(ob)
+        bpy.data.meshes.remove(mesh)
+        for t in built:
+            bpy.data.node_groups.remove(t)
+
+
+def wrong_values(values, got):
+    wrong = []
+    for key_, (_, expected) in values.items():
+        if expected is None:
+            continue
+        want = expected if isinstance(expected, tuple) else (float(expected),)
+        have = got[key_] if isinstance(expected, tuple) else (got[key_],)
+        if any(abs(a - b) > 1e-4 for a, b in zip(have, want)):
+            wrong.append(f"{key_}: {have}, not {want}")
+    return wrong
+
+
+def test_tick_records_values():
+    """The module tick written with records and enums, used from a text by `use tick`, builds in
+    Blender and gives the values of the module tick: a record is a Bundle, an enum an Int."""
+    print("-> Test: the module tick with records and enums...")
+    from base_node.blender import BnError, compile_source
+    from base_node.host.schema import BlenderSchema
+
+    source = TICK_RECORDS.read_text(encoding="utf-8")
+    with BlenderSchema() as schema:
+        bundles = schema.node("geometry", "StoreBundleItem") is not None
+    if not bundles:
+        # Blender 4.5 has no Bundle: a record is refused where it is written, the module with it
+        try:
+            compile_source(source, BlenderSchema(), "tick.bn")
+        except BnError as e:
+            assert any("StoreBundleItem" in d.message or "Bundle" in d.message for d in e.diagnostics), e
+        else:
+            raise AssertionError("a record built where Blender has no Bundle")
+        raise Skip(f"no Bundle in Blender {bpy.app.version_string}: the records are refused")
+    steps = []
+    for key_, (expression, expected) in TICK_RECORD_VALUES.items():
+        value = f"({expression}) ? 1.0 : 0.0" if isinstance(expected, bool) else expression
+        kind = "FLOAT_VECTOR" if isinstance(expected, tuple) else "FLOAT"
+        steps.append(f'    |> StoreNamedAttribute[{kind}](name: "{key_}", value: {value})')
+    src = "\n".join(["use tick", "", "geometry graph tick_records(geometry: Geometry) -> Geometry {",
+                     "  return Points(count: 1)", "    |> PointsToVertices()", *steps, "}"])
+    # The texts of the file come before the stdlib: `use tick` finds this one
+    text = bpy.data.texts.new("tick.bn")
+    text.write(source)
+    try:
+        got = probe_values(src, TICK_RECORD_VALUES, "tick_records")
+    finally:
+        bpy.data.texts.remove(text)
+    wrong = wrong_values(TICK_RECORD_VALUES, got)
+    r = got["random"]
+    if not (2.0 <= r <= 5.0 and r == got["random_again"]
+            and r != got["random_next_tick"] and r != got["random_other_id"]):
+        wrong.append("random float: the same seed, tick and id give one value in [2, 5], others another")
+    assert not wrong, "\n".join(wrong)
+    print(f"   ✓ {len(TICK_RECORD_VALUES)} values of tick with records")
+
+
+RECORDS_PROBE = """record Enemy(hp: Int = 3)
+record Counter(n: Int = 0, step: Int = 2)
+enum Command(Spawn(at: Vector), Quit)
+enum Mode(Idle, Walk, Dash)
+
+geometry graph pick(c: Command) -> Float {
+  return match c { Spawn(at): at.y, Quit: -1.0 }
+}
+
+geometry graph speed(m: Mode = Mode.Walk) -> Float {
+  return match m { Walk: 4.0, Dash: 8.0, _: 0.0 }
+}
+
+geometry graph hurt(enemies: Geometry(record: Enemy)) -> (enemies: Geometry(record: Enemy)) {
+  return (enemies: enemies with (hp: enemies.hp - 1))
+}
+
+geometry graph records_probe(geometry: Geometry) -> Geometry {
+  counted = repeat(3, c: Counter = Counter()) -> {
+    return (c: c with (n: c.n + c.step))
+  }
+  return Points(count: 1)
+    |> PointsToVertices()
+    |> StoreNamedAttribute[INT](name: "hp", value: 3)
+    |> hurt().enemies
+    |> StoreNamedAttribute[FLOAT](name: "spawn_y", value: pick(Command::Spawn(at: (1.0, 2.0, 3.0))))
+    |> StoreNamedAttribute[FLOAT](name: "quit", value: pick(Command.Quit))
+    |> StoreNamedAttribute[FLOAT](name: "dash", value: speed(Mode.Dash))
+    |> StoreNamedAttribute[FLOAT](name: "walk", value: speed())
+    |> StoreNamedAttribute[FLOAT](name: "idle", value: speed(Mode.Idle))
+    |> StoreNamedAttribute[FLOAT](name: "counted", value: counted.c.n)
+}
+"""
+RECORDS_PROBE_VALUES = {"hp": ("", 2.0), "spawn_y": ("", 2.0), "quit": ("", -1.0), "dash": ("", 8.0),
+                        "walk": ("", 4.0), "idle": ("", 0.0), "counted": ("", 6.0)}
+
+
+def test_records_and_enums_build():
+    """An enum with fields and its match, a plain enum and its default, a table's column written,
+    a record carried by a Repeat zone: built in Blender, the values they say."""
+    print("-> Test: records, enums, with and match...")
+    needs_node("geometry", "StoreBundleItem")
+    got = probe_values(RECORDS_PROBE, RECORDS_PROBE_VALUES, "records_probe")
+    wrong = wrong_values(RECORDS_PROBE_VALUES, got)
+    assert not wrong, "\n".join(wrong)
+    print(f"   ✓ {len(RECORDS_PROBE_VALUES)} values of records and enums")
+
+
 def pack_tests():
     """The test_* functions of tests/packs/test_*.py, file by file, in the order they are written.
 
@@ -5184,6 +5374,8 @@ def main():
         test_gltf_export,
         test_engine_variants,
         test_stdlib_tick_values,
+        test_tick_records_values,
+        test_records_and_enums_build,
     ]
     tests += pack_tests()
     from base_node.blender import BnError

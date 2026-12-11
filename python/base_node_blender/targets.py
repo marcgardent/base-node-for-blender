@@ -34,6 +34,7 @@ import sys
 from dataclasses import dataclass, field, fields, is_dataclass
 from pathlib import Path
 
+from . import records
 from ._core import ast
 from .schema import IMPLICIT as SCHEMA_IMPLICIT
 from .schema import CURVE, CURVES, EMPTY_GROUP, RAMP, by_position, is_material, key
@@ -609,6 +610,7 @@ def _call_nodes(name, bound, local, modules, every):
 
 def _graphs(file):
     if isinstance(file, ast.File):
+        file = _lowered(file)
         return file, file.graphs
     graphs = list(file) if isinstance(file, (list, tuple)) else [file]
     return ast.File(graphs=graphs), graphs
@@ -665,8 +667,16 @@ def _module(name, version=None):
         from ._core import parse
 
         path = stdlib_path(name, version)
-        _modules[k] = parse(path.read_text(encoding="utf-8"), str(path)) if path else None
+        _modules[k] = _lowered(parse(path.read_text(encoding="utf-8"), str(path)), version) if path else None
     return _modules[k]
+
+
+def _lowered(file, version=None):
+    """A text with its records, enums, `with` and `match` lowered to the nodes they build (records.lower),
+    the types of the stdlib modules it uses in scope. What cannot be lowered is left as written: a
+    with or a match no node builds."""
+    types = [records.module_types(m) for m in (_module(u.name, version) for u in file.uses) if m is not None]
+    return records.lower(file, imported=types)
 
 
 def version_of(target):
@@ -692,7 +702,7 @@ def _bridges(target):
         if path not in _bridge_files:
             from ._core import parse
 
-            _bridge_files[path] = parse(path.read_text(encoding="utf-8"), str(path)) if path.is_file() else None
+            _bridge_files[path] = _lowered(parse(path.read_text(encoding="utf-8"), str(path))) if path.is_file() else None
         if _bridge_files[path] is not None:
             out[Path(rel).stem] = _bridge_files[path]
     return out
