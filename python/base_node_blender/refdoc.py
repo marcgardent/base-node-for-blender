@@ -1245,19 +1245,25 @@ def sitemap(pages, site):
 
 def build(root, out, core):
     """Write the reference pages of this library's checkout at `root` into `out` (the site's reference/
-    folder), the language's from the checkout of the core at `core`. Returns the paths written."""
+    folder), the language's from the checkout of the core at `core`. Returns the paths written.
+
+    `old` holds the old addresses: (page, where its objects moved, {anchor: address}, label)."""
     root, out, core = Path(root), Path(out), Path(core)
     site = site_url(root)
     manifest = stdlib_manifest(root / "stdlib")
     backend = catalog(root)
     targets = read_targets(root)
-    version = manifest.get("stdlib_version", "")
-    thumbs = thumbnails(root)
-    modules = list(manifest["modules"])
-    MODULES[:] = modules
-    pages, spec, old = [], {}, []
+    MODULES[:] = list(manifest["modules"])
+    spec_ps, spec, spec_old = _spec_part(root, core, targets, backend)
+    node_ps, node_old = _nodes_part(backend, targets)
+    stdlib_ps, stdlib_old, total = _stdlib_part(root, core, manifest, backend, site)
+    pages = [index_page(manifest, backend, targets, total)] + spec_ps + node_ps + stdlib_ps
+    return _write(out, pages, spec_old + node_old + stdlib_old, spec, site, manifest.get("stdlib_version", ""))
 
-    # The spec
+
+def _spec_part(root, core, targets, backend):
+    """(the pages of the spec, {(old page, anchor): address}, the old addresses)."""
+    pages, spec, old = [], {}, []
     for name, folder in SPLIT.items():
         ps, anchors = spec_pages(root, name, core, folder)
         pages += ps
@@ -1269,9 +1275,12 @@ def build(root, out, core):
         pages.append(p)
         spec.update({(PAGES[name], a): l for a, l in anchors.items()})
         old.append((PAGES[name], f"@/reference/{folder}/", anchors, SPEC_LABEL[folder]))
+    return pages, spec, old
 
-    # The nodes
-    pages.append(nodes_root(backend))
+
+def _nodes_part(backend, targets):
+    """(the pages of Blender's nodes, the old addresses)."""
+    pages, old = [nodes_root(backend)], []
     for kind in KINDS:
         pages.append(nodes_hub(kind, backend))
         allowed = allowed_targets(kind, backend, targets)
@@ -1279,12 +1288,17 @@ def build(root, out, core):
             pages.append(node_page(kind, i, backend, allowed))
         old.append((f"nodes-{kind}.html", f"@/reference/nodes/{kind}/",
                     {n["name"]: node_path(kind, n["name"]) for n in backend["kinds"][kind]}, f"{kind} nodes"))
+    return pages, old
 
-    # The stdlib
+
+def _stdlib_part(root, core, manifest, backend, site):
+    """(the pages of the standard library, the old addresses, the count of its graphs)."""
+    thumbs = thumbnails(root)
+    modules = list(manifest["modules"])
     read = {m: module_graphs(root, m, info) for m, info in manifest["modules"].items()}
     module_uses, uses = tutorial_uses(root, {m: [g for _t, gs in parts for g in gs] for m, (_s, _t, parts) in read.items()})
-    pages.append(stdlib_hub(manifest, backend, thumbs, site, module_uses))
-    old.append(("stdlib.html", "@/reference/stdlib/", {}, "Standard library"))
+    pages = [stdlib_hub(manifest, backend, thumbs, site, module_uses)]
+    old = [("stdlib.html", "@/reference/stdlib/", {}, "Standard library")]
     total = 0
     for module, info in manifest["modules"].items():
         source, _tree, parts = read[module]
@@ -1296,8 +1310,12 @@ def build(root, out, core):
         moves = {key(g.name): graph_path(module, g.name) for g in flat}
         moves.update({slug(t): f"@/reference/stdlib/{module}/#{slug(t)}" for t, _gs in parts if t})
         old.append((f"stdlib-{module}.html", f"@/reference/stdlib/{module}/", moves, module))
-    pages.insert(0, index_page(manifest, backend, targets, total))
+    return pages, old, total
 
+
+def _write(out, pages, old, spec, site, version):
+    """Write the pages, a page at each old address that sends to where its objects moved, and the
+    sitemap. Returns the paths written."""
     out.mkdir(parents=True, exist_ok=True)
     written = []
     for p in pages:
@@ -1305,7 +1323,6 @@ def build(root, out, core):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(resolve(render(p, site, version, section_of(p.path)), p.path, spec), encoding="utf-8")
         written.append(path)
-    # The old addresses, a page each that sends to where its objects moved
     for name, to, moves, label in old:
         p = Page(path=f"reference/{name}", title=f"{label} | Base Node", h1=esc(label), body="", redirect=to, index=False)
         path = out / name
