@@ -14,6 +14,7 @@ from collections import Counter
 import bpy
 
 from ..blender import compile_source, parse, sugar
+from ..blender.lift import lift
 from ..lang import ast
 from ..lang.names import is_bare
 from ..lang.printer import quote, to_source
@@ -26,7 +27,7 @@ from ..blender.ir import (CLOSURE_INPUT, CLOSURE_OUTPUT, FOREACH_INPUT, FOREACH_
 from ..blender.schema import (CLOSURE_TO_LIST, COMBINE_BUNDLE, DATABLOCKS, EVALUATE_CLOSURE, FIELD_TYPES, IMPLICIT, ITEM_NODES, ITEM_TYPES, NO_VALUE,
                            CURVE, CURVES, RAMP, SEPARATE_BUNDLE, SIGNATURE_ITEMS,
                            SIGNATURE_NODES, by_position, enum_settings, input_key, key, snake)
-from . import comments, modules, outputs as material_outputs
+from . import comments, modules, shapes, outputs as material_outputs
 from .modules import graph_name, module_of, template_of
 from .builder import LITERAL
 from .framing import Framer, frame_name, frame_path, shared
@@ -107,6 +108,7 @@ def read_tree(tree, schema, holders=None, portable=False, readers=None):
     `holders`, when given, is filled with what holds the comments of each statement: see comments.write.
     `portable` writes only the uses another file finds too, those of the bundled standard library:
     the groups of any other module are written in the text, as the tree's own callees are.
+    The records and enums the builder kept on the trees are written back (lift).
     """
     warnings = []
     graphs = {}
@@ -117,6 +119,7 @@ def read_tree(tree, schema, holders=None, portable=False, readers=None):
     checked = {}  # group -> whether it reads as its module builds it
 
     decided = {}  # group -> the (name, source) of the use that writes it, None when the text holds it
+    read = []  # (graph, its tree, its GraphReader), callees first
 
     def written_by(callee):
         if callee in decided:
@@ -148,8 +151,7 @@ def read_tree(tree, schema, holders=None, portable=False, readers=None):
         # writes for it (`sdf circle (Shader)`), and one a use writes by the name of its module's graph
         reader.call_name = lambda callee: graph_name(callee) if written_by(callee) is not None else callee.name
         graph = reader.read()
-        if readers is not None:
-            readers.append((graph, t, reader))
+        read.append((graph, t, reader))
         if holders is not None:
             holders.update(reader.holders)
         # The groups its nodes call are exported with it
@@ -163,8 +165,26 @@ def read_tree(tree, schema, holders=None, portable=False, readers=None):
         order.append(graph)
 
     visit(tree, frozenset())
-    return ast.File(order, [ast.Use(name, sorted(names), source, 0, 0)
-                            for (name, source), names in uses.items()]), warnings
+    file = ast.File(order, [ast.Use(name, sorted(names), source, 0, 0) for (name, source), names in uses.items()])
+    lifted(file, read)
+    if readers is not None:
+        readers.extend(read)
+    return file, warnings
+
+
+def lifted(file, read):
+    """The records and enums the builder kept on the trees read (shapes), written back in `file`; the
+    expressions it replaces kept by each reader, for the .bnl to find their nodes."""
+    kept = {id(graph): shapes.of(t) for graph, t, _reader in read}
+    callees = {key(reader.call_name(c)): shapes.of(c) for _graph, _t, reader in read for c in reader.callees}
+    kept = {k: v for k, v in kept.items() if v is not None}
+    callees = {k: v for k, v in callees.items() if v is not None}
+    if not kept and not callees:
+        return
+    rewritten = {}
+    lift(file, kept, callees, shapes.brought(file.uses), rewritten)
+    for _graph, _t, reader in read:
+        reader.rewritten.update(rewritten)
 
 
 def implicit_inputs(name, source, call, types):

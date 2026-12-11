@@ -18,7 +18,7 @@ from ..blender.layout import layout
 from ..blender.schema import (ITEM_NODES, MATERIAL, SIGNATURE_NODES, TYPES, is_material, key, option_key,
                            signature_items, snake)
 from ..blender.typecheck import REPEAT_ITEMS
-from . import canvas, comments, modules, outputs
+from . import canvas, comments, modules, outputs, shapes
 from .arrange import arrange_nodes
 from .schema import (ALIASES, BUILTIN_FONT, BUILTIN_PATH, DEPRECATION, PANEL_OPTIONS, TREE_FLAGS, TREE_TYPES,
                      BlenderSchema, builtin_font, fresh_item, fresh_options, datablocks, id_type, implicit_field,
@@ -300,6 +300,7 @@ class Builder:
             if type not in allowed:
                 self.fail(g, f"'{name}': a {g.kind} tree has no {type} socket; types: {', '.join(allowed)}")
         self.ids = sync_interface(tree, g)
+        shapes.keep(tree, g, self.ids)
         self.aliases(tree, g)
         self.panels(tree, g)
         self.settings(tree, g)
