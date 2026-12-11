@@ -643,46 +643,69 @@ def targets_extra(root, targets, backend):
     """The targets, each with what it accepts: the part of the page of targets.md the spec does not write."""
     targets, b = targets
     body = ['<h2 id="every-target">Every target<a class="anchor" href="#every-target">#</a></h2>']
-    codes = lambda xs: ", ".join(f"<code>{esc(x)}</code>" for x in xs) or "—"
-    link = lambda name: f'<a href="#{anchor_of(name)}">{esc(name)}</a>'
     for name, t in targets.items():
-        rows = [("Kinds of graph", codes(t.kinds))]
+        rows = [("Kinds of graph", _codes(t.kinds))]
         if t.members:
-            rows.append(("Versions", ", ".join(link(m.name) for m in t.members)
-                         + ": a text fits when it fits each of them"))
-            if name == BLENDER:
-                aliases = [f"<code>{BLENDER}@{word}</code> ({'no catalog of it here' if b.alias(word) not in b.versions else link(b.name(b.alias(word)))})"
-                           for word in ALIASES]
-                rows.append(("Aliases, on a command line", ", ".join(aliases)))
-                rows.append(("Variants", ", ".join(link(f"{BLENDER} {v}") for v in b.variants)))
+            rows += _version_rows(name, t, b)
         elif t.trees:
-            for kind, tree in t.trees.items():
-                left = [n for n in t.without if n not in tree["nodes"]]
-                nodes = f'every node of a <a href="@/reference/nodes/{kind}/">{kind} tree</a> ({len(tree["nodes"])})'
-                if left:
-                    nodes = (f'every node of a <a href="@/reference/nodes/{kind}/">{kind} tree</a> but {len(left)} '
-                             f'({len(tree["nodes"])}):<ul>'
-                             + "".join(f"<li>{node_link(n, backend)}: {esc(t.without[n])}</li>" for n in left) + "</ul>")
-                rows.append((f"<code>{kind} graph</code>",
-                             f'types {codes(tree["types"])}<br>zones {codes(tree["zones"])}<br>'
-                             f'implicit inputs {codes(tree["implicit"])}<br>{nodes}'))
+            rows += _tree_rows(t, backend)
         else:
-            rows += [("Types", codes(t.types)), ("Zones", codes(t.zones)), ("Implicit inputs", codes(t.implicit)),
+            rows += [("Types", _codes(t.types)), ("Zones", _codes(t.zones)), ("Implicit inputs", _codes(t.implicit)),
                      ("Nodes", ", ".join(node_link(n, backend) for n in t.nodes) or "—")]
-        for source, tr in t.translators.items():
-            pairs = []
-            for src, dst in tr.get("nodes", {}).items():
-                dst = dst if isinstance(dst, str) else dst["node"]
-                pairs.append(node_link(src, backend) + ("" if dst == src else f" → <code>{esc(dst)}</code>"))
-            kinds = ", ".join(f"<code>{esc(k)}</code> → <code>{esc(v)}</code>" for k, v in tr.get("kinds", {}).items())
-            rows.append((f"From {link(source)}", (kinds + "<br>" if kinds else "") + ", ".join(pairs)))
+        rows += [(f"From {_target_link(source)}", _translator_cell(tr, backend)) for source, tr in t.translators.items()]
         if t.bridges:
-            rows.append(("Bridges", codes(t.bridges)))
+            rows.append(("Bridges", _codes(t.bridges)))
         note = ' <span class="tag">experimental</span>' if t.experimental else ""
         body.append(f'<h3 id="{anchor_of(name)}">{esc(name)}{note}<a class="anchor" href="#{anchor_of(name)}">#</a></h3>'
                     f'<p>{esc(t.description)}</p><table><tbody>'
                     + "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in rows) + "</tbody></table>")
     return "\n".join(body)
+
+
+def _codes(xs):
+    return ", ".join(f"<code>{esc(x)}</code>" for x in xs) or "—"
+
+
+def _target_link(name):
+    return f'<a href="#{anchor_of(name)}">{esc(name)}</a>'
+
+
+def _version_rows(name, t, b):
+    """The rows of a target made of versions; Blender's also says its aliases and variants."""
+    rows = [("Versions", ", ".join(_target_link(m.name) for m in t.members)
+             + ": a text fits when it fits each of them")]
+    if name == BLENDER:
+        aliases = [f"<code>{BLENDER}@{word}</code> ({'no catalog of it here' if b.alias(word) not in b.versions else _target_link(b.name(b.alias(word)))})"
+                   for word in ALIASES]
+        rows.append(("Aliases, on a command line", ", ".join(aliases)))
+        rows.append(("Variants", ", ".join(_target_link(f"{BLENDER} {v}") for v in b.variants)))
+    return rows
+
+
+def _tree_rows(t, backend):
+    """One row for each kind of tree of a target: its types, zones, implicit inputs and nodes."""
+    rows = []
+    for kind, tree in t.trees.items():
+        left = [n for n in t.without if n not in tree["nodes"]]
+        nodes = f'every node of a <a href="@/reference/nodes/{kind}/">{kind} tree</a> ({len(tree["nodes"])})'
+        if left:
+            nodes = (f'every node of a <a href="@/reference/nodes/{kind}/">{kind} tree</a> but {len(left)} '
+                     f'({len(tree["nodes"])}):<ul>'
+                     + "".join(f"<li>{node_link(n, backend)}: {esc(t.without[n])}</li>" for n in left) + "</ul>")
+        rows.append((f"<code>{kind} graph</code>",
+                     f'types {_codes(tree["types"])}<br>zones {_codes(tree["zones"])}<br>'
+                     f'implicit inputs {_codes(tree["implicit"])}<br>{nodes}'))
+    return rows
+
+
+def _translator_cell(tr, backend):
+    """What a translator renames: its kinds, then its nodes."""
+    pairs = []
+    for src, dst in tr.get("nodes", {}).items():
+        dst = dst if isinstance(dst, str) else dst["node"]
+        pairs.append(node_link(src, backend) + ("" if dst == src else f" → <code>{esc(dst)}</code>"))
+    kinds = ", ".join(f"<code>{esc(k)}</code> → <code>{esc(v)}</code>" for k, v in tr.get("kinds", {}).items())
+    return (kinds + "<br>" if kinds else "") + ", ".join(pairs)
 
 
 def nodes_taken(t, kind):
