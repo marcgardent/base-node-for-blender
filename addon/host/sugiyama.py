@@ -395,6 +395,19 @@ def _order(columns, ins, outs, gap, iterations):
 
 def _vertical(columns, ins, outs, gap):
     """{element: its top, y down}: the mean of the two middle of four alignments."""
+    layouts = _alignments(columns, ins, outs, gap)
+    smallest = min((t for t, _ in layouts), key=_span)
+    low, high = min(smallest.values()), _bottom(smallest)
+    aligned = []
+    for t, downwards in layouts:
+        move = low - min(t.values()) if downwards else high - _bottom(t)
+        aligned.append({v: y + move for v, y in t.items()})
+    return {v: fmean(sorted(t[v] for t in aligned)[1:3]) for v in smallest}
+
+
+def _alignments(columns, ins, outs, gap):
+    """The four layouts [(tops, downwards)]: each element aligned with its upper neighbors on the
+    left then on the right, packed downwards then upwards."""
     layouts = []
     for rightwards in (True, False):
         cols = columns if rightwards else columns[::-1]
@@ -402,131 +415,148 @@ def _vertical(columns, ins, outs, gap):
             upper = {v: [(u, ou, ov) for u, ou, _, ov in ins[v]] for c in cols for v in c}
         else:
             upper = {v: [(w, ow, ou) for _, ou, w, ow in outs[v]] for c in cols for v in c}
-        for downwards in (True, False):
-            if downwards:
-                tops = _bk([list(c) for c in cols], upper, gap)
-                layouts.append((tops, True))
-            else:
-                # Upside down: the columns reversed and each offset taken from the bottom
-                flip = {v: [(u, u.height - ou, v.height - ov) for u, ou, ov in ups]
-                        for v, ups in upper.items()}
-                tops = _bk([c[::-1] for c in cols], flip, gap)
-                layouts.append(({v: -(t + v.height) for v, t in tops.items()}, False))
-
-    def span(t):
-        return max(y + v.height for v, y in t.items()) - min(t.values())
-
-    smallest = min((t for t, _ in layouts), key=span)
-    low, high = min(smallest.values()), max(y + v.height for v, y in smallest.items())
-    aligned = []
-    for t, downwards in layouts:
-        if downwards:
-            move = low - min(t.values())
-        else:
-            move = high - max(y + v.height for v, y in t.items())
-        aligned.append({v: y + move for v, y in t.items()})
-    return {v: fmean(sorted(t[v] for t in aligned)[1:3]) for v in smallest}
+        layouts.append((_BrandesKopf([list(c) for c in cols], upper, gap).tops(), True))
+        # Upside down: the columns reversed and each offset taken from the bottom
+        flip = {v: [(u, u.height - ou, v.height - ov) for u, ou, ov in ups] for v, ups in upper.items()}
+        tops = _BrandesKopf([c[::-1] for c in cols], flip, gap).tops()
+        layouts.append(({v: -(t + v.height) for v, t in tops.items()}, False))
+    return layouts
 
 
-def _bk(cols, upper, gap):
-    """Tops (y down) packed upwards: each element aligned with its median upper neighbor."""
-    index = {v: i for c in cols for i, v in enumerate(c)}
-    col_of = {v: c for c in cols for v in c}
+def _bottom(tops):
+    return max(y + v.height for v, y in tops.items())
 
-    def inner(v):
-        return v.dummy and any(u.dummy for u, _, _ in upper[v])
 
-    # Type 1 conflicts: a segment crossing a run of dummies gives way to it
-    marked = set()
-    for prev, col in pairwise(cols):
-        k0, l = 0, 0
-        for l1, v in enumerate(col):
-            if inner(v):
-                k1 = index[next(u for u, _, _ in upper[v] if u.dummy)]
-            elif l1 == len(col) - 1:
-                k1 = len(prev) - 1
-            else:
-                continue
-            while l <= l1:
-                w = col[l]
-                l += 1
-                if inner(w):
+def _span(tops):
+    return _bottom(tops) - min(tops.values())
+
+
+class _BrandesKopf:
+    """One alignment: tops (y down) packed upwards, each element aligned with its median upper
+    neighbor. `upper` gives each element its (upper neighbor, offset there, offset here)."""
+
+    def __init__(self, cols, upper, gap):
+        self.cols, self.upper, self.gap = cols, upper, gap
+        self.index = {v: i for c in cols for i, v in enumerate(c)}
+        self.col_of = {v: c for c in cols for v in c}
+        self.root, self.align = self.blocks(self.conflicts())
+        self.shift_in = self.inner_shifts()
+        self.y, self.sink = self.compact()
+
+    def tops(self):
+        shift = self.class_shifts()
+        return {v: self.y[v] + (0.0 if shift[self.sink[v]] == inf else shift[self.sink[v]]) + self.shift_in[v]
+                for v in self.index}
+
+    def inner(self, v):
+        return v.dummy and any(u.dummy for u, _, _ in self.upper[v])
+
+    def conflicts(self):
+        """Type 1 conflicts: a segment crossing a run of dummies gives way to it."""
+        index, upper = self.index, self.upper
+        marked = set()
+        for prev, col in pairwise(self.cols):
+            k0, l = 0, 0
+            for l1, v in enumerate(col):
+                if self.inner(v):
+                    k1 = index[next(u for u, _, _ in upper[v] if u.dummy)]
+                elif l1 == len(col) - 1:
+                    k1 = len(prev) - 1
+                else:
                     continue
-                for u, _, _ in upper[w]:
-                    if index[u] < k0 or index[u] > k1:
-                        marked.add((u, w))
-            k0 = k1
+                while l <= l1:
+                    w = col[l]
+                    l += 1
+                    if self.inner(w):
+                        continue
+                    for u, _, _ in upper[w]:
+                        if index[u] < k0 or index[u] > k1:
+                            marked.add((u, w))
+                k0 = k1
+        return marked
 
-    root = {v: v for v in index}
-    align = {v: v for v in index}
-    for col in cols:
-        r = -1
-        for v in col:
-            ups = sorted({u for u, _, _ in upper[v]}, key=index.get)
-            if not ups:
-                continue
-            m = (len(ups) - 1) / 2
-            for u in ups[floor(m):ceil(m) + 1]:
-                if align[v] is v and (u, v) not in marked and r < index[u]:
-                    align[u] = v
-                    root[v] = root[u]
-                    align[v] = root[v]
-                    r = index[u]
+    def blocks(self, marked):
+        """(root, align): each element joined to the block of its median upper neighbor, unless
+        the segment is marked or crosses one already taken."""
+        index = self.index
+        root = {v: v for v in index}
+        align = {v: v for v in index}
+        for col in self.cols:
+            r = -1
+            for v in col:
+                ups = sorted({u for u, _, _ in self.upper[v]}, key=index.get)
+                if not ups:
+                    continue
+                m = (len(ups) - 1) / 2
+                for u in ups[floor(m):ceil(m) + 1]:
+                    if align[v] is v and (u, v) not in marked and r < index[u]:
+                        align[u] = v
+                        root[v] = root[u]
+                        align[v] = root[v]
+                        r = index[u]
+        return root, align
 
-    def block(start):
+    def block(self, start):
         yield start
         w = start
-        while (w := align[w]) is not start:
+        while (w := self.align[w]) is not start:
             yield w
 
-    # Inside a block, each element moves so that its sockets meet those of the one before
-    shift_in = {}
-    for v in index:
-        if root[v] is not v:
-            continue
-        shift_in[v] = 0.0
-        for a, b in pairwise(block(v)):
-            ends = [shift_in[a] + ou - ov for u, ou, ov in upper[b] if u is a]
-            shift_in[b] = fmean(ends) if ends else shift_in[a]
+    def inner_shifts(self):
+        """Inside a block, each element moves so that its sockets meet those of the one before."""
+        shift_in = {}
+        for v in self.index:
+            if self.root[v] is not v:
+                continue
+            shift_in[v] = 0.0
+            for a, b in pairwise(self.block(v)):
+                ends = [shift_in[a] + ou - ov for u, ou, ov in self.upper[b] if u is a]
+                shift_in[b] = fmean(ends) if ends else shift_in[a]
+        return shift_in
 
-    y, sink, shift = {}, {v: v for v in index}, {v: inf for v in index}
+    def compact(self):
+        """(y, sink): each block placed as high as the one over it allows, and the sink of its class."""
+        y, sink = {}, {v: v for v in self.index}
+        for v in self.index:
+            if self.root[v] is v:
+                self.place(v, y, sink)
+        return y, sink
 
-    def place(v):
+    def place(self, v, y, sink):
         if v in y:
             return
         y[v] = 0.0
         first = True
-        for w in block(v):
-            i = index[w]
+        for w in self.block(v):
+            i = self.index[w]
             if i == 0:
                 continue
-            n = col_of[w][i - 1]
-            u = root[n]
-            place(u)
+            n = self.col_of[w][i - 1]
+            u = self.root[n]
+            self.place(u, y, sink)
             if sink[v] is v:
                 sink[v] = sink[u]
             if sink[v] is sink[u]:
-                s = y[u] + shift_in[n] - shift_in[w] + n.height + gap(n, w)
+                s = y[u] + self.shift_in[n] - self.shift_in[w] + n.height + self.gap(n, w)
                 y[v] = s if first else max(y[v], s)
                 first = False
-        for w in block(v):
+        for w in self.block(v):
             y[w] = y[v]
             sink[w] = sink[v]
 
-    for v in index:
-        if root[v] is v:
-            place(v)
-
-    touching = defaultdict(set)
-    for col in cols:
-        for lower, higher in pairwise(reversed(col)):
-            if sink[higher] is not sink[lower]:
-                touching[id(col_of[sink[lower]])].add((higher, lower))
-    for col in cols:
-        if shift[sink[col[0]]] == inf:
-            shift[sink[col[0]]] = 0.0
-        for u, v in touching[id(col)]:
-            s = y[v] + shift_in[v] - y[u] - shift_in[u] - u.height - gap(u, v)
-            shift[sink[u]] = min(shift[sink[u]], shift[sink[v]] + s)
-
-    return {v: y[v] + (0.0 if shift[sink[v]] == inf else shift[sink[v]]) + shift_in[v] for v in index}
+    def class_shifts(self):
+        """{sink: how far its class moves}, so that the classes do not overlap."""
+        y, sink, shift_in, col_of = self.y, self.sink, self.shift_in, self.col_of
+        shift = {v: inf for v in self.index}
+        touching = defaultdict(set)
+        for col in self.cols:
+            for lower, higher in pairwise(reversed(col)):
+                if sink[higher] is not sink[lower]:
+                    touching[id(col_of[sink[lower]])].add((higher, lower))
+        for col in self.cols:
+            if shift[sink[col[0]]] == inf:
+                shift[sink[col[0]]] = 0.0
+            for u, v in touching[id(col)]:
+                s = y[v] + shift_in[v] - y[u] - shift_in[u] - u.height - self.gap(u, v)
+                shift[sink[u]] = min(shift[sink[u]], shift[sink[v]] + s)
+        return shift
