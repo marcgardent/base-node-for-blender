@@ -12,7 +12,7 @@ Versions below 1.0.0 are pre-releases: the text format can change between them.
 
 ### Standard library
 
-- Added: the module `live`, pure per-tick helpers for Simulation zones (secondary motion, an
+- Added: the module `tick`, pure per-tick helpers for Simulation zones (secondary motion, an
   emitter, an effect after a delay) and for interactive logic such as a game: `rising`, `falling`
   and `toggle` for the edges of a button; `timer`, `cooldown` and `pulse`; `approach`, `damp`,
   `spring` and `tween`, the same at any frame rate, with their vector forms; `random float` and

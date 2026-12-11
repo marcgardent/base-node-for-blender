@@ -9,37 +9,36 @@ yet is reported as warnings, never as a failed export.
 """
 
 import re
-import struct
 from collections import Counter
 
 import bpy
 
 from ..blender import compile_source, parse, sugar
 from ..lang import ast
-from ..lang.names import is_bare, is_word
+from ..lang.names import is_bare
 from ..lang.printer import quote, to_source
-from ..blender.typecheck import (float32, MIX_TYPES, OUTPUT_PROPS, stored, SWITCH, SWITCH_PROP, SWITCH_VALUES, VALUE_PROPS,
-                                branches_type, infer_type, switch_value_type, type_setting)
+from ..blender.typecheck import (float32, MIX_TYPES, SWITCH, SWITCH_PROP, SWITCH_VALUES, branches_type, infer_type,
+                                switch_value_type)
+from ..blender.node_settings import OUTPUT_PROPS, VALUE_PROPS, type_setting
 from ..blender.ir import (CLOSURE_INPUT, CLOSURE_OUTPUT, FOREACH_INPUT, FOREACH_OUTPUT, REPEAT_INPUT, REPEAT_OUTPUT,
                        SIMULATION_INPUT, SIMULATION_OUTPUT, ZONE_INPUTS, ZONE_OUTPUTS)
 from ..blender.schema import (CLOSURE_TO_LIST, COMBINE_BUNDLE, DATABLOCKS, EVALUATE_CLOSURE, FIELD_TYPES, IMPLICIT, ITEM_NODES, ITEM_TYPES, NO_VALUE,
-                           CURVE, CURVES, DEPRECATED, MATERIAL, MATERIAL_OUTPUTS, RAMP, SEPARATE_BUNDLE, SIGNATURE_ITEMS,
-                           SIGNATURE_NODES, TYPES, by_position, enum_settings, input_key, key, snake)
+                           CURVE, CURVES, RAMP, SEPARATE_BUNDLE, SIGNATURE_ITEMS,
+                           SIGNATURE_NODES, by_position, enum_settings, input_key, key, snake)
 from . import comments, modules, outputs as material_outputs
 from .modules import graph_name, module_of, template_of
 from .builder import LITERAL
-from .schema import (DEPRECATION, PANEL_OPTIONS, SOCKET_TYPES, TREE_FLAGS, TREE_TYPES, BlenderSchema, implicit_field,
-                     data_value, fresh_item, fresh_item_options, fresh_item_value, fresh_options,
-                     item_option_names, option_names, root_panel, prop_value, same_option, snapshot,
+from .framing import Framer, frame_name, frame_path, shared
+from .literals import bare_name, enum_literal, number, option_literal, same
+from .signature import Signature
+from .wiring import SKIP, Wiring, resolve_links
+from .schema import (SOCKET_TYPES, TREE_TYPES, BlenderSchema, implicit_field,
+                     data_value, fresh_item, fresh_item_options, fresh_item_value,
+                     item_option_names, prop_value, snapshot,
                      socket_keys, text_name, ui_name)
 
 KINDS = {v: k for k, v in TREE_TYPES.items()}
-IMPLICIT_CALLS = {mode: name for name, (mode, _type) in IMPLICIT.items()}
-INTERFACE_TYPES = {v: k for k, v in TYPES.items()}
 GROUP_NODES = {"GeometryNodeGroup", "ShaderNodeGroup", "CompositorNodeGroup"}
-SKIP = {"NodeFrame", "NodeReroute"}
-
-FIRST_OPTIONS = {"is_panel_toggle": 0, "dimensions": 1, "subtype": 2, "description": 3}
 
 # Zone inputs whose states may go by a key of their own, see states
 STATE_INPUTS = {REPEAT_INPUT, SIMULATION_INPUT}
@@ -255,13 +254,11 @@ class GraphReader:
         # id of a node's expression -> (it, the one the text writes in its place): kept, so that no id is reused
         self.rewritten = {}
         self.chain_heads = set()  # ids of calls whose first argument is a geometry (or image) name
-        self.opened = set()  # frames written as blocks so far
         self.aliases = {}  # node name -> the key of each of its items, see item_aliases
         self.called = False  # another graph of the text calls it
         self.shown = set()  # nodes whose look the text holds
-        self.block_frame = {}  # id of a block written for a frame -> that frame's name
-        self.note_frame = {}  # id of a block written for a note -> that frame's name
         self.holders = {}  # id of an AST object -> (tree or node, slot prefix): see comments.write
+        self.framer = Framer(tree, self.index, self.holders, self.warn)
         self.state_keys = {}  # repeat or simulate output name -> {state name: the key it goes by}
         self.outer = {}  # (zone input, socket) -> the key its body binds it to, see outer_names
         self.call_name = graph_name  # a called group -> the name its call gives, see read_tree
@@ -272,12 +269,13 @@ class GraphReader:
     def read(self):
         if self.kind is None:
             raise ValueError(f"{self.tree.name} is not a readable node tree")
-        param_tree, output_tree = self.interface(self.interface_params())
+        self.header = Signature(self.tree, self.material, self.called, self.warn)
+        param_tree, output_tree = self.header.interface(self.header.interface_params())
         params, outputs = ast.flatten(param_tree), ast.flatten(output_tree)
         self.param_keys = [p.key for p in params]
         paneled = any(isinstance(i, ast.Panel) for i in output_tree)
         single = len(outputs) == 1 and outputs[0].name == outputs[0].type and not outputs[0].options and not paneled
-        self.incoming = self.resolve_links()
+        self.incoming = resolve_links(self.tree, self.warn)
         out, outputs, single = self.group_output(outputs, single)
         reached = self.reached(out)
         uses = self.count_uses(reached)
@@ -290,31 +288,17 @@ class GraphReader:
             graph.param_tree = param_tree
         if paneled:
             graph.output_tree = output_tree
-        graph.settings = self.settings()
+        graph.settings = self.header.settings(self.incoming)
         if self.tree.description:
             graph.description = self.tree.description
         self.unwritten()
         return graph
 
-    def interface_params(self):
-        """{(side, interface socket identifier): its Param}: an input and an output may share an
-        identifier."""
-        written = {}
-        for io in ("INPUT", "OUTPUT"):
-            for item in self.tree.interface.items_tree:
-                if item.item_type == "SOCKET" and item.in_out == io:
-                    p = self.param(item)
-                    written[(io, item.identifier)] = self.defaults(p, item) if io == "INPUT" else p
-            for ident, k in socket_keys(self.tree, io).items():
-                if k != key(written[(io, ident)].name):
-                    written[(io, ident)].alias = k
-        return written
-
     def group_output(self, outputs, single):
         """(the output node the graph returns through, its outputs, single): a material's Material
         Output, else the active Group Output; the other outputs are not written."""
         if self.material is not None:
-            out, outputs = self.material_output()
+            out, outputs = self.header.material_output(self.incoming)
             return out, outputs, False
         outs = [n for n in self.tree.nodes if n.bl_idname == "NodeGroupOutput"]
         out = next((n for n in outs if n.is_active_output), outs[0] if outs else None)
@@ -329,9 +313,10 @@ class GraphReader:
         zone's output reaches its input even when no link joins them."""
         self.pairs = {n.paired_output.name: n for n in self.tree.nodes
                       if n.bl_idname in ZONE_INPUTS and n.paired_output is not None}
-        self.roots = self.dead_roots(self.reach([out]))
-        reached = self.reach([out] + self.roots)
-        self.zone_of = self.zones(reached)
+        wiring = Wiring(self.tree, self.incoming, self.pairs)
+        self.roots = wiring.dead_roots(wiring.reach([out]))
+        reached = wiring.reach([out] + self.roots)
+        self.zone_of = wiring.zones(reached)
         self.callees = {n.node_tree for n in reached if n.bl_idname in GROUP_NODES and n.node_tree is not None}
         return reached
 
@@ -405,9 +390,9 @@ class GraphReader:
             value = ast.Record([ast.Arg(n, v, 0, 0) for n, v in fields], 0, 0)
         if out is not None or self.material is not None:
             body.append((out, ast.Return(value, 0, 0, self.looked(out) if out is not None else None)))
-        body = self.framed(body)
-        self.continuations(body)
-        self.frame_comments(body)
+        body = self.framer.framed(body)
+        self.framer.continuations(body)
+        self.framer.frame_comments(body)
         return body
 
     def return_fields(self, out, outputs):
@@ -431,87 +416,6 @@ class GraphReader:
                 if value is not None:
                     fields.append((name, value))
         return fields
-
-    def material_output(self):
-        """(the Material Output the return stands for, the outputs it writes): its linked
-        sockets, by key. The active one for every render engine first."""
-        outs = [n for n in self.tree.nodes if n.bl_idname == material_outputs.MATERIAL_OUTPUT]
-        out = next((n for n in outs if n.is_active_output and n.target == "ALL"), None) \
-            or next((n for n in outs if n.is_active_output), outs[0] if outs else None)
-        if out is None:
-            return None, []
-        linked = self.incoming.get(out.name, {})
-        found = [ast.Param(snake(s.name), MATERIAL_OUTPUTS[snake(s.name)], 0, 0) for s in out.inputs
-                 if snake(s.name) in MATERIAL_OUTPUTS and linked.get(s.identifier)]
-        return out, found
-
-    def settings(self):
-        """`geometry(is_tool: true) graph …`: the tree's settings that differ from a new tree's.
-
-        is_modifier only when the builder would decide otherwise: it makes a modifier of a
-        graph nobody calls whose first input and output are geometries."""
-        if self.material is not None:
-            out = self.material_output()[0]
-            # The render engine its Material Output is for, when not every one
-            target = [ast.Arg("target", ast.Ref(out.target, 0, 0), 0, 0)] if out and out.target != "ALL" else []
-            return [ast.Arg(MATERIAL, ast.Bool(True, 0, 0), 0, 0)] + target
-        tree = self.tree
-        sockets = [i for i in tree.interface.items_tree if i.item_type == "SOCKET"]
-        geometry_first = all(next((i.socket_type for i in sockets if i.in_out == io), None) == "NodeSocketGeometry"
-                             for io in ("INPUT", "OUTPUT"))
-        fresh = dict(TREE_FLAGS, is_modifier=geometry_first and not self.called)
-        flags = [ast.Arg(f, ast.Bool(getattr(tree, f), 0, 0), 0, 0) for f in TREE_FLAGS
-                 if hasattr(tree, f) and getattr(tree, f) != fresh[f]]
-        # What the text said of the group's leaving, kept on it by the builder
-        said = tree.get(DEPRECATION)
-        if isinstance(said, str):
-            value = ast.String(said, 0, 0) if said else ast.Bool(True, 0, 0)
-            flags.append(ast.Arg(DEPRECATED, value, 0, 0))
-        return flags
-
-    def interface(self, written):
-        """(inputs, outputs) as the header writes them: Params, and Panels around them.
-
-        A panel goes in the inputs when it holds inputs, or holds nothing, or when a panel
-        after it there does: the order of the panels is the inputs', then the outputs'.
-        Its settings go where it is written first."""
-        given = set()
-
-        def holds(panel, io):
-            return any(c.item_type == "SOCKET" and c.in_out == io or c.item_type == "PANEL" and holds(c, io)
-                       for c in panel.interface_items)
-
-        def items(panel, io):
-            out = [written[(io, c.identifier)] for c in panel.interface_items
-                   if c.item_type == "SOCKET" and c.in_out == io]
-            subs = [c for c in panel.interface_items if c.item_type == "PANEL"]
-            if io == "INPUT":
-                wanted = [c for c in subs if holds(c, "INPUT") or not holds(c, "OUTPUT")]
-                last = subs.index(wanted[-1]) if wanted else -1
-                subs = subs[:last + 1]
-            else:
-                subs = [c for c in subs if holds(c, "OUTPUT")]
-            for c in subs:
-                out.append(ast.Panel(c.name, items(c, io), 0, 0, self.panel_options(c, given)))
-            return out
-
-        root = root_panel(self.tree)
-        if root is None:
-            return [], []
-        return items(root, "INPUT"), items(root, "OUTPUT")
-
-    def panel_options(self, panel, given):
-        # A panel of Blender 4.5 has no identifier: its persistent_uid is as unique
-        key = getattr(panel, "identifier", None) or panel.persistent_uid
-        if key in given:
-            return []
-        given.add(key)
-        out = []
-        for option, fresh in PANEL_OPTIONS.items():
-            value = getattr(panel, option)
-            if value != fresh:
-                out.append(ast.Arg(option, option_literal(panel, option, value), 0, 0))
-        return out
 
     def unwritten(self):
         """Say what the text leaves out: how the nodes look."""
@@ -560,187 +464,6 @@ class GraphReader:
         # A zone's output shows its look on the return of its body
         look = None if node.bl_idname in ZONE_OUTPUTS else self.looked(node)
         return ast.Assign(self.bound[node.name], self.expr(node), 0, 0, look)
-
-    def param(self, item):
-        type = INTERFACE_TYPES.get(item.socket_type)
-        if type is None:
-            type = item.socket_type.removeprefix("NodeSocket")
-            self.warn(f"unknown interface socket type {item.socket_type}")
-        p = ast.Param(item.name, type, 0, 0)
-        fresh = fresh_options(item.socket_type, item.in_out, self.tree.bl_idname)
-        # The subtype and the description first, as one reads them; then Blender's order
-        for option in sorted(option_names(item), key=lambda o: FIRST_OPTIONS.get(o, len(FIRST_OPTIONS))):
-            value = getattr(item, option)
-            if option in fresh and not same_option(option, value, fresh[option]):
-                p.options.append(ast.Arg(option, option_literal(item, option, value), 0, 0))
-        return p
-
-    def defaults(self, p, item):
-        """The default, bounds and implicit field of an input, when they differ from a new socket's."""
-        fresh = fresh_item(item.socket_type, self.tree.bl_idname)
-        if "default_input" in fresh and item.default_input != fresh["default_input"]:
-            call = IMPLICIT_CALLS.get(item.default_input)
-            if call is not None and IMPLICIT[call][1] == p.type:
-                p.default = ast.Call(call, [], 0, 0)
-            else:
-                self.warn(f"input '{item.name}': implicit value {item.default_input} not exported")
-        elif "default_value" in fresh and not same(snapshot(item), fresh["default_value"]):
-            p.default = self.default_literal(item, p.type)
-        if "min_value" in fresh:
-            bounds = [None if bounded(v, f) else ast.Number(int(v), True, 0, 0) if p.type == "Int" else number(v)
-                      for v, f in ((item.min_value, fresh["min_value"]), (item.max_value, fresh["max_value"]))]
-            if bounds != [None, None]:
-                p.range = tuple(bounds)
-        return p
-
-    def default_literal(self, item, type):
-        value = snapshot(item)
-        if type == "Float":
-            return number(value)
-        if type == "Int":
-            return ast.Number(int(value), True, 0, 0)
-        if type == "Bool":
-            return ast.Bool(bool(value), 0, 0)
-        if type in ("Vector", "Rotation", "Color") and isinstance(value, tuple):
-            if type == "Color" and len(value) == 4 and same(value[3], 1.0):
-                value = value[:3]
-            return ast.Tuple([number(v) for v in value], 0, 0)
-        if type == "Menu":
-            return enum_literal(value)
-        if type == "Material" and value:
-            return bare_name(value)
-        if isinstance(value, str):
-            return ast.String(value, 0, 0)
-        self.warn(f"default value of '{item.name}' ({type}) not exported")
-        return None
-
-    # Links
-
-    def resolve_links(self):
-        """{node name: {input identifier: [(source node, source socket)]}}, reroutes followed."""
-        incoming = {}
-        for link in self.tree.links:
-            if link.is_muted or link.to_node.bl_idname in SKIP or link.to_socket.is_unavailable:
-                continue
-            if not link.is_valid:
-                self.warn(f"invalid link to '{link.to_node.name}' ignored")
-                continue
-            src = self.source(link)
-            if src is None:
-                continue
-            per = incoming.setdefault(link.to_node.name, {})
-            per.setdefault(link.to_socket.identifier, []).append((link.multi_input_sort_id, src))
-        # In the order Blender joins them: the highest multi_input_sort_id (the top link) first
-        for per in incoming.values():
-            for ident, links in per.items():
-                per[ident] = [src for _order, src in sorted(links, key=lambda x: -x[0])]
-        return incoming
-
-    def source(self, link, depth=0):
-        node, sock = link.from_node, link.from_socket
-        while node.bl_idname == "NodeReroute":
-            links = [l for l in node.inputs[0].links if not l.is_muted]
-            if not links or depth > 1000:
-                return None
-            node, sock = links[0].from_node, links[0].from_socket
-            depth += 1
-        if node.bl_idname in SKIP:
-            return None
-        return node, sock
-
-    def reach(self, starts):
-        reached = []
-        stack = [n for n in starts if n is not None]
-        seen = set()
-        while stack:
-            n = stack.pop()
-            if n.name in seen:
-                continue
-            seen.add(n.name)
-            reached.append(n)
-            for links in self.incoming.get(n.name, {}).values():
-                stack.extend(src for src, _sock in links)
-            if n.name in self.pairs:
-                stack.append(self.pairs[n.name])
-        return reached
-
-    def dead_roots(self, live):
-        """The nodes that reach no output and that no other such node uses, in tree order.
-
-        A viewer, a gizmo, a warning act by being there: each is written as a statement
-        that nothing reads, and what feeds it inline or by name as anywhere else.
-        """
-        names = {n.name for n in live}
-        dead = [n for n in self.tree.nodes if n.name not in names and n.bl_idname not in SKIP
-                and n.bl_idname not in ("NodeGroupInput", "NodeGroupOutput")]
-        used = {src.name for n in dead for links in self.incoming.get(n.name, {}).values() for src, _s in links}
-        # A zone's input belongs to its output's statement
-        used |= {self.pairs[n.name].name for n in dead if n.name in self.pairs}
-        return [n for n in dead if n.name not in used]
-
-    def zones(self, reached):
-        """{node name: name of the Repeat output whose body holds it}, the innermost zone.
-
-        A node is in a zone when it depends on the zone's input and the zone's output
-        depends on it, as Blender decides.
-        """
-        depends = {}
-
-        def on(n, rin):
-            k = (n.name, rin.name)
-            if k not in depends:
-                depends[k] = False  # a cycle is no dependency
-                depends[k] = any(src == rin or on(src, rin)
-                                 for links in self.incoming.get(n.name, {}).values() for src, _s in links)
-            return depends[k]
-
-        members = {}
-        names = {n.name for n in reached}
-        for rout, rin in self.pairs.items():
-            if rout not in names:
-                continue
-            inside, stack, seen = set(), [self.tree.nodes[rout]], set()
-            while stack:
-                n = stack.pop()
-                for links in self.incoming.get(n.name, {}).values():
-                    for src, _s in links:
-                        if src.name in seen or src == rin:
-                            continue
-                        seen.add(src.name)
-                        if on(src, rin):
-                            inside.add(src.name)
-                            stack.append(src)
-            members[rout] = inside
-        # A node whose output goes nowhere is in the zone whose input it depends on, short of
-        # its output: Blender keeps it there
-        used = {src.name for ins in self.incoming.values() for links in ins.values() for src, _s in links}
-        ends = {name for name, rin in self.pairs.items()}
-        within = {}
-
-        def short_of(n, rin, rout):
-            k = (n.name, rin.name)
-            if k not in within:
-                within[k] = False
-                within[k] = any(src == rin or (src.name != rout and short_of(src, rin, rout))
-                                for links in self.incoming.get(n.name, {}).values() for src, _s in links)
-            return within[k]
-
-        for n in reached:
-            if n.name in used or n.name in ends or any(n.name in m for m in members.values()) \
-                    or n in self.pairs.values():
-                continue
-            for rout, rin in self.pairs.items():
-                if rout in names and short_of(n, rin, rout):
-                    members[rout].add(n.name)
-        zone_of = {}
-        for rout, inside in sorted(members.items(), key=lambda kv: len(kv[1])):
-            for name in inside:
-                zone_of.setdefault(name, rout)
-        # The input sits where its output sits
-        for rout, rin in self.pairs.items():
-            if rout in zone_of:
-                zone_of[rin.name] = zone_of[rout]
-        return zone_of
 
     def items(self, sockets):
         return [s for s in sockets if s.type != "CUSTOM"]
@@ -960,7 +683,7 @@ class GraphReader:
             ret = ast.Return(fields[0].value, 0, 0, self.looked(zout))
         else:
             ret = ast.Return(ast.Record(fields, 0, 0), 0, 0, self.looked(zout))
-        body = self.framed(statements + [(zout, ret)], base=frame_path(zout), notes=False)
+        body = self.framer.framed(statements + [(zout, ret)], base=frame_path(zout), notes=False)
         if repeat:
             return ast.BodyCall("repeat", [ast.Arg(None, values[0].value, 0, 0)] + states, body, 0, 0)
         return ast.BodyCall("simulate", states, body, 0, 0)
@@ -999,7 +722,7 @@ class GraphReader:
         if len(set(keys)) < len(keys):
             self.warn(f"foreach '{zout.name}': duplicate item names, not yet supported in text")
         ret = ast.Return(ast.Record([f for f in fields if f.value is not None], 0, 0), 0, 0, self.looked(zout))
-        body = self.framed(statements + [(zout, ret)], base=frame_path(zout), notes=False)
+        body = self.framer.framed(statements + [(zout, ret)], base=frame_path(zout), notes=False)
         return ast.BodyCall("foreach", [ast.Arg(None, geometry, 0, 0)] + args, body, 0, 0, settings=settings)
 
     def zone_item(self, word, zout, node, sock, incoming, outside=False):
@@ -1102,7 +825,7 @@ class GraphReader:
             ret = ast.Return(fields[0][1], 0, 0, self.looked(cout))
         else:
             ret = ast.Return(ast.Record([ast.Arg(n, v, 0, 0) for n, v in fields], 0, 0), 0, 0, self.looked(cout))
-        body = self.framed(statements + [(cout, ret)], base=frame_path(cout), notes=False)
+        body = self.framer.framed(statements + [(cout, ret)], base=frame_path(cout), notes=False)
         return ast.NamelessGraph(params, outputs, single, body, 0, 0)
 
     def declared(self, node, attr):
@@ -1764,144 +1487,6 @@ class GraphReader:
                         ready.append(m)
         return order
 
-    # Frames
-
-    def framed(self, statements, base=(), notes=True):
-        """[(node, statement)] in order -> the body, with frames as blocks around their statements.
-
-        A repeat body is framed inside the frames `base` of its statement; notes go in the graph's body.
-        """
-        body = []
-        stack = [(None, body)]
-        # Shared with the repeat bodies, framed first: a frame opened there is no note
-        opened = self.opened
-        blocks = {}
-        for node, stmt in statements:
-            if node is not None:
-                # A zone's return goes with its output node, which its statement holds too
-                zone_return = isinstance(stmt, ast.Return) and node.bl_idname in ZONE_OUTPUTS
-                self.holders[id(stmt)] = (node, "return_" if zone_return else "")
-            path = frame_path(node) if node is not None else []
-            path = path[len(base):] if [f.name for f in path[:len(base)]] == [f.name for f in base] else []
-            names = [f.name for f in path]
-            while len(stack) > 1 and stack[-1][0].name not in names:
-                stack.pop()
-            for f in path[len(stack) - 1:]:
-                block = self.frame(f)
-                # Which blocks go on with an earlier one is decided in text order, see continuations
-                self.block_frame[id(block)] = f.name
-                opened.add(f.name)
-                blocks.setdefault(f.name, block)
-                stack[-1][1].append(block)
-                stack.append((f, block.body))
-            stack[-1][1].append(stmt)
-
-        if not notes:
-            return body
-        # Frames around no exported node are notes, written where their parent is
-        frames = sorted((n for n in self.tree.nodes if n.bl_idname == "NodeFrame"), key=lambda n: self.index[n.name])
-
-        def note(f):
-            block = blocks[f.name] = self.frame(f)
-            self.note_frame[id(block)] = f.name
-            block.body = [note(c) for c in frames if frame_name(c) == f.name and c.name not in opened]
-            return block
-
-        for f in frames:
-            if f.name in blocks or f.name in opened:
-                continue
-            parent = frame_name(f)
-            # A note in a frame of a repeat body is not written
-            if parent is None or parent in blocks:
-                where = body if parent is None else blocks[parent].body
-                # Before the return, which nothing may follow
-                at = len(where) - 1 if where and holds_return(where[-1]) else len(where)
-                where.insert(at, note(f))
-        return body
-
-    def continuations(self, body):
-        """Write `"Title" .. {` for each block that goes on with a frame already written.
-
-        The bodies of zones are framed before the statements around them, so this is decided
-        once the graph's body is whole, in the order the checker reads it: a block goes on
-        with the last frame of its title under the same parent frame, zone bodies included.
-        """
-        last = {}  # (parent instance, title) -> (frame name, instance)
-        seen, split = set(), set()
-
-        def walk(statements, parent):
-            for s in statements:
-                if isinstance(s, ast.Assign) and isinstance(s.value, ZONE_VALUES):
-                    walk(s.value.body, parent)
-                    continue
-                name = self.block_frame.get(id(s)) if isinstance(s, ast.Frame) else None
-                if name is None:
-                    continue  # a statement, or a note: no node of the text lands in it
-                instance = id(s)
-                known = last.get((parent, s.label))
-                if known is not None and known[0] == name:
-                    s.continued, s.color = True, None
-                    instance = known[1]
-                elif name in seen and name not in split:
-                    split.add(name)
-                    f = self.tree.nodes[name]
-                    self.warn(f"frame '{f.label or f.name}' is split: its nodes depend on "
-                              "nodes of another frame that depend on them")
-                seen.add(name)
-                if s.body:
-                    last[(parent, s.label)] = (name, instance)
-                walk(s.body, instance)
-
-        walk(body, None)
-
-    def frame_comments(self, body):
-        """The comments of each frame go with the first block written for it."""
-        seen = set()
-
-        def walk(statements):
-            for s in statements:
-                if isinstance(s, ast.Assign) and isinstance(s.value, ZONE_VALUES):
-                    walk(s.value.body)
-                elif isinstance(s, ast.Frame):
-                    name = self.block_frame.get(id(s), self.note_frame.get(id(s)))
-                    if name is not None and name not in seen and not s.continued:
-                        seen.add(name)
-                        self.holders[id(s)] = (self.tree.nodes[name], "")
-                    walk(s.body)
-
-        walk(body)
-
-    def frame(self, f):
-        label = f.label or None
-        color = tuple(f.color) if f.use_custom_color else None
-        return ast.Frame(label, color, [], 0, 0)
-
-
-def frame_name(node):
-    parent = node.parent
-    return parent.name if parent is not None and parent.bl_idname == "NodeFrame" else None
-
-
-def frame_path(node):
-    """The frames around a node, outermost first."""
-    path = []
-    parent = node.parent
-    while parent is not None and parent.bl_idname == "NodeFrame":
-        path.insert(0, parent)
-        parent = parent.parent
-    return path
-
-
-def shared(a, b):
-    n = 0
-    while n < len(a) and n < len(b) and a[n].name == b[n].name:
-        n += 1
-    return n
-
-
-def holds_return(s):
-    return isinstance(s, ast.Return) or isinstance(s, ast.Frame) and any(holds_return(i) for i in s.body)
-
 
 def member(target, name):
     """`target.name`, put inside a pipe's last call rather than around the pipe."""
@@ -1918,16 +1503,6 @@ def combinations(operands):
     for first in operands[0]:
         for rest in combinations(operands[1:]):
             yield [first] + rest
-
-
-def option_literal(item, option, value):
-    if isinstance(value, bool):
-        return ast.Bool(value, 0, 0)
-    if isinstance(value, (int, float)):
-        return number(value) if isinstance(value, float) else ast.Number(value, True, 0, 0)
-    if item.bl_rna.properties[option].type == "ENUM":
-        return enum_literal(value)
-    return ast.String(value, 0, 0)
 
 
 def literal_type(value, sock):
@@ -1978,49 +1553,6 @@ def group_keys(node, io):
     if node.bl_idname not in GROUP_NODES or node.node_tree is None:
         return None
     return socket_keys(node.node_tree, io)
-
-
-def same(a, b):
-    """Bit for bit: a value is written unless it is the one compared with, and -0.0 is not 0.0. A
-    NaN is a NaN, whatever its payload."""
-    if isinstance(a, float) or isinstance(b, float):
-        if not (isinstance(a, (int, float)) and isinstance(b, (int, float))):
-            return False
-        a, b = float(a), float(b)
-        return struct.pack("<d", a) == struct.pack("<d", b) or a != a and b != b
-    if isinstance(a, dict) and isinstance(b, dict):
-        return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
-    if isinstance(a, (tuple, list)) and isinstance(b, (tuple, list)):
-        return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
-    if hasattr(a, "__len__") and not isinstance(a, str) and hasattr(b, "__len__") and not isinstance(b, str):
-        return same(tuple(a), tuple(b))
-    return a == b
-
-
-def bounded(value, fresh):
-    """No bound written: the new socket's, bit for bit."""
-    return same(value, fresh)
-
-
-def number(v):
-    """A float as few digits as give Blender's float32 back: the shortest decimal that reads back as
-    it, the one the checker compares a number with (`precision lost: …` warns of any other)."""
-    return ast.Number(stored(float(v)), False, 0, 0)
-
-
-def enum_literal(value, taken=()):
-    """An enum value, or a menu's item, bare when the text reads it back as that name (not `true`,
-    `inf`, `_`), else in quotes. In a setting, a name of the text (`taken`) holds a value, which the
-    parser refuses there: `AlignEulerToVector["X"](…)` beside an input `X`."""
-    return ast.String(value, 0, 0) if value in taken else bare_name(value)
-
-
-def bare_name(value):
-    """A name written bare where a value goes when the text reads it back as that name, else in
-    quotes: a reserved word is no name, and `_` is no value there."""
-    if is_word(value):
-        return ast.Ref(value, 0, 0)
-    return ast.String(value, 0, 0)
 
 
 def prop_literal(prop, value, taken=()):
