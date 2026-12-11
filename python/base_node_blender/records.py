@@ -21,14 +21,18 @@ A module's records and enums come with every `use` of it, by their names (a type
 `module::Type`), and its graphs' inputs and outputs keep their record type: a caller reads
 `tick::timer(…).timer.left`. A record input's default is built by each call that leaves the input
 out, since a Bundle input has no default of its own.
+
+What a tree cannot say of itself, the types a graph sees and which of its inputs and outputs were
+of a record, an enum or a table, `interface` gives, for the host to keep beside the tree: Tree →
+Text writes them back with `lift`.
 """
 
 from __future__ import annotations
 
 import copy
-from dataclasses import dataclass, fields, is_dataclass, replace
+from dataclasses import dataclass, field, fields, is_dataclass, replace
 
-from ._core import Diagnostic, ast, key
+from ._core import Diagnostic, ast, key, printer, to_source
 from .schema import ITEM_TYPES, TYPES
 
 # The attribute types of a table's columns, by the column's type
@@ -80,6 +84,15 @@ class ShapedParam(ast.Param):
     shape: Shape | None = None
     # A record input's default, lowered: what a call that leaves the input out gives it
     built_default: object = None
+    # …and as the text wrote it, which Tree → Text writes back
+    written_default: object = None
+
+
+@dataclass
+class LoweredGraph(ast.Graph):
+    """A graph of a lowered file, with the records and enums its text sees (its own and those its uses
+    bring), in the order they are declared: what Tree → Text declares again."""
+    seen: list = field(default_factory=list)
 
 
 @dataclass
@@ -103,7 +116,8 @@ def _is_plain(decl):
     return all(c.fields is None for c in decl.cases)
 
 
-def _shape_of(decl):
+def shape_of(decl):
+    """The Shape of a record or an enum declaration: a record, a plain enum, an enum with fields."""
     if isinstance(decl, ast.RecordType):
         return Shape("record", decl)
     return Shape("enum" if _is_plain(decl) else "variant", decl)
@@ -211,7 +225,7 @@ class _Types:
                 return None
             return Shape("table", decl)
         decl = self.find(type_name)
-        return _shape_of(decl) if decl is not None else None
+        return shape_of(decl) if decl is not None else None
 
     def blender_type(self, param):
         """The Blender type of a field or of an input written with a record or an enum."""
@@ -287,7 +301,8 @@ class _Signature:
         self.g = g
 
     def lowered(self):
-        g = copy.copy(self.g)
+        g = LoweredGraph(**{f.name: getattr(self.g, f.name) for f in fields(ast.Graph)},
+                         seen=list(self.types.types.values()))
         g.params = [self.param(p, "INPUT") for p in g.params]
         g.outputs = [self.param(p, "OUTPUT") for p in g.outputs]
         by_name = {id(p): q for p, q in zip(self.g.params + self.g.outputs, g.params + g.outputs)}
@@ -324,6 +339,7 @@ class _Signature:
                 q.built_default, found = _Body(self.types, self.g, {}).value(copy.deepcopy(p.default), {})
                 if isinstance(found, Shape) and found != shape:
                     self.types.error(p.default, f"expects {shape.name}, receives {found.name}")
+                q.written_default = p.default
             q.default = None
         if shape.kind in ("record", "variant") and self.g.kind != "geometry":
             self.types.error(p, f"{p.name}: a {shape.name} is a Bundle, which only a geometry tree has")
@@ -586,7 +602,7 @@ class _Body:
         if i is None:
             self.error(at, f"{decl.name} has no case '{name}'; cases: {', '.join(c.name for c in decl.cases)}")
             return at, None
-        shape = _shape_of(decl)
+        shape = shape_of(decl)
         if shape.kind == "enum":
             if args:
                 self.error(at, f"{decl.name}.{name} has no fields")
@@ -840,4 +856,29 @@ def _relocated(o, at):
     return o
 
 
-__all__ = ["Lowered", "Shape", "ShapedParam", "lower", "module_types"]
+def interface(g):
+    """What a tree built from a lowered graph cannot say of itself, for Tree → Text (lift): None for a
+    graph whose text has no record nor enum, else
+
+        {"types": [each record and enum the text sees, as written],
+         "INPUT": {key: {"type": "Box", "default": "Box(min: …)"}}, "OUTPUT": {key: {"type": "Timer"}}}
+
+    of each input and output of a record, an enum or a table: its type as written, and a record
+    input's default, which a Bundle socket has not."""
+    if not isinstance(g, LoweredGraph):
+        return None
+    sides = {}
+    for side, params in (("INPUT", g.params), ("OUTPUT", g.outputs)):
+        sides[side] = {}
+        for p in params:
+            shape = getattr(p, "shape", None)
+            if shape is None:
+                continue
+            kept = {"type": shape.name}
+            if p.written_default is not None:
+                kept["default"] = printer.expr(p.written_default)
+            sides[side][p.key] = kept
+    return {"types": [to_source(ast.File(types=[t])).rstrip("\n") for t in g.seen], **sides}
+
+
+__all__ = ["Lowered", "LoweredGraph", "Shape", "ShapedParam", "interface", "lower", "module_types", "shape_of"]

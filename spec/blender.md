@@ -268,11 +268,36 @@ checked (`records.lower` of the Python library); every error is said at what the
   with fields are refused where they are first written (`a record is a Bundle, which this Blender has
   not`), as the targets say (`StoreBundleItem` outside `blender@4.5-lts`). A plain enum and a table
   build in every version.
-- **Tree → Text** reads such a tree back as what it is in Blender: Bundles, Separate Bundles, Store
-  Bundle Items, Int inputs and Index Switches; it writes no record back.
+- **Tree → Text** writes them back. A Bundle says nothing of the record it holds: the group keeps
+  beside it, as JSON in its custom property `base_node_records`, the records and enums its text saw
+  (as written) and the type of each input and output that was one, by the identifier of its socket;
+  a record input keeps the default its calls built. Read back, the text first holds what Blender
+  holds, then each shape of the table above is read as what made it (`lift` of the Python library):
+  - an input or an output takes its type back; an enum's default is its case again, and the range
+    and the description of its cases the build gave it go, unless they were changed;
+  - a Separate Bundle of a record reads its fields (`timer.left`); of a value that is no name, the
+    statement that held it names the record (`separate_bundle = f(t).timer`);
+  - Store Bundle Items chained on a record are one `with`; a Combine Bundle of a record's fields is
+    the record, a field that holds its default left out; of a case and its fields, the case
+    (`Command::Spawn(at: p)`, `Command.Quit`); an Int literal where an enum is expected, its case;
+  - an Index Switch on an enum, one item per case, is a `match`, each case written, but for a value
+    two cases or more share, which is the `_`; a case of an enum with fields binds the fields it reads;
+  - on a table, a Store Named Attribute of a column (on points) is a `with`, and a Named Attribute of a
+    column a read of it, where one table of the graph has that column;
+  - a call leaves out a record input given the default it built; a Repeat or Simulation zone's state
+    takes the record of its value.
+
+  The types written are those the text writes, and those of their fields, but for those a use the
+  text writes brings: `use tick` brings `Timer`. What matches no kept type stays as Blender holds it, a
+  Bundle made by hand stays a Bundle, and a group a text without records built keeps nothing.
 
 The module `tick` written with records and enums, [`core/conformance/tick.bn`](https://github.com/marcgardent/base-node-language/blob/main/conformance/tick.bn) (version 2.0.0), builds in
 Blender 5.2 and 5.3 and gives the values of `stdlib/tick.bn` (the add-on's `test_tick_records_values`).
+Read back, it declares its types as it does, gives each input and output its type, writes its `with`
+and `match` again, and builds the same trees (`test_tick_records_read_back`); what still differs from
+the text written is what Tree → Text writes of any tree: a default that is the type's zero left out
+(`dt: Float`), the arguments of a call named, a number a Math node holds as a float (`rng.tick + 1.0`),
+a node's default setting left out (`RandomValue(…)`).
 
 ## 4. Statements
 

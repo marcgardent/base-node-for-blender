@@ -19,6 +19,14 @@ Versions below 1.0.0 are pre-releases: the text format can change between them.
   over node by node, as a diff does: a statement renamed, inlined or split keeps its nodes' places.
 - Added: *Copy as .bny*, the tree in Base Node's Pythonic spelling; Paste and *File > Import* read
   `.bny` too.
+- Added: Tree → Text writes back the records, enums, `with` and `match` a text built
+  ([spec/blender.md, 3.5](spec/blender.md#35-records-and-enums)). A group keeps the types its text
+  saw and those of its inputs and outputs (`base_node_records`, by socket identifier, so a socket
+  renamed in Blender keeps its type); the tree's Bundles, Separate Bundles, Store Bundle Items, Int
+  inputs, Combine Bundles and Index Switches read back as `Timer(left: 0.5)`, `timer.left`,
+  `timer with (left: …)`, `easing: Easing = Easing.Smooth` and `match`. The module tick written with
+  records (core/conformance/tick.bn) reads back with every type and every `with` and `match` it
+  writes, and that text builds the same trees.
 
 ### Libraries
 
@@ -33,6 +41,8 @@ Versions below 1.0.0 are pre-releases: the text format can change between them.
   stdlib/tick.bn. The Rust crates build none yet.
 - Added (Python): `bnl`, the `.bnl` format, and `bnl_carry.carry`, the layout of an old code moved
   to a new one.
+- Added (Python): `lift.lift`, the other way round from `records.lower`: a text read from a tree,
+  with its records and enums written back from what `records.interface` kept of its graphs.
 
 ### Standard library
 

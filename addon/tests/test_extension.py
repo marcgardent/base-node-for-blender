@@ -5284,6 +5284,165 @@ def test_records_and_enums_build():
     print(f"   ✓ {len(RECORDS_PROBE_VALUES)} values of records and enums")
 
 
+def module_text(trees):
+    """The text of a module's groups read back as one file: each group's own graph, in their order,
+    and the types they declare, each once; its comments left out."""
+    from base_node.host.reader import read_tree
+    from base_node.host.schema import BlenderSchema
+    from base_node.lang import ast
+    from base_node.lang.printer import to_source
+
+    graphs, types = [], {}
+    with BlenderSchema() as schema:
+        for t in trees:
+            file, _warnings = read_tree(t, schema)
+            graphs.append(file.graphs[-1])
+            for d in file.types:
+                types.setdefault(d.name, d)
+    return to_source(ast.File(graphs, [], list(types.values())))
+
+
+def signature_types(text):
+    """{graph name: [(input or output, its type)]} of a text."""
+    from base_node.blender import parse
+
+    return {g.name: [(p.name, p.type) for p in g.params] + [("->" + o.name, o.type) for o in g.outputs]
+            for g in parse(text).graphs}
+
+
+def sugar_count(file):
+    """How many `with` and `match` a parsed text writes."""
+    from base_node.lang import ast
+
+    found = {"with": 0, "match": 0}
+
+    def walk(o):
+        if isinstance(o, list):
+            for x in o:
+                walk(x)
+            return
+        if isinstance(o, ast.With):
+            found["with"] += 1
+        if isinstance(o, ast.Match):
+            found["match"] += 1
+        for f in getattr(o, "__dataclass_fields__", ()):
+            walk(getattr(o, f))
+    walk(file.graphs)
+    return found
+
+
+# What the trees of a text with records hold, as Blender names it: a text read back with its records
+# writes none of it
+LOWERED_WORDS = ("Bundle", "SeparateBundle", "StoreBundleItem", "CombineBundle", "IndexSwitch", "NamedAttribute")
+
+
+def lowered_words(text):
+    import re
+
+    return [w for w in LOWERED_WORDS if re.search(rf"\b{w}\b", text)]
+
+
+def test_tick_records_read_back():
+    """The module tick written with records and enums, built, reads back as records and enums: its
+    types declared as tick declares them, each input and output of the type tick gives it, `with`
+    and `match` again; that text builds the same trees (tree_compare), and reads back the same."""
+    print("-> Test: the module tick with records read back...")
+    needs_node("geometry", "StoreBundleItem")
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import tree_compare as TC
+    from base_node.blender import parse
+    from base_node.host import build_source
+    from base_node.lang import ast
+    from base_node.lang.printer import to_source
+
+    source = TICK_RECORDS.read_text(encoding="utf-8")
+    original = parse(source)
+    built = build_source(source, filename="tick.bn")
+    made = []
+    try:
+        text = module_text(built)
+        made += built
+        read = parse(text)
+        assert to_source(ast.File(types=read.types)) == to_source(ast.File(types=original.types)), text
+        assert signature_types(text) == signature_types(source), text
+        lowered = lowered_words(text)
+        assert not lowered, f"{', '.join(lowered)} read back:\n{text}"
+        assert sugar_count(read) == sugar_count(original), (sugar_count(read), sugar_count(original), text)
+        for t in built:
+            t.name = "original " + t.name
+        again = build_source(text, filename="tick.bn")
+        made += again
+        found = [d for a, b in zip(built, again)
+                 for d in TC.compare_trees(a, b, name=lambda i: i.name.removeprefix("original "))
+                 if not TC.not_carried(d) and not d.cls.startswith("presentation")]
+        assert not found, "tick read back builds otherwise:\n" + "\n".join(map(str, found))
+        assert module_text(again) == text, "tick read back is not stable"
+    finally:
+        for t in made:
+            if t.name in bpy.data.node_groups:
+                bpy.data.node_groups.remove(t)
+    print(f"   ✓ {len(original.graphs)} graphs and {len(original.types)} types of tick read back")
+
+
+RECORDS_USER = """use tick
+
+geometry graph records_user(geometry: Geometry, b: Box) -> Geometry {
+  t = Timer(left: 0.5)
+  w = tick::"wrap position"((1.0, 2.0, 3.0))
+  w2 = tick::"wrap position"((1.0, 2.0, 3.0), b)
+  return geometry
+    |> StoreNamedAttribute[FLOAT](name: "e", value: tick::ease(Easing.In, 0.3))
+    |> StoreNamedAttribute[FLOAT](name: "t", value: tick::timer(t, 0.1).timer.left + w.x + w2.y)
+}
+"""
+
+
+def test_records_read_back():
+    """Records, enums, `with` and `match` read back from the trees they build: an enum with fields and
+    its cases, a plain enum and its default, a table's column read and written, a record a Repeat zone
+    carries; a module's types brought by its use, not declared again, and the default a call built
+    left out. The text builds again what it was read from, and reads back the same."""
+    print("-> Test: records, enums, with and match read back...")
+    needs_node("geometry", "StoreBundleItem")
+    from base_node.host import build_source, export_tree
+
+    tick = bpy.data.texts.new("tick.bn")
+    tick.write(TICK_RECORDS.read_text(encoding="utf-8"))
+    made = set()  # names of the groups built
+    try:
+        for source, name, wanted in (
+                (RECORDS_PROBE, "records_probe", (
+                    "record Enemy(hp: Int = 3)", "enum Command(Spawn(at: Vector), Quit)",
+                    "graph pick(c: Command) -> Float", "match c { Spawn(at): at.y, Quit: -1.0 }",
+                    "speed(m: Mode = Mode.Walk)", "match m { Idle: 0.0, Walk: 4.0, Dash: 8.0 }",
+                    "hurt(enemies: Geometry(record: Enemy)) -> (enemies: Geometry(record: Enemy))",
+                    "enemies with (hp: enemies.hp - 1.0)", "repeat(3, c: Counter())",
+                    "c with (n: c.n + c.step)", "Command::Spawn(at: (1.0, 2.0, 3.0))", "Command.Quit",
+                    "speed(m: Mode.Dash)", "counted.c.n")),
+                (RECORDS_USER, "records_user", (
+                    "use tick (ease, timer, wrap_position)", "records_user(geometry: Geometry, b: Box)",
+                    "t = Timer(left: 0.5)", "w = wrap_position(position: (1.0, 2.0, 3.0))",
+                    "ease(easing: Easing.In, t: 0.3)", "timer(timer: t, dt: 0.1).timer.left"))):
+            built = build_source(source, filename=f"{name}.bn")
+            made |= {t.name for t in built}
+            text, warnings = export_tree(next(t for t in built if t.name == name))
+            assert not warnings, warnings
+            missing = [w for w in wanted if w not in text]
+            assert not missing, f"{name}: {missing} not read back:\n{text}"
+            lowered = lowered_words(text)
+            assert not lowered, f"{name}: {', '.join(lowered)} read back:\n{text}"
+            assert "record Timer" not in text and "record Box" not in text, f"{name}: tick's types declared:\n{text}"
+            again = build_source(text, filename=f"{name}.bn")
+            made |= {t.name for t in again}
+            assert export_tree(next(t for t in again if t.name == name))[0] == text, f"{name}: not stable"
+    finally:
+        bpy.data.texts.remove(tick)
+        for name in made:
+            if name in bpy.data.node_groups:
+                bpy.data.node_groups.remove(bpy.data.node_groups[name])
+    print("   ✓ records, enums, with and match read back")
+
+
 def pack_tests():
     """The test_* functions of tests/packs/test_*.py, file by file, in the order they are written.
 
@@ -5376,6 +5535,8 @@ def main():
         test_stdlib_tick_values,
         test_tick_records_values,
         test_records_and_enums_build,
+        test_tick_records_read_back,
+        test_records_read_back,
     ]
     tests += pack_tests()
     from base_node.blender import BnError
