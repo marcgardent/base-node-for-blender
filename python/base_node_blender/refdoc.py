@@ -182,103 +182,137 @@ def markdown(text, link=lambda u: u, toc=None, views=False):
     example is a `<bn-view>`, its nodes beside its code."""
     lines = text.split("\n")
     out, i = [], 0
-
-    def starts_block(s):
-        return (not s.strip() or s.startswith(("#", "```", "|", ">")) or LIST.match(s) is not None)
-
     while i < len(lines):
         line = lines[i]
         if not line.strip():
             i += 1
-        elif line.startswith("```"):
-            lang = line[3:].strip()
-            j = i + 1
-            while j < len(lines) and not lines[j].startswith("```"):
-                j += 1
-            code = "\n".join(lines[i + 1:j])
-            out.append(bn_view(code) if views and lang == "bn" else code_block(code, lang))
-            i = j + 1
+            continue
+        if line.startswith("```"):
+            html, i = _fence(lines, i, views)
         elif m := re.match(r"^(#{1,6})\s+(.*)$", line):
-            level, title = len(m.group(1)), m.group(2).strip()
-            ident = slug(title)
-            if toc is not None:
-                toc.append((level, ident, title))
-            anchor = f'<a class="anchor" href="#{ident}">#</a>' if level > 1 else ""
-            out.append(f'<h{level} id="{ident}">{inline(title, link)}{anchor}</h{level}>')
-            i += 1
-        elif line.lstrip().startswith("|") and i + 1 < len(lines) and re.match(r"^\s*\|?[\s:|-]+$", lines[i + 1]) and "-" in lines[i + 1]:
-            head = cells(line)
-            j = i + 2
-            rows = []
-            while j < len(lines) and lines[j].lstrip().startswith("|"):
-                rows.append(cells(lines[j]))
-                j += 1
-            out.append("<table><thead><tr>" + "".join(f"<th>{inline(c, link)}</th>" for c in head) + "</tr></thead><tbody>"
-                       + "".join("<tr>" + "".join(f"<td>{inline(c, link)}</td>" for c in r) + "</tr>" for r in rows)
-                       + "</tbody></table>")
-            i = j
+            html, i = _heading(m, link, toc), i + 1
+        elif _starts_table(lines, i):
+            html, i = _table(lines, i, link)
         elif line.startswith(">"):
-            j = i
-            while j < len(lines) and lines[j].startswith(">"):
-                j += 1
-            out.append("<blockquote>" + markdown("\n".join(l[1:].lstrip() for l in lines[i:j]), link) + "</blockquote>")
-            i = j
+            html, i = _quote(lines, i, link)
         elif m := LIST.match(line):
-            indent = len(m.group(1))
-            ordered = m.group(2)[0].isdigit()
-            items = []
-            j = i
-            while j < len(lines):
-                mm = LIST.match(lines[j])
-                if mm and len(mm.group(1)) == indent and mm.group(2)[0].isdigit() == ordered:
-                    content_at = len(lines[j]) - len(mm.group(3))
-                    body = [mm.group(3)]
-                    j += 1
-                    while j < len(lines):
-                        s = lines[j]
-                        if not s.strip():
-                            # A blank line ends the item, unless the item goes on indented
-                            if j + 1 < len(lines) and len(lines[j + 1]) - len(lines[j + 1].lstrip()) > indent and lines[j + 1].strip():
-                                body.append("")
-                                j += 1
-                                continue
-                            break
-                        lead = len(s) - len(s.lstrip())
-                        if lead <= indent and (LIST.match(s) or starts_block(s.lstrip())):
-                            break
-                        if lead <= indent and not body:
-                            break
-                        body.append(s[min(lead, content_at):] if lead > indent else s.strip())
-                        j += 1
-                    items.append(body)
-                else:
-                    break
-            tag = "ol" if ordered else "ul"
-            html_items = []
-            for body in items:
-                # The first lines are the item's text, what follows a block of its own
-                first = []
-                k = 0
-                while k < len(body) and body[k].strip() and not starts_block(body[k]) or (k == 0 and k < len(body)):
-                    first.append(body[k])
-                    k += 1
-                rest = "\n".join(body[k:])
-                html_items.append("<li>" + inline(" ".join(s.strip() for s in first), link)
-                                  + (markdown(rest, link) if rest.strip() else "") + "</li>")
-            out.append(f"<{tag}>" + "".join(html_items) + f"</{tag}>")
-            i = j
+            html, i = _list(lines, i, m, link)
         elif line.lstrip().startswith("<"):
-            out.append(line)
-            i += 1
+            html, i = line, i + 1
         else:
-            j = i
-            para = []
-            while j < len(lines) and (j == i or not starts_block(lines[j])):
-                para.append(lines[j].strip())
-                j += 1
-            out.append("<p>" + inline(" ".join(para), link) + "</p>")
-            i = j
+            html, i = _paragraph(lines, i, link)
+        out.append(html)
     return "\n".join(out)
+
+
+def _starts_block(s):
+    return not s.strip() or s.startswith(("#", "```", "|", ">")) or LIST.match(s) is not None
+
+
+def _fence(lines, i, views):
+    """A fenced block of code from line i: (its HTML, the line after it)."""
+    lang = lines[i][3:].strip()
+    j = i + 1
+    while j < len(lines) and not lines[j].startswith("```"):
+        j += 1
+    code = "\n".join(lines[i + 1:j])
+    return (bn_view(code) if views and lang == "bn" else code_block(code, lang)), j + 1
+
+
+def _heading(m, link, toc):
+    level, title = len(m.group(1)), m.group(2).strip()
+    ident = slug(title)
+    if toc is not None:
+        toc.append((level, ident, title))
+    anchor = f'<a class="anchor" href="#{ident}">#</a>' if level > 1 else ""
+    return f'<h{level} id="{ident}">{inline(title, link)}{anchor}</h{level}>'
+
+
+def _starts_table(lines, i):
+    """A table: a row of cells, then a line of dashes."""
+    return lines[i].lstrip().startswith("|") and i + 1 < len(lines) \
+        and re.match(r"^\s*\|?[\s:|-]+$", lines[i + 1]) is not None and "-" in lines[i + 1]
+
+
+def _table(lines, i, link):
+    head = cells(lines[i])
+    j = i + 2
+    rows = []
+    while j < len(lines) and lines[j].lstrip().startswith("|"):
+        rows.append(cells(lines[j]))
+        j += 1
+    html = ("<table><thead><tr>" + "".join(f"<th>{inline(c, link)}</th>" for c in head) + "</tr></thead><tbody>"
+            + "".join("<tr>" + "".join(f"<td>{inline(c, link)}</td>" for c in r) + "</tr>" for r in rows)
+            + "</tbody></table>")
+    return html, j
+
+
+def _quote(lines, i, link):
+    j = i
+    while j < len(lines) and lines[j].startswith(">"):
+        j += 1
+    return "<blockquote>" + markdown("\n".join(l[1:].lstrip() for l in lines[i:j]), link) + "</blockquote>", j
+
+
+def _list(lines, i, m, link):
+    """A list from line i, its items those at its indent and of its kind: (its HTML, the line after it)."""
+    indent = len(m.group(1))
+    ordered = m.group(2)[0].isdigit()
+    items = []
+    j = i
+    while j < len(lines):
+        mm = LIST.match(lines[j])
+        if not (mm and len(mm.group(1)) == indent and mm.group(2)[0].isdigit() == ordered):
+            break
+        body, j = _list_item(lines, j, mm, indent)
+        items.append(body)
+    tag = "ol" if ordered else "ul"
+    return f"<{tag}>" + "".join(_list_item_html(body, link) for body in items) + f"</{tag}>", j
+
+
+def _list_item(lines, j, mm, indent):
+    """The lines of the item that starts at line j: (its lines, the line after it)."""
+    content_at = len(lines[j]) - len(mm.group(3))
+    body = [mm.group(3)]
+    j += 1
+    while j < len(lines):
+        s = lines[j]
+        if not s.strip():
+            # A blank line ends the item, unless the item goes on indented
+            if j + 1 < len(lines) and len(lines[j + 1]) - len(lines[j + 1].lstrip()) > indent and lines[j + 1].strip():
+                body.append("")
+                j += 1
+                continue
+            break
+        lead = len(s) - len(s.lstrip())
+        if lead <= indent and (LIST.match(s) or _starts_block(s.lstrip())):
+            break
+        if lead <= indent and not body:
+            break
+        body.append(s[min(lead, content_at):] if lead > indent else s.strip())
+        j += 1
+    return body, j
+
+
+def _list_item_html(body, link):
+    """The first lines are the item's text, what follows a block of its own."""
+    first = []
+    k = 0
+    while k < len(body) and body[k].strip() and not _starts_block(body[k]) or (k == 0 and k < len(body)):
+        first.append(body[k])
+        k += 1
+    rest = "\n".join(body[k:])
+    return ("<li>" + inline(" ".join(s.strip() for s in first), link)
+            + (markdown(rest, link) if rest.strip() else "") + "</li>")
+
+
+def _paragraph(lines, i, link):
+    j = i
+    para = []
+    while j < len(lines) and (j == i or not _starts_block(lines[j])):
+        para.append(lines[j].strip())
+        j += 1
+    return "<p>" + inline(" ".join(para), link) + "</p>", j
 
 
 # ---- Pages ----
@@ -609,46 +643,69 @@ def targets_extra(root, targets, backend):
     """The targets, each with what it accepts: the part of the page of targets.md the spec does not write."""
     targets, b = targets
     body = ['<h2 id="every-target">Every target<a class="anchor" href="#every-target">#</a></h2>']
-    codes = lambda xs: ", ".join(f"<code>{esc(x)}</code>" for x in xs) or "—"
-    link = lambda name: f'<a href="#{anchor_of(name)}">{esc(name)}</a>'
     for name, t in targets.items():
-        rows = [("Kinds of graph", codes(t.kinds))]
+        rows = [("Kinds of graph", _codes(t.kinds))]
         if t.members:
-            rows.append(("Versions", ", ".join(link(m.name) for m in t.members)
-                         + ": a text fits when it fits each of them"))
-            if name == BLENDER:
-                aliases = [f"<code>{BLENDER}@{word}</code> ({'no catalog of it here' if b.alias(word) not in b.versions else link(b.name(b.alias(word)))})"
-                           for word in ALIASES]
-                rows.append(("Aliases, on a command line", ", ".join(aliases)))
-                rows.append(("Variants", ", ".join(link(f"{BLENDER} {v}") for v in b.variants)))
+            rows += _version_rows(name, t, b)
         elif t.trees:
-            for kind, tree in t.trees.items():
-                left = [n for n in t.without if n not in tree["nodes"]]
-                nodes = f'every node of a <a href="@/reference/nodes/{kind}/">{kind} tree</a> ({len(tree["nodes"])})'
-                if left:
-                    nodes = (f'every node of a <a href="@/reference/nodes/{kind}/">{kind} tree</a> but {len(left)} '
-                             f'({len(tree["nodes"])}):<ul>'
-                             + "".join(f"<li>{node_link(n, backend)}: {esc(t.without[n])}</li>" for n in left) + "</ul>")
-                rows.append((f"<code>{kind} graph</code>",
-                             f'types {codes(tree["types"])}<br>zones {codes(tree["zones"])}<br>'
-                             f'implicit inputs {codes(tree["implicit"])}<br>{nodes}'))
+            rows += _tree_rows(t, backend)
         else:
-            rows += [("Types", codes(t.types)), ("Zones", codes(t.zones)), ("Implicit inputs", codes(t.implicit)),
+            rows += [("Types", _codes(t.types)), ("Zones", _codes(t.zones)), ("Implicit inputs", _codes(t.implicit)),
                      ("Nodes", ", ".join(node_link(n, backend) for n in t.nodes) or "—")]
-        for source, tr in t.translators.items():
-            pairs = []
-            for src, dst in tr.get("nodes", {}).items():
-                dst = dst if isinstance(dst, str) else dst["node"]
-                pairs.append(node_link(src, backend) + ("" if dst == src else f" → <code>{esc(dst)}</code>"))
-            kinds = ", ".join(f"<code>{esc(k)}</code> → <code>{esc(v)}</code>" for k, v in tr.get("kinds", {}).items())
-            rows.append((f"From {link(source)}", (kinds + "<br>" if kinds else "") + ", ".join(pairs)))
+        rows += [(f"From {_target_link(source)}", _translator_cell(tr, backend)) for source, tr in t.translators.items()]
         if t.bridges:
-            rows.append(("Bridges", codes(t.bridges)))
+            rows.append(("Bridges", _codes(t.bridges)))
         note = ' <span class="tag">experimental</span>' if t.experimental else ""
         body.append(f'<h3 id="{anchor_of(name)}">{esc(name)}{note}<a class="anchor" href="#{anchor_of(name)}">#</a></h3>'
                     f'<p>{esc(t.description)}</p><table><tbody>'
                     + "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in rows) + "</tbody></table>")
     return "\n".join(body)
+
+
+def _codes(xs):
+    return ", ".join(f"<code>{esc(x)}</code>" for x in xs) or "—"
+
+
+def _target_link(name):
+    return f'<a href="#{anchor_of(name)}">{esc(name)}</a>'
+
+
+def _version_rows(name, t, b):
+    """The rows of a target made of versions; Blender's also says its aliases and variants."""
+    rows = [("Versions", ", ".join(_target_link(m.name) for m in t.members)
+             + ": a text fits when it fits each of them")]
+    if name == BLENDER:
+        aliases = [f"<code>{BLENDER}@{word}</code> ({'no catalog of it here' if b.alias(word) not in b.versions else _target_link(b.name(b.alias(word)))})"
+                   for word in ALIASES]
+        rows.append(("Aliases, on a command line", ", ".join(aliases)))
+        rows.append(("Variants", ", ".join(_target_link(f"{BLENDER} {v}") for v in b.variants)))
+    return rows
+
+
+def _tree_rows(t, backend):
+    """One row for each kind of tree of a target: its types, zones, implicit inputs and nodes."""
+    rows = []
+    for kind, tree in t.trees.items():
+        left = [n for n in t.without if n not in tree["nodes"]]
+        nodes = f'every node of a <a href="@/reference/nodes/{kind}/">{kind} tree</a> ({len(tree["nodes"])})'
+        if left:
+            nodes = (f'every node of a <a href="@/reference/nodes/{kind}/">{kind} tree</a> but {len(left)} '
+                     f'({len(tree["nodes"])}):<ul>'
+                     + "".join(f"<li>{node_link(n, backend)}: {esc(t.without[n])}</li>" for n in left) + "</ul>")
+        rows.append((f"<code>{kind} graph</code>",
+                     f'types {_codes(tree["types"])}<br>zones {_codes(tree["zones"])}<br>'
+                     f'implicit inputs {_codes(tree["implicit"])}<br>{nodes}'))
+    return rows
+
+
+def _translator_cell(tr, backend):
+    """What a translator renames: its kinds, then its nodes."""
+    pairs = []
+    for src, dst in tr.get("nodes", {}).items():
+        dst = dst if isinstance(dst, str) else dst["node"]
+        pairs.append(node_link(src, backend) + ("" if dst == src else f" → <code>{esc(dst)}</code>"))
+    kinds = ", ".join(f"<code>{esc(k)}</code> → <code>{esc(v)}</code>" for k, v in tr.get("kinds", {}).items())
+    return (kinds + "<br>" if kinds else "") + ", ".join(pairs)
 
 
 def nodes_taken(t, kind):
@@ -1188,19 +1245,25 @@ def sitemap(pages, site):
 
 def build(root, out, core):
     """Write the reference pages of this library's checkout at `root` into `out` (the site's reference/
-    folder), the language's from the checkout of the core at `core`. Returns the paths written."""
+    folder), the language's from the checkout of the core at `core`. Returns the paths written.
+
+    `old` holds the old addresses: (page, where its objects moved, {anchor: address}, label)."""
     root, out, core = Path(root), Path(out), Path(core)
     site = site_url(root)
     manifest = stdlib_manifest(root / "stdlib")
     backend = catalog(root)
     targets = read_targets(root)
-    version = manifest.get("stdlib_version", "")
-    thumbs = thumbnails(root)
-    modules = list(manifest["modules"])
-    MODULES[:] = modules
-    pages, spec, old = [], {}, []
+    MODULES[:] = list(manifest["modules"])
+    spec_ps, spec, spec_old = _spec_part(root, core, targets, backend)
+    node_ps, node_old = _nodes_part(backend, targets)
+    stdlib_ps, stdlib_old, total = _stdlib_part(root, core, manifest, backend, site)
+    pages = [index_page(manifest, backend, targets, total)] + spec_ps + node_ps + stdlib_ps
+    return _write(out, pages, spec_old + node_old + stdlib_old, spec, site, manifest.get("stdlib_version", ""))
 
-    # The spec
+
+def _spec_part(root, core, targets, backend):
+    """(the pages of the spec, {(old page, anchor): address}, the old addresses)."""
+    pages, spec, old = [], {}, []
     for name, folder in SPLIT.items():
         ps, anchors = spec_pages(root, name, core, folder)
         pages += ps
@@ -1212,9 +1275,12 @@ def build(root, out, core):
         pages.append(p)
         spec.update({(PAGES[name], a): l for a, l in anchors.items()})
         old.append((PAGES[name], f"@/reference/{folder}/", anchors, SPEC_LABEL[folder]))
+    return pages, spec, old
 
-    # The nodes
-    pages.append(nodes_root(backend))
+
+def _nodes_part(backend, targets):
+    """(the pages of Blender's nodes, the old addresses)."""
+    pages, old = [nodes_root(backend)], []
     for kind in KINDS:
         pages.append(nodes_hub(kind, backend))
         allowed = allowed_targets(kind, backend, targets)
@@ -1222,12 +1288,17 @@ def build(root, out, core):
             pages.append(node_page(kind, i, backend, allowed))
         old.append((f"nodes-{kind}.html", f"@/reference/nodes/{kind}/",
                     {n["name"]: node_path(kind, n["name"]) for n in backend["kinds"][kind]}, f"{kind} nodes"))
+    return pages, old
 
-    # The stdlib
+
+def _stdlib_part(root, core, manifest, backend, site):
+    """(the pages of the standard library, the old addresses, the count of its graphs)."""
+    thumbs = thumbnails(root)
+    modules = list(manifest["modules"])
     read = {m: module_graphs(root, m, info) for m, info in manifest["modules"].items()}
     module_uses, uses = tutorial_uses(root, {m: [g for _t, gs in parts for g in gs] for m, (_s, _t, parts) in read.items()})
-    pages.append(stdlib_hub(manifest, backend, thumbs, site, module_uses))
-    old.append(("stdlib.html", "@/reference/stdlib/", {}, "Standard library"))
+    pages = [stdlib_hub(manifest, backend, thumbs, site, module_uses)]
+    old = [("stdlib.html", "@/reference/stdlib/", {}, "Standard library")]
     total = 0
     for module, info in manifest["modules"].items():
         source, _tree, parts = read[module]
@@ -1239,8 +1310,12 @@ def build(root, out, core):
         moves = {key(g.name): graph_path(module, g.name) for g in flat}
         moves.update({slug(t): f"@/reference/stdlib/{module}/#{slug(t)}" for t, _gs in parts if t})
         old.append((f"stdlib-{module}.html", f"@/reference/stdlib/{module}/", moves, module))
-    pages.insert(0, index_page(manifest, backend, targets, total))
+    return pages, old, total
 
+
+def _write(out, pages, old, spec, site, version):
+    """Write the pages, a page at each old address that sends to where its objects moved, and the
+    sitemap. Returns the paths written."""
     out.mkdir(parents=True, exist_ok=True)
     written = []
     for p in pages:
@@ -1248,7 +1323,6 @@ def build(root, out, core):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(resolve(render(p, site, version, section_of(p.path)), p.path, spec), encoding="utf-8")
         written.append(path)
-    # The old addresses, a page each that sends to where its objects moved
     for name, to, moves, label in old:
         p = Page(path=f"reference/{name}", title=f"{label} | Base Node", h1=esc(label), body="", redirect=to, index=False)
         path = out / name
