@@ -8,7 +8,8 @@ from ._core import (EDITION, MAX_HEIGHT, MAX_NESTING, MAX_SOURCE_BYTES, BnError,
 from .header import Header, header
 from .targets import (Inference, Issue, Target, check_target, check_targets, infer, load_target, promise_names,
                       target_names, translate, variant_names)
-from .typecheck import check, deprecations, precision_warnings
+from .lints import deprecations, precision_warnings
+from .modules import check
 
 # The version of this library, of its standard library (stdlib/manifest.json) and of the add-on: its
 # own. The core's is base_node.__version__, the one the distribution needs (base-node==…)
@@ -20,7 +21,7 @@ def compile_source(source, schema, filename="<text>", load=None, warnings=None):
     """Parse and check a .bn source. Returns the graphs, raises BnError.
 
     `load(name, source)` finds the modules of its `use` lines, and `warnings` is a list the warnings
-    of a valid source are added to: see typecheck.check.
+    of a valid source are added to: see modules.check.
     """
     try:
         return check(parse(source, filename), schema, filename, load, warnings)

@@ -4,7 +4,7 @@ import struct
 
 from ..lang import ast
 from ..lang.names import is_word
-from ..blender.typecheck import stored
+from ..blender.lints import stored
 
 
 def same(a, b):

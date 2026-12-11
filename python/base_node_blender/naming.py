@@ -10,7 +10,7 @@ blank lines kept. A text whose inputs are named is printed as it is, formatted.
 from dataclasses import fields, is_dataclass
 
 from ._core import BnError, ast, format_source, tokenize
-from .typecheck import Modules
+from .modules import Modules
 
 
 def input_names(file, schema, filename="<text>", load=None):

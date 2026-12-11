@@ -17,7 +17,8 @@ from ..blender import compile_source, parse, sugar
 from ..lang import ast
 from ..lang.names import is_bare
 from ..lang.printer import quote, to_source
-from ..blender.typecheck import (float32, MIX_TYPES, SWITCH, SWITCH_PROP, SWITCH_VALUES, branches_type, infer_type,
+from ..blender.lints import float32
+from ..blender.typecheck import (MIX_TYPES, SWITCH, SWITCH_PROP, SWITCH_VALUES, branches_type, infer_type,
                                 switch_value_type)
 from ..blender.node_settings import OUTPUT_PROPS, VALUE_PROPS, type_setting
 from ..blender.ir import (CLOSURE_INPUT, CLOSURE_OUTPUT, FOREACH_INPUT, FOREACH_OUTPUT, REPEAT_INPUT, REPEAT_OUTPUT,
@@ -995,15 +996,10 @@ class GraphReader:
         inputs = [s for s in node.inputs if not s.is_unavailable and s.type != "CUSTOM"]
         incoming = self.incoming.get(node.name, {})
         shape = ITEM_NODES.get(node.bl_idname)
-        item_of = {}
+        every, item_of, aliases = [], {}, []
         if shape is not None:
             self.item_types(node, shape, inputs[shape.inputs:], incoming, props)
-            # Each item socket with its item: unavailable fixed sockets aside, they go in step
-            every = [s for s in node.inputs if s.type != "CUSTOM"][shape.inputs:]
-            made = [(s.name, SOCKET_TYPES.get(s.type) if shape.typed else None) for s in every]
-            fresh = fresh_item_options(node.bl_idname, made)
-            item_of = {s.identifier: (i, f) for s, i, f in zip(every, getattr(node, shape.collection), fresh)}
-            aliases = self.item_aliases(node)
+            every, item_of, aliases = self.item_sockets(node, shape)
         written = {}
         positional = True
         by_position = shape is not None and not shape.named or any(s.is_multi_input for s in inputs)
@@ -1022,13 +1018,7 @@ class GraphReader:
                     args.append(arg)
                 positional = False
                 continue
-            if links:
-                values = [self.use(*src) for src in links]
-            else:
-                # An item is made by its value: it is always written, and so are the inputs
-                # before items given by position (IndexSwitch(0, a, b)), which follow them
-                lit = self.literal(node, sock, {} if item or shape is not None and not shape.named else defaults)
-                values = [lit] if lit is not None else []
+            values = self.input_values(node, sock, links, item, shape, defaults)
             written[sock.identifier] = (values, bool(links))
             if not values and item and not shape.typed:
                 values = [ast.Ref(NO_VALUE, 0, 0)]
@@ -1055,6 +1045,24 @@ class GraphReader:
                 # Every positional value goes to a multi-input: the inputs after it are named
                 positional = False
         return args, written, geometry_first
+
+    def item_sockets(self, node, shape):
+        """(item sockets, {identifier: (item, its fresh options)}, aliases) of a node that holds
+        items: unavailable fixed sockets aside, sockets and items go in step."""
+        every = [s for s in node.inputs if s.type != "CUSTOM"][shape.inputs:]
+        made = [(s.name, SOCKET_TYPES.get(s.type) if shape.typed else None) for s in every]
+        fresh = fresh_item_options(node.bl_idname, made)
+        item_of = {s.identifier: (i, f) for s, i, f in zip(every, getattr(node, shape.collection), fresh)}
+        return every, item_of, self.item_aliases(node)
+
+    def input_values(self, node, sock, links, item, shape, defaults):
+        """The values an input is written with: what its links bring, else its literal. An item is
+        made by its value: it is always written, and so are the inputs before items given by position
+        (IndexSwitch(0, a, b)), which follow them."""
+        if links:
+            return [self.use(*src) for src in links]
+        lit = self.literal(node, sock, {} if item or shape is not None and not shape.named else defaults)
+        return [lit] if lit is not None else []
 
     def piped_call(self, call):
         """A call whose first argument is the geometry (or image) passed from call to call, as a pipe.
@@ -1285,70 +1293,90 @@ class GraphReader:
     def formula(self, node, spec, props):
         """`a * 2.0 + sin(t)`, `h > 0.5`, `a and not b` for a Math, Vector Math, Compare or Boolean Math node,
         when it reads back as that node. `props` are the node's non-default props."""
-        name, operation = FORMULA_NODES[spec.bl_idname], node.operation
-        inputs = [s for s in node.inputs if not s.is_unavailable]
-        if name in sugar.OPERANDS:
-            # The inputs a formula does not write must be left alone
-            defaults, _props = self.schema.defaults(self.kind, spec, props)
-            rest = inputs[sugar.OPERANDS[name]:]
-            inputs = inputs[:sugar.OPERANDS[name]]
-            for sock in rest:
-                if self.incoming.get(node.name, {}).get(sock.identifier) \
-                        or not same(snapshot(sock), defaults.get(sock.identifier)):
-                    return None
+        name = FORMULA_NODES[spec.bl_idname]
+        inputs = self.formula_inputs(node, spec, props, name)
+        if inputs is None:
+            return None
         operands = []
         for sock in inputs:
-            links = self.incoming.get(node.name, {}).get(sock.identifier)
-            if links:
-                src = links[0][1]
-                # As the schema names it: an integer vector (Image Info's Dimensions) is Int_Vector
-                operands.append([(self.use(*links[0]), SOCKET_TYPES.get(src.type, src.type.title()))])
-                continue
-            value = snapshot(sock)
-            if sock.type == "VALUE":
-                operands.append([(number(value), "Float")])
-            elif sock.type == "VECTOR":
-                lit = [(ast.Tuple([number(v) for v in value], 0, 0), "Vector")]
-                if len(set(value)) == 1:
-                    lit.insert(0, (number(value[0]), "Float"))  # (1, 1, 1) reads as 1.0 where it means the same
-                operands.append(lit)
-            elif sock.type == "BOOLEAN":
-                operands.append([(ast.Bool(bool(value), 0, 0), "Bool")])
-            elif sock.type == "INT":
-                operands.append([(ast.Number(int(value), True, 0, 0), "Int")])
-            elif sock.type == "STRING":
-                operands.append([(ast.String(value, 0, 0), "String")])
-            elif sock.type == "RGBA":
-                operands.append([(ast.Tuple([number(v) for v in value], 0, 0), "Color")])
-            else:
+            written = self.operand(node, sock)
+            if written is None:
                 return None
-
+            operands.append(written)
         if name == "Math" and self.schema.node(self.kind, "Compare") is None:
             compared = self.math_comparison(node, props, operands)
             if compared is not None:
                 return compared
+        return self.negation(node, props, name, operands) or self.spelled(node, props, name, operands)
 
-        def means(op, types):
-            try:
-                node_name, chosen, order = sugar.choose(op, types)
-            except ValueError:
-                return False
-            return (node_name == name and order == tuple(range(len(types))) and set(props) <= set(chosen)
-                    and all(getattr(node, k) == v for k, v in chosen.items()))
+    def formula_inputs(self, node, spec, props, name):
+        """The inputs a formula writes, its operands; None when another input is linked or holds
+        anything but its default: a formula does not write it, and it must be left alone."""
+        inputs = [s for s in node.inputs if not s.is_unavailable]
+        if name not in sugar.OPERANDS:
+            return inputs
+        defaults, _props = self.schema.defaults(self.kind, spec, props)
+        for sock in inputs[sugar.OPERANDS[name]:]:
+            if self.incoming.get(node.name, {}).get(sock.identifier) \
+                    or not same(snapshot(sock), defaults.get(sock.identifier)):
+                return None
+        return inputs[:sugar.OPERANDS[name]]
 
-        if (name, operation) in (("Math", "MULTIPLY"), ("VectorMath", "SCALE")) and len(operands) == 2:
-            last = operands[1][-1][0]
-            linked = self.incoming.get(node.name, {})
-            # `-x` of a name or a node; of a literal it is a number, `-0.5`, which no node computes
-            if isinstance(last, ast.Number) and last.value == -1.0 and linked.get(node.inputs[0].identifier) \
-                    and not linked.get(node.inputs[1].identifier if name == "Math" else "Scale"):
-                expr, t = operands[0][0]
-                if means("neg", [t, "Float"]):
-                    return ast.Neg(expr, 0, 0)
+    def operand(self, node, sock):
+        """[(expression, type)] an input may be written as, the likeliest last; None when no literal
+        holds its value."""
+        links = self.incoming.get(node.name, {}).get(sock.identifier)
+        if links:
+            src = links[0][1]
+            # As the schema names it: an integer vector (Image Info's Dimensions) is Int_Vector
+            return [(self.use(*links[0]), SOCKET_TYPES.get(src.type, src.type.title()))]
+        value = snapshot(sock)
+        if sock.type == "VALUE":
+            return [(number(value), "Float")]
+        if sock.type == "VECTOR":
+            lit = [(ast.Tuple([number(v) for v in value], 0, 0), "Vector")]
+            if len(set(value)) == 1:
+                lit.insert(0, (number(value[0]), "Float"))  # (1, 1, 1) reads as 1.0 where it means the same
+            return lit
+        if sock.type == "BOOLEAN":
+            return [(ast.Bool(bool(value), 0, 0), "Bool")]
+        if sock.type == "INT":
+            return [(ast.Number(int(value), True, 0, 0), "Int")]
+        if sock.type == "STRING":
+            return [(ast.String(value, 0, 0), "String")]
+        if sock.type == "RGBA":
+            return [(ast.Tuple([number(v) for v in value], 0, 0), "Color")]
+        return None
 
-        for op in sugar.spellings(name, operation):
+    def means(self, node, props, name, op, types):
+        """Whether the checker builds this very node from `op` on operands of `types`."""
+        try:
+            node_name, chosen, order = sugar.choose(op, types)
+        except ValueError:
+            return False
+        return (node_name == name and order == tuple(range(len(types))) and set(props) <= set(chosen)
+                and all(getattr(node, k) == v for k, v in chosen.items()))
+
+    def negation(self, node, props, name, operands):
+        """`-x` of a name or a node, a multiplication by -1; of a literal it is a number, `-0.5`, which
+        no node computes. None otherwise."""
+        if (name, node.operation) not in (("Math", "MULTIPLY"), ("VectorMath", "SCALE")) or len(operands) != 2:
+            return None
+        last = operands[1][-1][0]
+        linked = self.incoming.get(node.name, {})
+        if isinstance(last, ast.Number) and last.value == -1.0 and linked.get(node.inputs[0].identifier) \
+                and not linked.get(node.inputs[1].identifier if name == "Math" else "Scale"):
+            expr, t = operands[0][0]
+            if self.means(node, props, name, "neg", [t, "Float"]):
+                return ast.Neg(expr, 0, 0)
+        return None
+
+    def spelled(self, node, props, name, operands):
+        """The first spelling of the node's operation, on a choice of its operands' expressions, that
+        means the node: an operator, `not`, or a function call. None when none does."""
+        for op in sugar.spellings(name, node.operation):
             for choice in combinations(operands):
-                if not means(op, [t for _e, t in choice]):
+                if not self.means(node, props, name, op, [t for _e, t in choice]):
                     continue
                 exprs = [e for e, _t in choice]
                 if op == "not":
