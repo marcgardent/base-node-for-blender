@@ -234,6 +234,46 @@ type of its templates' constraints in it: a template that is a `compositor graph
 **Versions.** The Blender packages took templates with the specification (0.11.0 → 0.12.0), and so do
 the modules of the standard library that turn their graphs into templates: a minor version of each.
 
+### 3.5 Records and Enums
+
+*Since base-node-for-blender 1.2.0, with the core 1.2.0 ([reference, 3.5 and
+5.2](https://github.com/marcgardent/base-node-language/blob/main/spec/reference.md#35-records-and-enums)).
+The Python checker and the add-on build them; the Rust crates read them and build none yet.*
+
+A text's records, enums, `with` and `match` are rewritten into the nodes below before the text is
+checked (`records.lower` of the Python library); every error is said at what the text writes.
+
+| The text | Blender |
+|---|---|
+| `record Player(position: Vector, lives: Int = 3)`, an input or an output `p: Player` | A `Bundle` socket, one item per field, named as the field |
+| `Player(lives: 2)` | A Combine Bundle of every field in order, of the field's type: a field left out takes its default, one without a default the type's zero (as an input with none) |
+| `p.lives` | An output of one Separate Bundle per name (`p fields`), of every field, shared by every read of the name; of a value that is no name (`f(p).lives`), a Separate Bundle of that field |
+| `p with (lives: 2)` | A Store Bundle Item per field changed, chained in the order written, on the value given |
+| `enum Mode(Idle, Walk, Dash)`, `m: Mode` | An `Int`, the index of the case: an input from 0 to the last case, its cases in its description (`Mode: 0 Idle, 1 Walk, 2 Dash`), its default the case written (`m: Mode = Mode.Walk` is 1) |
+| `Mode.Walk` | The number of the case, `1` |
+| `match m { Walk: 4.0, _: 0.0 }` | An Index Switch on the index, one item per case in the order of the enum, `_` giving those the match does not write (its expression built once for each) |
+| `enum Command(Spawn(at: Vector), Quit)`, an enum one of whose cases has fields | A `Bundle` of the item `case`, the index of its case, and of the case's fields: `Command::Spawn(at: p)` and `Command.Quit` are Combine Bundles |
+| `match c { Spawn(at): at.x, Quit: 0.0 }` | An Index Switch on the item `case` of the subject, a field a case binds read from it by a Separate Bundle |
+| `e: Geometry(record: Enemy)`, a table | A `Geometry` whose points are the rows: `e.hp` is a Named Attribute of the column's type (a field), `e with (hp: …)` a Store Named Attribute on points, per column. A column is a number, a vector, a color, a rotation, a matrix or a plain enum |
+
+- **A module's types come with any use of it**, by their names: `use tick` brings `Timer` beside
+  `tick::timer`, as a type is not written `tick::Timer` ([reference, 3.1](https://github.com/marcgardent/base-node-language/blob/main/spec/reference.md#31-types)); a call writes
+  `Timer(…)` or `tick::Timer(…)`. The text's own type of a name wins over a module's.
+- **A record input's default** (`area: Box = Box(min: …)`) is built by each call of the text that
+  leaves the input out: a Bundle socket has no default of its own. A Blender user who adds the group
+  by hand and links nothing gives it an empty Bundle, whose fields read as zeros.
+- **The shapes are checked**: a Player where a Timer is expected (`expects Timer, receives Player`), a
+  field the record has not, a case the enum has not, a match that leaves cases out without `_`.
+- **Versions.** A Bundle and its items are Blender 5.2's (5.3's): in Blender 4.5 a record and an enum
+  with fields are refused where they are first written (`a record is a Bundle, which this Blender has
+  not`), as the targets say (`StoreBundleItem` outside `blender@4.5-lts`). A plain enum and a table
+  build in every version.
+- **Tree → Text** reads such a tree back as what it is in Blender: Bundles, Separate Bundles, Store
+  Bundle Items, Int inputs and Index Switches; it writes no record back.
+
+The module `tick` written with records and enums, [`core/conformance/tick.bn`](https://github.com/marcgardent/base-node-language/blob/main/conformance/tick.bn) (version 2.0.0), builds in
+Blender 5.2 and 5.3 and gives the values of `stdlib/tick.bn` (the add-on's `test_tick_records_values`).
+
 ## 4. Statements
 
 - **Named constant**: `size = 10` is an input node of its own (`Value`, `Integer`, `Boolean`, `Vector`, `Color`, `String`) named `size`; a tuple or a menu takes its value. A datablock is no literal: its input node is a call, `title = Font[font: "Bfont Regular"]()` ([Datablocks](#30-shader-and-compositor-graphs)).

@@ -17,7 +17,7 @@ COMPARE_TYPES = {"FLOAT": "Float", "INT": "Int", "VECTOR": "Vector", "RGBA": "Co
 
 DATA_TYPES = {"FLOAT": "Float", "INT": "Int", "BOOLEAN": "Bool", "VECTOR": "Vector", "RGBA": "Color",
               "STRING": "String", "MENU": "Menu", "GEOMETRY": "Geometry", "MATERIAL": "Material", "FONT": "Font",
-              "ROTATION": "Rotation"}
+              "ROTATION": "Rotation", "BUNDLE": "Bundle"}
 ATTRIBUTE_TYPES = {"FLOAT": "Float", "INT": "Int", "FLOAT_VECTOR": "Vector", "FLOAT_COLOR": "Color", "BOOLEAN": "Bool"}
 # Like Blender: how many numbers a socket's value holds
 SIZES = {"Vector": 3, "Rotation": 3, "Color": 4}
@@ -106,6 +106,13 @@ NODES = {
     "StoreNamedAttribute": (NodeSpec("StoreNamedAttribute", "GeometryNodeStoreNamedAttribute", {
         "data_type": Prop("data_type", "ENUM", ("FLOAT", "INT", "FLOAT_VECTOR", "FLOAT_COLOR", "BOOLEAN")),
     }), None, [S("Geometry", "Geometry")]),
+    "NamedAttribute": (NodeSpec("NamedAttribute", "GeometryNodeInputNamedAttribute", {
+        "data_type": Prop("data_type", "ENUM", ("FLOAT", "INT", "FLOAT_VECTOR", "FLOAT_COLOR", "BOOLEAN")),
+    }), [S("Name", "String")], None),
+    # Like Blender: its item of its socket_type
+    "StoreBundleItem": (NodeSpec("StoreBundleItem", "NodeStoreBundleItem", {
+        "socket_type": Prop("socket_type", "ENUM", tuple(DATA_TYPES)),
+    }), None, [S("Bundle", "Bundle")]),
     "MenuSwitch": (NodeSpec("MenuSwitch", "GeometryNodeMenuSwitch", {
         "data_type": Prop("data_type", "ENUM", tuple(DATA_TYPES)),
     }), None, None),
@@ -195,6 +202,12 @@ class FakeSchema:
             t = ATTRIBUTE_TYPES[props.get("data_type", "FLOAT")]
             inputs = [S("Geometry", "Geometry"), S("Selection", "Bool"), S("Name", "String"),
                       Socket("Value", f"Value_{t}", t, size=SIZES.get(t, 0))]
+        if spec.name == "NamedAttribute":
+            t = ATTRIBUTE_TYPES[props.get("data_type", "FLOAT")]
+            outputs = [Socket("Attribute", "Attribute", t, size=SIZES.get(t, 0)), S("Exists", "Bool")]
+        if spec.name == "StoreBundleItem":
+            t = DATA_TYPES[props.get("socket_type", "FLOAT")]
+            inputs = [S("Bundle", "Bundle"), S("Path", "String"), Socket("Item", "Item", t, size=SIZES.get(t, 0))]
         if spec.name == "MenuSwitch":
             t = DATA_TYPES[props.get("data_type", "GEOMETRY")]
             inputs = [S("Menu", "Menu"), S("A", t, "Item_0"), S("B", t, "Item_1")]

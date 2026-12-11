@@ -23,7 +23,14 @@ Versions below 1.0.0 are pre-releases: the text format can change between them.
 ### Libraries
 
 - Changed: the core needed is base-node 1.2.0-rc.1 (`.bny`, `record`, `enum`, `with` and `match`).
-  Blender builds no `with` nor `match` yet: a check and a build say so.
+- Added (Python): records, enums, `with` and `match` are built in Blender trees (`records.lower`,
+  [spec/blender.md, 3.5](spec/blender.md#35-records-and-enums)): a record is a Bundle (Combine
+  Bundle, one Separate Bundle per name for its fields, Store Bundle Item for `with`), a plain enum an
+  Int, an enum with fields a Bundle holding its case, a table `Geometry(record: Enemy)` the points of a
+  geometry and its named attributes, `match` an Index Switch. A module's types come with any use of
+  it. Blender 5.2 and 5.3; Blender 4.5, which has no Bundle, refuses records with that reason. The
+  module tick written with them (core/conformance/tick.bn) builds and gives the values of
+  stdlib/tick.bn. The Rust crates build none yet.
 - Added (Python): `bnl`, the `.bnl` format, and `bnl_carry.carry`, the layout of an old code moved
   to a new one.
 

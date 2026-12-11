@@ -927,8 +927,7 @@ class GraphChecker:
         if isinstance(e, ast.Cond):
             return self.ternary(e)
         if isinstance(e, (ast.With, ast.Match)):
-            word = "with" if isinstance(e, ast.With) else "match"
-            self.error(e, f"'{word}' is not built in a Blender tree yet")
+            # What records.lower could not lower, it has said why
             return None
         if isinstance(e, ast.Neg):
             v = self.eval(e.value)
