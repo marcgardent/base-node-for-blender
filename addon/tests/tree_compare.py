@@ -388,9 +388,10 @@ class Comparator:
     """Compares trees; `name(id)` is the name an ID is known by on both sides (the survey's originals
     are renamed `original <name>`). Nested groups are compared once each, by name."""
 
-    def __init__(self, name=None, recurse=True):
+    def __init__(self, name=None, recurse=True, by_name=False):
         self.name = name or (lambda id: id.name)
         self.recurse = recurse
+        self.by_name = by_name  # nodes of one name and type are the same node: a .bnl keeps the names
         self.seen = set()
         self.queue = []
         self.fresh_trees = {}
@@ -641,6 +642,12 @@ class Comparator:
 
         if "GI" in a.graph_nodes and "GI" in b.graph_nodes:
             pair("GI", "GI")
+        if self.by_name:
+            named = {(n.name, n.bl_idname): k for k, n in b.node_of.items() if k != "GI"}
+            for k, n in a.node_of.items():
+                y = named.get((n.name, n.bl_idname))
+                if k != "GI" and y is not None and y not in taken:
+                    pair(k, y)
         for level in reversed(levels):
             for xs, ys in groups(level).values():
                 if len(xs) == 1 and len(ys) == 1:
@@ -1131,10 +1138,10 @@ def node_label(n):
     return f"{n.bl_idname} {n.name!r}"
 
 
-def compare_trees(a, b, name=None, recurse=True):
+def compare_trees(a, b, name=None, recurse=True, by_name=False):
     """The differences of tree `b` from tree `a` (and of the groups their group nodes call, once each,
     when `recurse`), most serious first. `name(id)` is the name an ID is known by on both sides."""
-    c = Comparator(name, recurse)
+    c = Comparator(name, recurse, by_name)
     try:
         found = c.compare(a, b)
     finally:

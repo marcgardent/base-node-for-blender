@@ -18,7 +18,7 @@ from ..blender.layout import layout
 from ..blender.schema import (ITEM_NODES, MATERIAL, SIGNATURE_NODES, TYPES, is_material, key, option_key,
                            signature_items, snake)
 from ..blender.typecheck import REPEAT_ITEMS
-from . import comments, modules, outputs
+from . import canvas, comments, modules, outputs
 from .arrange import arrange_nodes
 from .schema import (ALIASES, BUILTIN_FONT, BUILTIN_PATH, DEPRECATION, PANEL_OPTIONS, TREE_FLAGS, TREE_TYPES,
                      BlenderSchema, builtin_font, fresh_item, fresh_options, datablocks, id_type, implicit_field,
@@ -66,15 +66,18 @@ ZONE_WORDS = {ir.REPEAT_INPUT: "repeat", ir.REPEAT_OUTPUT: "repeat", ir.SIMULATI
 ZONE_ITEMS = {ir.REPEAT_OUTPUT: "repeat_items", ir.SIMULATION_OUTPUT: "state_items"}
 
 
-def build_source(source, filename="<text>", load=None, warnings=None):
+def build_source(source, filename="<text>", load=None, warnings=None, canvas_lines=None):
     """Compile a .bn source and build its graphs, and those its `use` lines bring.
 
     `load(name, source)` finds the modules, `modules.load` by default; `warnings` is a list the
-    warnings of the source are added to: they stop nothing.
+    warnings of the source are added to: they stop nothing. `canvas_lines`, the layout lines of a .bnl
+    written for this source, places what they name; the host arranges the rest.
     Returns the node groups of the source's own graphs, raises BnError.
     """
     with BlenderSchema() as schema:
         graphs = blender.compile_source(source, schema, filename, load or modules.load, warnings)
+    if canvas_lines:
+        canvas.order(canvas_lines, graphs)
     builder = Builder(filename, graphs, warnings)
     check_in_scratch(builder, graphs)
     built = build_in_place(builder, graphs)
@@ -84,6 +87,8 @@ def build_source(source, filename="<text>", load=None, warnings=None):
         if g.module is None and g.name in builder.fresh:
             arrange_nodes(tree, room=comments.room)
         outputs.offer(tree, g, builder.called)
+    if canvas_lines:
+        canvas.apply(canvas_lines, graphs, builder.made, built)
     return [built[g.name] for g in graphs if g.module is None]
 
 
