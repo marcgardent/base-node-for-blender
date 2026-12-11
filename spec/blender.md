@@ -298,6 +298,7 @@ and `match` again, and builds the same trees (`test_tick_records_read_back`); wh
 the text written is what Tree → Text writes of any tree: a default that is the type's zero left out
 (`dt: Float`), the arguments of a call named, a number a Math node holds as a float (`rng.tick + 1.0`),
 a node's default setting left out (`RandomValue(…)`).
+Blender 4.5 builds its graphs that take no record ([`stdlib/4.5/tick.bn`](../stdlib/4.5/tick.bn)).
 
 ## 4. Statements
 

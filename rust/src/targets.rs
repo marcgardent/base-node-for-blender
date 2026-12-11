@@ -36,7 +36,7 @@ use std::rc::Rc;
 use crate::parts::{parts, parts_mut};
 use crate::stdlib;
 use base_node::ast::{
-    key, Arg, AssignValue, Call, Expr, File, Graph, Param, ReturnValue, Setting, Stmt,
+    key, Arg, AssignValue, Call, Expr, File, Graph, Param, ReturnValue, Setting, Stmt, TypeDecl,
     Use as UseLine,
 };
 
@@ -1147,11 +1147,34 @@ fn walk_body(body: &[Stmt]) -> Vec<(Found, String, usize, usize)> {
 }
 
 /// Names a call may give that are not nodes: the graphs of the text and what its uses import,
-/// the modules it uses, and whether one imports every graph of its module.
+/// the modules it uses, and whether one imports every graph of its module; and the records and
+/// enums it sees, each with whether it is a Bundle (a record, an enum with fields) or an Int.
 struct Local {
     names: HashSet<String>,
     modules: HashSet<String>,
     every: bool,
+    types: HashMap<String, bool>,
+}
+
+impl Local {
+    /// Whether a call builds a Bundle: a record (`Timer(…)`, `tick::Timer(…)`) or a case with
+    /// fields of an enum (`Command::Spawn(…)`).
+    fn builds_a_bundle(&self, name: &str) -> bool {
+        let (head, last) = name.split_once("::").unwrap_or((name, name));
+        [head, last]
+            .iter()
+            .any(|n| self.types.get(*n) == Some(&true))
+    }
+}
+
+fn declared_types(file: &File) -> impl Iterator<Item = (String, bool)> + '_ {
+    file.types.iter().map(|t| {
+        let bundle = match t {
+            TypeDecl::Record(_) => true,
+            TypeDecl::Enum(e) => e.cases.iter().any(|c| c.fields.is_some()),
+        };
+        (t.name().to_owned(), bundle)
+    })
 }
 
 /// A use of every graph of a module `find` finds imports its graphs; of one it does not find, any
@@ -1160,6 +1183,14 @@ fn local_names(file: &File, find: &dyn Fn(&str) -> Option<Rc<File>>) -> Local {
     let mut names = HashSet::new();
     let mut modules = HashSet::new();
     let mut every = false;
+    // A module's types come with any use of it; the text's own type of a name wins
+    let mut types = HashMap::new();
+    for u in &file.uses {
+        if let Some(m) = find(&u.name) {
+            types.extend(declared_types(&m));
+        }
+    }
+    types.extend(declared_types(file));
     for g in &file.graphs {
         names.insert(g.name.clone());
         names.insert(key(&g.name));
@@ -1179,6 +1210,7 @@ fn local_names(file: &File, find: &dyn Fn(&str) -> Option<Rc<File>>) -> Local {
         names,
         modules,
         every,
+        types,
     }
 }
 
@@ -1215,7 +1247,12 @@ fn uses_of(graph: &Graph, local: &Local, tree: &str) -> Vec<Use> {
     // The parser opens the panels: these are every input and output
     let params = &graph.params;
     for p in params.iter().chain(graph.outputs.iter()) {
-        out.push(Use::new("type", &[&p.type_name], p.line, p.col));
+        out.push(match local.types.get(&p.type_name) {
+            // A Bundle and its items: Blender 5.2's and 5.3's
+            Some(true) => Use::new("node", &["StoreBundleItem"], p.line, p.col),
+            Some(false) => Use::new("type", &["Int"], p.line, p.col),
+            None => Use::new("type", &[&p.type_name], p.line, p.col),
+        });
     }
     for p in params {
         if let Some(Expr::Call(c)) = &p.default {
@@ -1242,10 +1279,10 @@ fn uses_of(graph: &Graph, local: &Local, tree: &str) -> Vec<Use> {
                 } else if LOGIC.contains(&n) {
                     &["BooleanMath"]
                 } else if n == "with" {
-                    // No target builds them yet
-                    &["with"]
+                    // A record's fields, or the columns of a table
+                    &["StoreBundleItem", "StoreNamedAttribute"]
                 } else if n == "match" {
-                    &["match"]
+                    &["IndexSwitch"]
                 } else if n == "?" {
                     // A Switch where it chooses for each element, else a Mix by the condition
                     if tree == "geometry" {
@@ -1261,7 +1298,9 @@ fn uses_of(graph: &Graph, local: &Local, tree: &str) -> Vec<Use> {
                 }
             }
             Found::Call => {
-                if let Some((module, _)) = n.split_once("::") {
+                if local.builds_a_bundle(n) {
+                    out.push(Use::new("node", &["StoreBundleItem"], line, col));
+                } else if let Some((module, _)) = n.split_once("::") {
                     if !local.modules.contains(module) {
                         out.push(Use::new("node", &[n], line, col));
                     }

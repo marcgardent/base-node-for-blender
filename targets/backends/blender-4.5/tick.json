@@ -1,34 +1,4 @@
 {
- "rising": {
-  "geometry": "ok",
-  "shader": "no BooleanMath in a shader tree",
-  "compositor": "no BooleanMath in a compositor tree"
- },
- "falling": {
-  "geometry": "ok",
-  "shader": "no BooleanMath in a shader tree",
-  "compositor": "no BooleanMath in a compositor tree"
- },
- "toggle": {
-  "geometry": "ok",
-  "shader": "no BooleanMath in a shader tree",
-  "compositor": "no BooleanMath in a compositor tree"
- },
- "timer": {
-  "geometry": "ok",
-  "shader": "no BooleanMath in a shader tree",
-  "compositor": "'? :' is built with a Mix of a data type, which a compositor tree of this Blender has not: write the Mix or the Switch"
- },
- "cooldown": {
-  "geometry": "ok",
-  "shader": "no BooleanMath in a shader tree",
-  "compositor": "no BooleanMath in a compositor tree"
- },
- "pulse": {
-  "geometry": "ok",
-  "shader": "ok",
-  "compositor": "ok"
- },
  "approach": {
   "geometry": "ok",
   "shader": "ok",
@@ -49,44 +19,9 @@
   "shader": "ok",
   "compositor": "no VectorMath in a compositor tree"
  },
- "spring": {
+ "ease": {
   "geometry": "ok",
-  "shader": "ok",
-  "compositor": "ok"
- },
- "spring vector": {
-  "geometry": "ok",
-  "shader": "ok",
-  "compositor": "no VectorMath in a compositor tree"
- },
- "tween": {
-  "geometry": "ok",
-  "shader": "ok",
-  "compositor": "ok"
- },
- "random float": {
-  "geometry": "ok",
-  "shader": "unknown node 'RandomValue' in a shader tree; did you mean Value?",
-  "compositor": "unknown node 'RandomValue' in a compositor tree; did you mean MapValue, Value, Normalize?"
- },
- "chance": {
-  "geometry": "ok",
-  "shader": "unknown node 'RandomValue' in a shader tree; did you mean Value?",
-  "compositor": "unknown node 'RandomValue' in a compositor tree; did you mean MapValue, Value, Normalize?"
- },
- "circles overlap": {
-  "geometry": "ok",
-  "shader": "ok",
-  "compositor": "no VectorMath in a compositor tree"
- },
- "boxes overlap": {
-  "geometry": "ok",
-  "shader": "no BooleanMath in a shader tree",
-  "compositor": "no BooleanMath in a compositor tree"
- },
- "wrap position": {
-  "geometry": "ok",
-  "shader": "ok",
-  "compositor": "no VectorMath in a compositor tree"
+  "shader": "an input of type Easing",
+  "compositor": "an input of type Easing"
  }
 }

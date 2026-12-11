@@ -1048,3 +1048,28 @@ fn blender_takes_the_graphs_of_each_kind_of_tree() {
         .collect();
     assert_eq!(outside, [("kind".to_owned(), "pixel".to_owned())]);
 }
+
+#[test]
+fn records_need_bundles_a_plain_enum_does_not() {
+    // As python/tests/test_records.py: a record is a Bundle (Blender 5.2 and later), a plain enum
+    // an Int and a match an Index Switch, which every version has
+    let record = "record Timer(left: Float = 0.0)\n\n\
+                  geometry graph run(timer: Timer) -> Timer {\n  return timer with (left: 1.0)\n}\n";
+    let built = "record Timer(left: Float = 0.0)\n\n\
+                 geometry graph run() -> Float {\n  return Timer(left: 1.0).left\n}\n";
+    let plain = "enum Mode(Idle, Walk)\n\n\
+                 geometry graph speed(m: Mode) -> Float {\n  \
+                 return match m { Walk: 4.0, _: 0.0 }\n}\n";
+    for src in [record, built] {
+        let f = parse(src, "r.bn").unwrap();
+        assert_eq!(check_target(&f, "blender@5.2-lts"), vec![], "{src}");
+        assert!(!check_target(&f, "blender@4.5-lts").is_empty(), "{src}");
+    }
+    let f = parse(plain, "e.bn").unwrap();
+    assert_eq!(check_target(&f, "blender"), vec![]);
+    // A module's records come with its use
+    let used = "use tick\n\ngeometry graph run(button: Button) -> Bool {\n  \
+                return tick::rising(button)\n}\n";
+    let f = parse(used, "u.bn").unwrap();
+    assert_eq!(check_target(&f, "blender@5.3"), vec![]);
+}
