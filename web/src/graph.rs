@@ -694,7 +694,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// A `with` or a `match`, which no destination builds yet: one node, its values wired in.
+    /// A `with` or a `match`, drawn as one node, its values wired in.
     fn unbuilt(&mut self, title: &str, line: usize, inputs: Vec<(String, &'a Expr)>) -> Val {
         // Before its values, as a call
         let n = self.push(Node::new(title, Category::Converter, line));

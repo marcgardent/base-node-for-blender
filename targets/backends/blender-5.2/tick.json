@@ -1,33 +1,38 @@
 {
+ "press": {
+  "geometry": "ok",
+  "shader": "an input of type Button",
+  "compositor": "an input of type Button"
+ },
  "rising": {
   "geometry": "ok",
-  "shader": "no BooleanMath in a shader tree",
-  "compositor": "no BooleanMath in a compositor tree"
+  "shader": "an input of type Button",
+  "compositor": "an input of type Button"
  },
  "falling": {
   "geometry": "ok",
-  "shader": "no BooleanMath in a shader tree",
-  "compositor": "no BooleanMath in a compositor tree"
+  "shader": "an input of type Button",
+  "compositor": "an input of type Button"
  },
  "toggle": {
   "geometry": "ok",
-  "shader": "no BooleanMath in a shader tree",
-  "compositor": "no BooleanMath in a compositor tree"
+  "shader": "an input of type Button",
+  "compositor": "an input of type Button"
  },
  "timer": {
   "geometry": "ok",
-  "shader": "no BooleanMath in a shader tree",
-  "compositor": "no BooleanMath in a compositor tree"
+  "shader": "an input of type Timer",
+  "compositor": "an input of type Timer"
  },
  "cooldown": {
   "geometry": "ok",
-  "shader": "no BooleanMath in a shader tree",
-  "compositor": "no BooleanMath in a compositor tree"
+  "shader": "an input of type Cooldown",
+  "compositor": "an input of type Cooldown"
  },
  "pulse": {
   "geometry": "ok",
-  "shader": "ok",
-  "compositor": "ok"
+  "shader": "an input of type Pulse",
+  "compositor": "an input of type Pulse"
  },
  "approach": {
   "geometry": "ok",
@@ -51,42 +56,52 @@
  },
  "spring": {
   "geometry": "ok",
-  "shader": "ok",
-  "compositor": "ok"
+  "shader": "an input of type Spring",
+  "compositor": "an input of type Spring"
  },
  "spring vector": {
   "geometry": "ok",
-  "shader": "ok",
-  "compositor": "ok"
+  "shader": "an input of type SpringVector",
+  "compositor": "an input of type SpringVector"
+ },
+ "ease": {
+  "geometry": "ok",
+  "shader": "an input of type Easing",
+  "compositor": "an input of type Easing"
  },
  "tween": {
   "geometry": "ok",
-  "shader": "ok",
-  "compositor": "ok"
+  "shader": "an input of type Tween",
+  "compositor": "an input of type Tween"
+ },
+ "advance": {
+  "geometry": "ok",
+  "shader": "an input of type Rng",
+  "compositor": "an input of type Rng"
  },
  "random float": {
   "geometry": "ok",
-  "shader": "unknown node 'RandomValue' in a shader tree; did you mean Value?",
-  "compositor": "unknown node 'RandomValue' in a compositor tree; did you mean Value, StringToValue, Normalize?"
+  "shader": "an input of type Rng",
+  "compositor": "an input of type Rng"
  },
  "chance": {
   "geometry": "ok",
-  "shader": "unknown node 'RandomValue' in a shader tree; did you mean Value?",
-  "compositor": "unknown node 'RandomValue' in a compositor tree; did you mean Value, StringToValue, Normalize?"
+  "shader": "an input of type Rng",
+  "compositor": "an input of type Rng"
  },
  "circles overlap": {
   "geometry": "ok",
-  "shader": "ok",
-  "compositor": "ok"
+  "shader": "an input of type Circle",
+  "compositor": "an input of type Circle"
  },
  "boxes overlap": {
   "geometry": "ok",
-  "shader": "no BooleanMath in a shader tree",
-  "compositor": "no BooleanMath in a compositor tree"
+  "shader": "an input of type Box",
+  "compositor": "an input of type Box"
  },
  "wrap position": {
   "geometry": "ok",
-  "shader": "ok",
-  "compositor": "ok"
+  "shader": "an input of type Box",
+  "compositor": "an input of type Box"
  }
 }

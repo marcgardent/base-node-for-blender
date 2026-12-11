@@ -1,0 +1,89 @@
+// Base Node Standard Library — Module tick
+// @module tick
+// @version 1.1.0
+// @target blender@4.5-lts
+// @edition 2026
+// @description Pure per-tick helpers for Simulation zones and interactive logic (secondary motion, emitters, games): edges of a button, timers and cooldowns, smoothing, springs and tweens that do not depend on the frame rate, seeded random, overlap tests
+
+// Blender 4.5 has no Bundle, so no record: this implementation holds the graphs of stdlib/tick.bn
+// that take none (approach, damp, their vector forms, and ease). The others (the edges of a button,
+// the timers, the springs, tween, the random numbers, the overlaps, wrap position) need Blender 5.2
+// or later. The records are declared all the same, so that building one says why it cannot.
+
+record Button(now: Bool, before: Bool = false)
+record Timer(left: Float = 0.0, duration: Float = 1.0 in 0.0..)
+record Cooldown(left: Float = 0.0, period: Float = 0.25 in 0.0..)
+record Pulse(phase: Float = 0.0, period: Float = 1.0 in 0.001..)
+record Spring(
+    value: Float,
+    velocity: Float = 0.0,
+    stiffness: Float = 100.0 in 0.0..,
+    damping: Float = 10.0 in 0.0..
+)
+record SpringVector(
+    value: Vector,
+    velocity: Vector = (0.0, 0.0, 0.0),
+    stiffness: Float = 100.0 in 0.0..,
+    damping: Float = 10.0 in 0.0..
+)
+enum Easing(Linear, Smooth, In, Out)
+record Tween(
+    from: Float,
+    to: Float,
+    elapsed: Float = 0.0,
+    duration: Float = 1.0 in 0.001..,
+    easing: Easing = Easing.Smooth
+)
+record Rng(seed: Int, tick: Int = 0)
+record Circle(center: Vector, radius: Float = 1.0 in 0.0..)
+record Box(min: Vector, max: Vector)
+
+// ---- Smoothing: towards a target, the same at any frame rate ----
+
+geometry graph approach(
+    value: Float,
+    target: Float,
+    speed: Float = 1.0 in 0.0..,
+    dt: Float = 0.0
+) -> Float {
+  "Moves towards target at a constant speed, in units per second, and stops on it"
+  step = speed * dt
+  return min(max(target, value - step), value + step)
+}
+
+geometry graph "approach vector"(
+    value: Vector,
+    target: Vector,
+    speed: Float = 1.0 in 0.0..,
+    dt: Float = 0.0
+) -> Vector {
+  "Moves a vector towards target at a constant speed, in units per second, and stops on it"
+  gap = target - value
+  d = length(gap)
+  return d <= speed * dt ? target : value + gap * (speed * dt / d)
+}
+
+geometry graph damp(
+    value: Float,
+    target: Float,
+    half_life: Float = 0.1 in 0.001..,
+    dt: Float = 0.0
+) -> Float {
+  "Closes half the gap to target every half_life seconds, the same at any frame rate"
+  return target + (value - target) * pow(0.5, dt / half_life)
+}
+
+geometry graph "damp vector"(
+    value: Vector,
+    target: Vector,
+    half_life: Float = 0.1 in 0.001..,
+    dt: Float = 0.0
+) -> Vector {
+  "Closes half the gap to target every half_life seconds, the same at any frame rate"
+  return target + (value - target) * pow(0.5, dt / half_life)
+}
+
+geometry graph ease(easing: Easing, t: Float) -> Float {
+  "t from 0 to 1, eased: Smooth is smoothstep, In starts slow, Out ends slow"
+  return match easing { Linear: t, Smooth: t * t * (3.0 - 2.0 * t), In: t * t, Out: t * (2.0 - t) }
+}

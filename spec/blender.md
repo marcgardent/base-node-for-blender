@@ -271,8 +271,9 @@ checked (`records.lower` of the Python library); every error is said at what the
 - **Tree → Text** reads such a tree back as what it is in Blender: Bundles, Separate Bundles, Store
   Bundle Items, Int inputs and Index Switches; it writes no record back.
 
-The module `tick` written with records and enums, [`core/conformance/tick.bn`](https://github.com/marcgardent/base-node-language/blob/main/conformance/tick.bn) (version 2.0.0), builds in
-Blender 5.2 and 5.3 and gives the values of `stdlib/tick.bn` (the add-on's `test_tick_records_values`).
+The stdlib module [`tick`](../stdlib/tick.bn) is written with records and an enum: it builds in
+Blender 5.2 and 5.3 (the add-on's `test_stdlib_tick_values`). Blender 4.5 builds its graphs that
+take no record ([`stdlib/4.5/tick.bn`](../stdlib/4.5/tick.bn)).
 
 ## 4. Statements
 

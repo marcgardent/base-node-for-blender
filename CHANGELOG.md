@@ -22,29 +22,30 @@ Versions below 1.0.0 are pre-releases: the text format can change between them.
 
 ### Libraries
 
-- Changed: the core needed is base-node 1.2.0-rc.1 (`.bny`, `record`, `enum`, `with` and `match`).
+- Changed: the core needed is base-node 1.2.0 (`.bny`, `record`, `enum`, `with` and `match`).
 - Added (Python): records, enums, `with` and `match` are built in Blender trees (`records.lower`,
   [spec/blender.md, 3.5](spec/blender.md#35-records-and-enums)): a record is a Bundle (Combine
   Bundle, one Separate Bundle per name for its fields, Store Bundle Item for `with`), a plain enum an
   Int, an enum with fields a Bundle holding its case, a table `Geometry(record: Enemy)` the points of a
   geometry and its named attributes, `match` an Index Switch. A module's types come with any use of
   it. Blender 5.2 and 5.3; Blender 4.5, which has no Bundle, refuses records with that reason. The
-  module tick written with them (core/conformance/tick.bn) builds and gives the values of
-  stdlib/tick.bn. The Rust crates build none yet.
+  Rust crates build none yet.
 - Added (Python): `bnl`, the `.bnl` format, and `bnl_carry.carry`, the layout of an old code moved
   to a new one.
 
 ### Standard library
 
 - Added: the module `tick`, pure per-tick helpers for Simulation zones (secondary motion, an
-  emitter, an effect after a delay) and for interactive logic such as a game: `rising`, `falling`
-  and `toggle` for the edges of a button; `timer`, `cooldown` and `pulse`; `approach`, `damp`,
-  `spring` and `tween`, the same at any frame rate, with their vector forms; `random float` and
-  `chance`, seeded by the tick so that a session replays; `circles overlap`, `boxes overlap` and
-  `wrap position`. What a graph remembers from tick to tick is its input and its output, for the
-  caller to keep in its state (the items of a Simulation zone). It uses arithmetic, comparisons
-  and Random Value only, and fits Blender 4.5 LTS, 5.2 LTS and 5.3; a Blender test checks its
-  values in each.
+  emitter, an effect after a delay) and for interactive logic such as a game: `press`, `rising`,
+  `falling` and `toggle` for the edges of a button; `timer`, `cooldown` and `pulse`; `approach`,
+  `damp` and `spring`, the same at any frame rate, with their vector forms; `ease` and `tween`;
+  `advance`, `random float` and `chance`, seeded by the tick so that a session replays;
+  `circles overlap`, `boxes overlap` and `wrap position`. It is written with records and an enum:
+  what a graph remembers from tick to tick is one record (`Button`, `Timer`, `Spring`…), taken and
+  given back whole, for the caller to keep in its state (the items of a Simulation zone). It uses
+  arithmetic, comparisons and Random Value only, and a Blender test checks its values. Records are
+  Bundles, so the whole module needs Blender 5.2 or 5.3; Blender 4.5 LTS builds `approach`,
+  `damp`, their vector forms and `ease` (`stdlib/4.5/tick.bn`).
 
 ## [1.1.0] - 2026-11-29
 

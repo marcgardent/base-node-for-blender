@@ -1,5 +1,5 @@
-//! The expressions a `with` or a `match` holds, for the walks of this crate. No target builds them
-//! yet: a walk only goes through them.
+//! The expressions a `with` or a `match` holds, for the walks of this crate. The crate builds no
+//! tree of them: a walk only goes through them.
 
 use base_node::ast::Expr;
 

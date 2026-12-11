@@ -679,6 +679,16 @@ def _lowered(file, version=None):
     return records.lower(file, imported=types)
 
 
+def _lowered_with(graph, file, version):
+    """(`graph`, `file`) with the records and enums lowered, as a check reads them: unchanged when
+    `file` is lowered already, or `graph` is not one of its own."""
+    at = next((i for i, g in enumerate(file.graphs) if g is graph), None)
+    if at is None:
+        return graph, file
+    lowered = _lowered(file, version)
+    return lowered.graphs[at], lowered
+
+
 def version_of(target):
     """The version of Blender of a target of one version ("4.5" of `blender@4.5-lts gltf`), else None."""
     name = target if isinstance(target, str) else target.name
@@ -747,6 +757,8 @@ def graph_issues(graph, target, file=None, _seen=None, tree=None):
     target = load_target(target)
     if target.members:
         return _every(target, [graph_issues(graph, m, file, _seen, tree) for m in target.members])
+    if file is not None:
+        graph, file = _lowered_with(graph, file, version_of(target))
     find = _finder(target)
     local, modules, every = _local_names(file, find) if file is not None else (set(), set(), False)
     called, tree = tree, tree or graph.kind
