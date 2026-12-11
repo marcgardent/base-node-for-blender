@@ -503,6 +503,8 @@ def _walk(o, out):
         out.append(("op", "not", line, col))
     elif isinstance(o, ast.Cond):
         out.append(("op", "?", line, col))
+    elif isinstance(o, (ast.With, ast.Match)):
+        out.append(("op", "with" if isinstance(o, ast.With) else "match", line, col))
     elif isinstance(o, ast.BODIES):
         # A call with a body that is no zone's is a call no target knows
         out.append(("zone", zone_word(o), line, col) if zone_word(o) else ("call", o.name, line, col))
@@ -580,6 +582,8 @@ def _operator_nodes(name, tree):
         return "Compare", "Math"
     if name in LOGIC or name == "not":
         return ("BooleanMath",)
+    if name in ("with", "match"):
+        return (name,)  # no target builds them yet
     if name == "?":
         # A Switch where it chooses for each element, else a Mix by the condition (typecheck.ternary)
         return ("Switch",) if tree == "geometry" else ("Mix", "MixShader")

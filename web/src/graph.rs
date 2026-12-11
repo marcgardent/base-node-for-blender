@@ -678,7 +678,31 @@ impl<'a> Builder<'a> {
                 self.formula("not", n.line, vec![v])
             }
             Expr::Cond(c) => self.ternary(c),
+            Expr::With(w) => {
+                let fields = w
+                    .fields
+                    .iter()
+                    .map(|f| (f.name.clone().unwrap_or_default(), &f.value));
+                let inputs = std::iter::once(("value".to_owned(), &*w.target)).chain(fields);
+                self.unbuilt("With", w.line, inputs.collect())
+            }
+            Expr::Match(m) => {
+                let cases = m.cases.iter().map(|c| (c.name.clone(), &c.value));
+                let inputs = std::iter::once(("value".to_owned(), &*m.subject)).chain(cases);
+                self.unbuilt("Match", m.line, inputs.collect())
+            }
         }
+    }
+
+    /// A `with` or a `match`, which no destination builds yet: one node, its values wired in.
+    fn unbuilt(&mut self, title: &str, line: usize, inputs: Vec<(String, &'a Expr)>) -> Val {
+        // Before its values, as a call
+        let n = self.push(Node::new(title, Category::Converter, line));
+        for (name, e) in inputs {
+            let v = self.expr(e);
+            self.add_input(n, name, v);
+        }
+        Val::Node(n)
     }
 
     /// The node `cond ? then : orelse` writes, drawn as its call is: a Switch in a geometry tree;

@@ -19,6 +19,7 @@ use base_node::ast::{flatten, key, AssignValue, Expr, File, Graph, ReturnValue, 
 use base_node::header::{read_head_by, unquote, unquoted};
 use base_node::{parse, BnError, Diagnostic};
 
+use crate::parts::parts;
 use crate::targets::promise_refusal;
 
 /// What a dropped file may be used for, in the order a dialog lists them.
@@ -160,6 +161,7 @@ fn calls_of(e: &Expr, out: &mut HashSet<String>) {
             calls_of(&c.then, out);
             calls_of(&c.orelse, out);
         }
+        Expr::With(_) | Expr::Match(_) => parts(e).into_iter().for_each(|x| calls_of(x, out)),
         Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
     }
 }
