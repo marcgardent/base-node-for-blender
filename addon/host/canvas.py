@@ -73,7 +73,7 @@ def graph_lines(graph, tree, reader):
     places = node_places(tree, reader, exprs, scope, rank)
     frame_of = {}
     for block, place in frame_blocks.items():
-        name = reader.block_frame.get(block) or reader.note_frame.get(block)
+        name = reader.framer.block_frame.get(block) or reader.framer.note_frame.get(block)
         if name is not None:
             frame_of.setdefault(name, place)
     # The nodes of the code in the order of the tree, which a reader of the tree depends on and the
