@@ -1514,40 +1514,91 @@ def _inline(graph, file, find=_module, target=None):
     to that node instead, every input given by its name: the value of the call, or the default. An input
     the destination does not read by that name, to the letter, says so."""
     out = copy.deepcopy(graph)
-    hoisted, count, finders = [], [0], {}
+    inliner = _Inliner(find, target)
+    out.body = inliner.transform(out.body, file, 0)
+    out.body = inliner.hoisted + out.body
+    return out
 
-    def finder(f):
-        if id(f) not in finders:
-            finders[id(f)] = _graphs_of(f, find)
-        return finders[id(f)]
 
-    def substitute(o, names, values):
+class _Inliner:
+    """Reads through the calls to graphs: see _inline. `hoisted` gets the statements of the bodies
+    read through, before the graph's own."""
+
+    def __init__(self, find, target):
+        self.find = find
+        self.target = target
+        self.hoisted = []
+        self.count = 0  # calls read through so far: their names take its number
+        self.finders = {}  # id of a file -> its graphs, see _graphs_of
+
+    def finder(self, f):
+        if id(f) not in self.finders:
+            self.finders[id(f)] = _graphs_of(f, self.find)
+        return self.finders[id(f)]
+
+    def graph_call(self, call, f):
+        return isinstance(call, ast.Call) and call.name in self.finder(f)
+
+    def transform(self, o, f, depth):
         if isinstance(o, list):
-            return [substitute(x, names, values) for x in o]
-        if isinstance(o, ast.Ref):
-            if o.name in names:
-                o.name = names[o.name]
-            elif o.name in values:
-                return copy.deepcopy(values[o.name])
-            return o
+            return [self.transform(x, f, depth) for x in o]
         if not is_dataclass(o):
             return o
-        if isinstance(o, ast.Assign) and o.name in names:
-            o.name = names[o.name]
-        for f in fields(o):
-            setattr(o, f.name, substitute(getattr(o, f.name), names, values))
+        if isinstance(o, ast.Member) and self.graph_call(o.target, f):
+            o.target.args = self.transform(o.target.args, f, depth)
+            r = self.expand(o.target, None, o.socket, f, depth)
+            return o if r is None else r
+        if isinstance(o, ast.Pipe):
+            call, socket = o.call, None
+            if isinstance(call, ast.Member):
+                call, socket = call.target, call.socket
+            if self.graph_call(call, f):
+                left = self.transform(o.left, f, depth)
+                call.args = self.transform(call.args, f, depth)
+                r = self.expand(call, left, socket, f, depth)
+                return o if r is None else r
+        if isinstance(o, ast.Call) and self.graph_call(o, f):
+            o.args = self.transform(o.args, f, depth)
+            r = self.expand(o, None, None, f, depth)
+            return o if r is None else r
+        for fl in fields(o):
+            setattr(o, fl.name, self.transform(getattr(o, fl.name), f, depth))
         return o
 
-    def expand(call, piped, socket, f, depth):
-        found = finder(f).get(call.name)
+    def expand(self, call, piped, socket, f, depth):
+        """What a call to a graph reads as: the node the destination reads the group as, else the
+        value its body returns (`socket` of a record), its other statements hoisted; None when it
+        cannot be read through."""
+        found = self.finder(f).get(call.name)
         if found is None or depth > 16:
             return None
         callee, cf = found
-        count[0] += 1
-        n = count[0]
+        self.count += 1
+        n = self.count
+        node = _group(callee.name, self.target.groups) if self.target is not None else None
+        values, args = self.call_values(call, piped, callee, node, n)
+        if node is not None:
+            return ast.Call(node, args, call.line, call.col)
+        names = {a.name: f"{a.name}@{n}" for a in _assigns(callee.body)}
+        body = copy.deepcopy(callee.body)
+        _relocate(body, call.line, call.col)
+        body = self.transform(_substitute(body, names, values), cf, depth + 1)
+        ret = next((s for s in reversed(body) if isinstance(s, ast.Return)), None)
+        self.hoisted.extend(s for s in body if s is not ret)
+        if ret is None:
+            return None
+        if isinstance(ret.value, ast.Record):
+            fields_ = ret.value.fields
+            pick = next((a for a in fields_ if socket is not None and a.name.lower() == socket.lower()), None)
+            return (pick or fields_[0]).value if fields_ else None
+        return ret.value
+
+    def call_values(self, call, piped, callee, node, n):
+        """({parameter key and name: the value the call gives it}, the arguments of the node the
+        destination reads the group as)."""
+        target = self.target
         positional = ([piped] if piped is not None else []) + [a.value for a in call.args if a.name is None]
         named = {a.name: a.value for a in call.args if a.name is not None}
-        node = _group(callee.name, target.groups) if target is not None else None
         read = target.inputs.get(node, []) if node is not None else []
         values, args = {}, []
         for i, p in enumerate(ast.flatten(callee.params)):
@@ -1565,54 +1616,26 @@ def _inline(graph, file, find=_module, target=None):
                 v = ast.Ref(p.name + UNLINKED, call.line, call.col)
             values[k] = values[p.name] = v
             args.append(ast.Arg(p.name if p.name in read else f"{p.name} (not read)", v, call.line, call.col))
-        if node is not None:
-            return ast.Call(node, args, call.line, call.col)
-        names = {a.name: f"{a.name}@{n}" for a in _assigns(callee.body)}
-        body = copy.deepcopy(callee.body)
-        _relocate(body, call.line, call.col)
-        body = transform(substitute(body, names, values), cf, depth + 1)
-        ret = next((s for s in reversed(body) if isinstance(s, ast.Return)), None)
-        hoisted.extend(s for s in body if s is not ret)
-        if ret is None:
-            return None
-        if isinstance(ret.value, ast.Record):
-            fields_ = ret.value.fields
-            pick = next((a for a in fields_ if socket is not None and a.name.lower() == socket.lower()), None)
-            return (pick or fields_[0]).value if fields_ else None
-        return ret.value
+        return values, args
 
-    def graph_call(call, f):
-        return isinstance(call, ast.Call) and call.name in finder(f)
 
-    def transform(o, f, depth):
-        if isinstance(o, list):
-            return [transform(x, f, depth) for x in o]
-        if not is_dataclass(o):
-            return o
-        if isinstance(o, ast.Member) and graph_call(o.target, f):
-            o.target.args = transform(o.target.args, f, depth)
-            r = expand(o.target, None, o.socket, f, depth)
-            return o if r is None else r
-        if isinstance(o, ast.Pipe):
-            call, socket = o.call, None
-            if isinstance(call, ast.Member):
-                call, socket = call.target, call.socket
-            if graph_call(call, f):
-                left = transform(o.left, f, depth)
-                call.args = transform(call.args, f, depth)
-                r = expand(call, left, socket, f, depth)
-                return o if r is None else r
-        if isinstance(o, ast.Call) and graph_call(o, f):
-            o.args = transform(o.args, f, depth)
-            r = expand(o, None, None, f, depth)
-            return o if r is None else r
-        for fl in fields(o):
-            setattr(o, fl.name, transform(getattr(o, fl.name), f, depth))
+def _substitute(o, names, values):
+    """`o` with the names a body binds renamed (`names`) and its parameters replaced by their values."""
+    if isinstance(o, list):
+        return [_substitute(x, names, values) for x in o]
+    if isinstance(o, ast.Ref):
+        if o.name in names:
+            o.name = names[o.name]
+        elif o.name in values:
+            return copy.deepcopy(values[o.name])
         return o
-
-    out.body = transform(out.body, file, 0)
-    out.body = hoisted + out.body
-    return out
+    if not is_dataclass(o):
+        return o
+    if isinstance(o, ast.Assign) and o.name in names:
+        o.name = names[o.name]
+    for f in fields(o):
+        setattr(o, f.name, _substitute(getattr(o, f.name), names, values))
+    return o
 
 
 def _whole(call, piped):
@@ -1641,23 +1664,7 @@ def link_issues(graph, target, local=frozenset(), file=None):
     if output is not None:
         found.append((output, None))
         links.held = not target.group_values
-    def elsewhere(name):
-        """The value of `Node.input`: that input of the first call to `Node`, ABSENT without one."""
-        node, _, inp = name.partition(".")
-        c = next((c for c, _ in found if c.name.lower() == node), None)
-        if c is None:
-            return ABSENT
-        given = links.lowered(c.name, [(a.name, a.value) for a in c.args])
-        return given.get(inp, DEFAULT)
-
-    # A call some rule takes as a whole speaks for the calls its pattern writes
-    eaten, fits = set(), {}
-    for c, piped in found:
-        if c.name in whole and c.name not in local:
-            st = _State()
-            fits[id(c)] = links.accepts(_whole(c, piped), whole[c.name], False, st)
-            if fits[id(c)]:
-                eaten |= st.eaten - {id(c)}
+    eaten, fits = _whole_fits(found, whole, local, links)
     out = []
     for c, piped in found:
         if c.name in local:
@@ -1670,42 +1677,84 @@ def link_issues(graph, target, local=frozenset(), file=None):
         if mine is None:
             continue
         st = _State()
-        args = ([(None, piped)] if piped is not None else []) + [(a.name, a.value) for a in c.args]
-        given = links.given(c.name, args)
-        refused = []
-        for inp, v in given:
-            name, feeds = mine.get(inp.lower(), mine.get("*", (None, None)))
-            if feeds is not None and not links.accepts(v, feeds, links.color(c.name, inp), st):
-                refused.append((inp if name == "*" else name, links.describe(v)))
-        # A setting a rule names: the value written in the brackets, else its default
-        for s, default in sorted(target.settings.get(c.name, {}).items(), key=lambda x: x[0].lower()):
-            if s.lower() not in mine:
-                continue
-            name, feeds = mine[s.lower()]
-            v = links.written(c.name, c.settings, s)
-            if v is not None:
-                word = links.word(v)
-                if word is None or not _takes(feeds, word):
-                    refused.append((name, word or links.describe(v)))
-            elif default is None or not _takes(feeds, default):
-                refused.append((name, default or "none"))
-        values = {inp.lower(): v for inp, v in given}
-        for inputs, feeds in many.get(c.name, []):
-            together = [values.get(i, DEFAULT) if "." not in i else elsewhere(i) for i in inputs]
-            if any(r.lower() in inputs for r, _ in refused) and links.accepts(_Values(together), feeds, False, st):
-                refused = [r for r in refused if r[0].lower() not in inputs]
+        refused = _refused(c, piped, mine, many.get(c.name, []), target, links, found, st)
         eaten |= st.eaten
         for inp, what in refused:
             out.append((id(c), Issue(graph.name, "link", f"{c.name}.{inp} ← {what}", c.line, c.col, target.name)))
     out = [i for k, i in out if k not in eaten]
-    # Of a node the destination reads once, it reads the last the material reaches, inputs in order
-    # (the first with once_first)
     if output is not None:
-        reached = links.reach(output)
-        for node in target.once:
-            reach = [c for c in reached if c.name == node and id(c) not in eaten]
-            out += [Issue(graph.name, "link", f"{node} (not the one read)", c.line, c.col, target.name)
-                    for c in (reach[1:] if target.once_first else reach[:-1])]
+        out += _not_read(graph, target, links.reach(output), eaten)
+    return out
+
+
+def _whole_fits(found, whole, local, links):
+    """(ids of the calls eaten, {id of a call: whether it fits}) of the calls some rule takes as a
+    whole: such a call speaks for the calls its pattern writes."""
+    eaten, fits = set(), {}
+    for c, piped in found:
+        if c.name in whole and c.name not in local:
+            st = _State()
+            fits[id(c)] = links.accepts(_whole(c, piped), whole[c.name], False, st)
+            if fits[id(c)]:
+                eaten |= st.eaten - {id(c)}
+    return eaten, fits
+
+
+def _refused(c, piped, mine, many, target, links, found, st):
+    """[(input or setting, what it is given)] the rules `mine` of a call refuse: its inputs, the
+    settings a rule names, less those a rule on several inputs (`many`) takes together."""
+    args = ([(None, piped)] if piped is not None else []) + [(a.name, a.value) for a in c.args]
+    given = links.given(c.name, args)
+    refused = []
+    for inp, v in given:
+        name, feeds = mine.get(inp.lower(), mine.get("*", (None, None)))
+        if feeds is not None and not links.accepts(v, feeds, links.color(c.name, inp), st):
+            refused.append((inp if name == "*" else name, links.describe(v)))
+    refused += _refused_settings(c, mine, target, links)
+    values = {inp.lower(): v for inp, v in given}
+    for inputs, feeds in many:
+        together = [values.get(i, DEFAULT) if "." not in i else _elsewhere(i, found, links) for i in inputs]
+        if any(r.lower() in inputs for r, _ in refused) and links.accepts(_Values(together), feeds, False, st):
+            refused = [r for r in refused if r[0].lower() not in inputs]
+    return refused
+
+
+def _refused_settings(c, mine, target, links):
+    """The settings of a call a rule names and refuses: the value written in the brackets, else
+    its default."""
+    refused = []
+    for s, default in sorted(target.settings.get(c.name, {}).items(), key=lambda x: x[0].lower()):
+        if s.lower() not in mine:
+            continue
+        name, feeds = mine[s.lower()]
+        v = links.written(c.name, c.settings, s)
+        if v is not None:
+            word = links.word(v)
+            if word is None or not _takes(feeds, word):
+                refused.append((name, word or links.describe(v)))
+        elif default is None or not _takes(feeds, default):
+            refused.append((name, default or "none"))
+    return refused
+
+
+def _elsewhere(name, found, links):
+    """The value of `Node.input`: that input of the first call to `Node`, ABSENT without one."""
+    node, _, inp = name.partition(".")
+    c = next((c for c, _ in found if c.name.lower() == node), None)
+    if c is None:
+        return ABSENT
+    given = links.lowered(c.name, [(a.name, a.value) for a in c.args])
+    return given.get(inp, DEFAULT)
+
+
+def _not_read(graph, target, reached, eaten):
+    """Of a node the destination reads once, it reads the last the material reaches, inputs in order
+    (the first with once_first): an Issue at each of the others."""
+    out = []
+    for node in target.once:
+        reach = [c for c in reached if c.name == node and id(c) not in eaten]
+        out += [Issue(graph.name, "link", f"{node} (not the one read)", c.line, c.col, target.name)
+                for c in (reach[1:] if target.once_first else reach[:-1])]
     return out
 
 
