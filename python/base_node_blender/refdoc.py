@@ -182,103 +182,137 @@ def markdown(text, link=lambda u: u, toc=None, views=False):
     example is a `<bn-view>`, its nodes beside its code."""
     lines = text.split("\n")
     out, i = [], 0
-
-    def starts_block(s):
-        return (not s.strip() or s.startswith(("#", "```", "|", ">")) or LIST.match(s) is not None)
-
     while i < len(lines):
         line = lines[i]
         if not line.strip():
             i += 1
-        elif line.startswith("```"):
-            lang = line[3:].strip()
-            j = i + 1
-            while j < len(lines) and not lines[j].startswith("```"):
-                j += 1
-            code = "\n".join(lines[i + 1:j])
-            out.append(bn_view(code) if views and lang == "bn" else code_block(code, lang))
-            i = j + 1
+            continue
+        if line.startswith("```"):
+            html, i = _fence(lines, i, views)
         elif m := re.match(r"^(#{1,6})\s+(.*)$", line):
-            level, title = len(m.group(1)), m.group(2).strip()
-            ident = slug(title)
-            if toc is not None:
-                toc.append((level, ident, title))
-            anchor = f'<a class="anchor" href="#{ident}">#</a>' if level > 1 else ""
-            out.append(f'<h{level} id="{ident}">{inline(title, link)}{anchor}</h{level}>')
-            i += 1
-        elif line.lstrip().startswith("|") and i + 1 < len(lines) and re.match(r"^\s*\|?[\s:|-]+$", lines[i + 1]) and "-" in lines[i + 1]:
-            head = cells(line)
-            j = i + 2
-            rows = []
-            while j < len(lines) and lines[j].lstrip().startswith("|"):
-                rows.append(cells(lines[j]))
-                j += 1
-            out.append("<table><thead><tr>" + "".join(f"<th>{inline(c, link)}</th>" for c in head) + "</tr></thead><tbody>"
-                       + "".join("<tr>" + "".join(f"<td>{inline(c, link)}</td>" for c in r) + "</tr>" for r in rows)
-                       + "</tbody></table>")
-            i = j
+            html, i = _heading(m, link, toc), i + 1
+        elif _starts_table(lines, i):
+            html, i = _table(lines, i, link)
         elif line.startswith(">"):
-            j = i
-            while j < len(lines) and lines[j].startswith(">"):
-                j += 1
-            out.append("<blockquote>" + markdown("\n".join(l[1:].lstrip() for l in lines[i:j]), link) + "</blockquote>")
-            i = j
+            html, i = _quote(lines, i, link)
         elif m := LIST.match(line):
-            indent = len(m.group(1))
-            ordered = m.group(2)[0].isdigit()
-            items = []
-            j = i
-            while j < len(lines):
-                mm = LIST.match(lines[j])
-                if mm and len(mm.group(1)) == indent and mm.group(2)[0].isdigit() == ordered:
-                    content_at = len(lines[j]) - len(mm.group(3))
-                    body = [mm.group(3)]
-                    j += 1
-                    while j < len(lines):
-                        s = lines[j]
-                        if not s.strip():
-                            # A blank line ends the item, unless the item goes on indented
-                            if j + 1 < len(lines) and len(lines[j + 1]) - len(lines[j + 1].lstrip()) > indent and lines[j + 1].strip():
-                                body.append("")
-                                j += 1
-                                continue
-                            break
-                        lead = len(s) - len(s.lstrip())
-                        if lead <= indent and (LIST.match(s) or starts_block(s.lstrip())):
-                            break
-                        if lead <= indent and not body:
-                            break
-                        body.append(s[min(lead, content_at):] if lead > indent else s.strip())
-                        j += 1
-                    items.append(body)
-                else:
-                    break
-            tag = "ol" if ordered else "ul"
-            html_items = []
-            for body in items:
-                # The first lines are the item's text, what follows a block of its own
-                first = []
-                k = 0
-                while k < len(body) and body[k].strip() and not starts_block(body[k]) or (k == 0 and k < len(body)):
-                    first.append(body[k])
-                    k += 1
-                rest = "\n".join(body[k:])
-                html_items.append("<li>" + inline(" ".join(s.strip() for s in first), link)
-                                  + (markdown(rest, link) if rest.strip() else "") + "</li>")
-            out.append(f"<{tag}>" + "".join(html_items) + f"</{tag}>")
-            i = j
+            html, i = _list(lines, i, m, link)
         elif line.lstrip().startswith("<"):
-            out.append(line)
-            i += 1
+            html, i = line, i + 1
         else:
-            j = i
-            para = []
-            while j < len(lines) and (j == i or not starts_block(lines[j])):
-                para.append(lines[j].strip())
-                j += 1
-            out.append("<p>" + inline(" ".join(para), link) + "</p>")
-            i = j
+            html, i = _paragraph(lines, i, link)
+        out.append(html)
     return "\n".join(out)
+
+
+def _starts_block(s):
+    return not s.strip() or s.startswith(("#", "```", "|", ">")) or LIST.match(s) is not None
+
+
+def _fence(lines, i, views):
+    """A fenced block of code from line i: (its HTML, the line after it)."""
+    lang = lines[i][3:].strip()
+    j = i + 1
+    while j < len(lines) and not lines[j].startswith("```"):
+        j += 1
+    code = "\n".join(lines[i + 1:j])
+    return (bn_view(code) if views and lang == "bn" else code_block(code, lang)), j + 1
+
+
+def _heading(m, link, toc):
+    level, title = len(m.group(1)), m.group(2).strip()
+    ident = slug(title)
+    if toc is not None:
+        toc.append((level, ident, title))
+    anchor = f'<a class="anchor" href="#{ident}">#</a>' if level > 1 else ""
+    return f'<h{level} id="{ident}">{inline(title, link)}{anchor}</h{level}>'
+
+
+def _starts_table(lines, i):
+    """A table: a row of cells, then a line of dashes."""
+    return lines[i].lstrip().startswith("|") and i + 1 < len(lines) \
+        and re.match(r"^\s*\|?[\s:|-]+$", lines[i + 1]) is not None and "-" in lines[i + 1]
+
+
+def _table(lines, i, link):
+    head = cells(lines[i])
+    j = i + 2
+    rows = []
+    while j < len(lines) and lines[j].lstrip().startswith("|"):
+        rows.append(cells(lines[j]))
+        j += 1
+    html = ("<table><thead><tr>" + "".join(f"<th>{inline(c, link)}</th>" for c in head) + "</tr></thead><tbody>"
+            + "".join("<tr>" + "".join(f"<td>{inline(c, link)}</td>" for c in r) + "</tr>" for r in rows)
+            + "</tbody></table>")
+    return html, j
+
+
+def _quote(lines, i, link):
+    j = i
+    while j < len(lines) and lines[j].startswith(">"):
+        j += 1
+    return "<blockquote>" + markdown("\n".join(l[1:].lstrip() for l in lines[i:j]), link) + "</blockquote>", j
+
+
+def _list(lines, i, m, link):
+    """A list from line i, its items those at its indent and of its kind: (its HTML, the line after it)."""
+    indent = len(m.group(1))
+    ordered = m.group(2)[0].isdigit()
+    items = []
+    j = i
+    while j < len(lines):
+        mm = LIST.match(lines[j])
+        if not (mm and len(mm.group(1)) == indent and mm.group(2)[0].isdigit() == ordered):
+            break
+        body, j = _list_item(lines, j, mm, indent)
+        items.append(body)
+    tag = "ol" if ordered else "ul"
+    return f"<{tag}>" + "".join(_list_item_html(body, link) for body in items) + f"</{tag}>", j
+
+
+def _list_item(lines, j, mm, indent):
+    """The lines of the item that starts at line j: (its lines, the line after it)."""
+    content_at = len(lines[j]) - len(mm.group(3))
+    body = [mm.group(3)]
+    j += 1
+    while j < len(lines):
+        s = lines[j]
+        if not s.strip():
+            # A blank line ends the item, unless the item goes on indented
+            if j + 1 < len(lines) and len(lines[j + 1]) - len(lines[j + 1].lstrip()) > indent and lines[j + 1].strip():
+                body.append("")
+                j += 1
+                continue
+            break
+        lead = len(s) - len(s.lstrip())
+        if lead <= indent and (LIST.match(s) or _starts_block(s.lstrip())):
+            break
+        if lead <= indent and not body:
+            break
+        body.append(s[min(lead, content_at):] if lead > indent else s.strip())
+        j += 1
+    return body, j
+
+
+def _list_item_html(body, link):
+    """The first lines are the item's text, what follows a block of its own."""
+    first = []
+    k = 0
+    while k < len(body) and body[k].strip() and not _starts_block(body[k]) or (k == 0 and k < len(body)):
+        first.append(body[k])
+        k += 1
+    rest = "\n".join(body[k:])
+    return ("<li>" + inline(" ".join(s.strip() for s in first), link)
+            + (markdown(rest, link) if rest.strip() else "") + "</li>")
+
+
+def _paragraph(lines, i, link):
+    j = i
+    para = []
+    while j < len(lines) and (j == i or not _starts_block(lines[j])):
+        para.append(lines[j].strip())
+        j += 1
+    return "<p>" + inline(" ".join(para), link) + "</p>", j
 
 
 # ---- Pages ----
