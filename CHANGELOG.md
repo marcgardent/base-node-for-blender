@@ -10,6 +10,22 @@ Versions below 1.0.0 are pre-releases: the text format can change between them.
 
 ## [Unreleased]
 
+### Add-on
+
+- Added: `.bnl`, the whole graph and its canvas in one text (spec/bnl.md of base-node-language).
+  *Copy as .bnl* puts a tree on the clipboard with where each node, frame and reroute is; Paste and
+  *File > Import* lay the trees out as it says, and a `.bnl` next to a `.bn` or a `.bny` lays out
+  the trees of that file. When the `.bn` changed since its `.bnl` was written, the layout is carried
+  over node by node, as a diff does: a statement renamed, inlined or split keeps its nodes' places.
+- Added: *Copy as .bny*, the tree in Base Node's Pythonic spelling; Paste and *File > Import* read
+  `.bny` too.
+
+### Libraries
+
+- Changed: the core needed is base-node 1.1.0-rc.1 (`.bny`).
+- Added (Python): `bnl`, the `.bnl` format, and `bnl_carry.carry`, the layout of an old code moved
+  to a new one.
+
 ### Standard library
 
 - Added: the module `tick`, pure per-tick helpers for Simulation zones (secondary motion, an

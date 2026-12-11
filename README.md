@@ -380,7 +380,7 @@ It reads and writes Geometry Nodes, Shader and Compositor node groups. A shader 
 | Rewrite the text in the canonical layout, keeping its comments | Text Editor, sidebar *Format* | `Ctrl+Shift+A` |
 | Suggestions | Text Editor | `Ctrl+Space` (set in the preferences) |
 | Show the area full screen (Blender's own) | Text Editor | `Ctrl+Alt+Space` |
-| Build the graphs of one or more `.bn` or `.bnl` files | *File > Import > Base Node (.bn, .bnl)* | |
+| Build the graphs of one or more `.bn`, `.bny` or `.bnl` files | *File > Import > Base Node (.bn, .bny, .bnl)* | |
 | Install a `.bn` file as a library, import it, instantiate its example or add its modifier, as its head offers | Drop the file on the 3D Viewport, the Node Editor or the Text Editor | |
 | Arrange the selected nodes (all of them if none is): links left to right, in line with their sockets, frames kept together, room left for the comments | Node Editor, *Node > Arrange Nodes*, sidebar *Text* | `Ctrl+Shift+A` |
 | Write the comment shown over the active node; the text gives it back before the node's statement | Node Editor, right-click menu, *Node > Edit Comment*, sidebar *Text* | |

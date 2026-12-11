@@ -3133,6 +3133,7 @@ def test_bnl_files():
     import tempfile
     from base_node.blender import bnl
     from base_node.host import build_source
+    from base_node.lang import format_source
     from base_node.ui import actions
 
     src = ("geometry graph laid(geometry: Geometry, height: Float = 1.0) -> Geometry {\n"
@@ -3148,7 +3149,7 @@ def test_bnl_files():
     second = tree.nodes.new("NodeGroupInput")
     second.location = (-300.0, -200.0)
     tree.links.new(second.outputs["height"], combine.inputs["Z"])
-    text, warnings = actions.copy_text(tree, layout=True)
+    text, warnings = actions.copy_text(tree, ext=actions.BNL)
     assert not warnings, warnings
     f = bnl.read(text)
     assert f is not None and bnl.in_step(f, f.code), text
@@ -3183,7 +3184,22 @@ def test_bnl_files():
         check(carried)
         assert any(n.bl_idname == "GeometryNodeSubdivideMesh" for n in carried.nodes), f.code
         bpy.data.node_groups.remove(carried)
-    print("   OK: .bnl pasted, imported and carried over to a changed .bn")
+        # A statement renamed: its node is matched by what it computes, not by its address
+        renamed = f.code.replace("combine_xyz", "lift")
+        assert renamed != f.code, f.code
+        with open(os.path.join(tmp, "laid.bn"), "w", encoding="utf-8") as out:
+            out.write(renamed)
+        carried, = actions.import_file(os.path.join(tmp, "laid.bn"))
+        check(carried)
+        bpy.data.node_groups.remove(carried)
+        # A .bny shares the .bnl of its stem
+        os.remove(os.path.join(tmp, "laid.bn"))
+        with open(os.path.join(tmp, "laid.bny"), "w", encoding="utf-8") as out:
+            out.write(format_source(f.code, to="bny"))
+        carried, = actions.import_file(os.path.join(tmp, "laid.bny"))
+        check(carried)
+        bpy.data.node_groups.remove(carried)
+    print("   OK: .bnl pasted, imported and carried over to a changed .bn, and to a .bny")
 
 
 def test_import_files():
@@ -3288,14 +3304,14 @@ def paste_operator(source, space=None):
     return BASE_NODE_OT_paste_bn.execute(op, context), reports, space
 
 
-def copy_operator(tree, selected=False, with_layout=False):
+def copy_operator(tree, selected=False, format="BN"):
     """Run Copy as .bn on the Node Editor showing `tree`. (result, reports, clipboard)"""
     from types import SimpleNamespace
     from base_node.ui.operators import BASE_NODE_OT_copy_bn
     reports = []
     wm = SimpleNamespace(clipboard="")
     context = SimpleNamespace(window_manager=wm, space_data=SimpleNamespace(type="NODE_EDITOR", edit_tree=tree))
-    op = SimpleNamespace(selected=selected, with_layout=with_layout,
+    op = SimpleNamespace(selected=selected, format=format,
                          report=lambda kind, message: reports.append((set(kind), message)))
     return BASE_NODE_OT_copy_bn.execute(op, context), reports, wm.clipboard
 
@@ -3306,6 +3322,7 @@ def test_copy_paste():
     from types import SimpleNamespace
     from base_node.host import build_source, export_tree, modules
     from base_node.blender import BnError
+    from base_node.lang import format_source
     from base_node.ui import actions
 
     def forget(names):
@@ -3319,9 +3336,14 @@ def test_copy_paste():
     result, reports, copied = copy_operator(lifted)
     assert copied == LIFTED, copied
     assert result == {"FINISHED"} and reports == [({"INFO"}, "'lifted' copied as .bn (11 lines)")], reports
-    result, reports, with_layout = copy_operator(lifted, with_layout=True)
+    result, reports, with_layout = copy_operator(lifted, format="BNL")
     assert result == {"FINISHED"} and reports[0][1].startswith("'lifted' copied as .bnl ("), reports
     assert with_layout.startswith("// bnl 1 code sha256:") and LIFTED in with_layout, with_layout
+    # .bny: the same tree with Python's layout, which pastes back to the same .bn
+    result, reports, pythonic = copy_operator(lifted, format="BNY")
+    assert result == {"FINISHED"} and reports[0][1].startswith("'lifted' copied as .bny ("), reports
+    assert pythonic != LIFTED and "{" not in pythonic.split("\n", 1)[1] and "|>" not in pythonic, pythonic
+    assert actions.as_bn(pythonic) == format_source(LIFTED), pythonic
     # A stdlib module File > Import found next to a file keeps that path: the copy still writes a bare use
     for g in bpy.data.node_groups:
         if g.get(modules.MODULE) == "math":

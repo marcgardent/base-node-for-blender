@@ -244,14 +244,25 @@ def addresses(graph, framed=None):
     it, if any), `ripples::r::top` the statement `top` in the body of `r`. A pipe gives its left side
     to the call as its argument 0; an operator, a ternary, a negation are calls of their operands.
     """
+    w = _walk(graph, framed)
+    return w.exprs, w.frames
+
+
+def owners(graph):
+    """{address: the expression it names}, in the order of the text: the first one an address reaches
+    (a pipe, rather than the call it is written around)."""
+    return _walk(graph, None).owners
+
+
+def _walk(graph, framed):
     w = _Walk(framed)
     w.body(graph.body, graph_place(graph.name), [], {}, None)
-    return w.exprs, w.frames
+    return w
 
 
 class _Walk:
     def __init__(self, framed):
-        self.exprs, self.frames = {}, {}
+        self.exprs, self.frames, self.owners = {}, {}, {}
         self.framed = framed if framed is not None else {}
 
     def body(self, body, scope, path, last, frame):
@@ -293,6 +304,7 @@ class _Walk:
 
     def place(self, e, at, frame):
         self.exprs.setdefault(id(e), at)
+        self.owners.setdefault(at, e)
         if frame is not None:
             self.framed.setdefault(id(e), frame)
 
