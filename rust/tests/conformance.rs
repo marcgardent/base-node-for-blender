@@ -502,6 +502,7 @@ fn an_unknown_target_is_an_error() {
     let empty = File {
         uses: vec![],
         graphs: vec![],
+        types: vec![],
     };
     let nope = UnknownTarget("nope".to_owned());
     assert_eq!(base_node_blender::load_target("nope").unwrap_err(), nope);

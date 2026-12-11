@@ -926,6 +926,10 @@ class GraphChecker:
             return self.formula(e, "not", [(self.eval(e.value), e.value)])
         if isinstance(e, ast.Cond):
             return self.ternary(e)
+        if isinstance(e, (ast.With, ast.Match)):
+            word = "with" if isinstance(e, ast.With) else "match"
+            self.error(e, f"'{word}' is not built in a Blender tree yet")
+            return None
         if isinstance(e, ast.Neg):
             v = self.eval(e.value)
             if isinstance(v, Lit) and v.type in ("Int", "Float"):

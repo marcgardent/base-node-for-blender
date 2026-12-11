@@ -9,6 +9,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const STDLIB_VERSION: &str = VERSION;
 
 pub mod header;
+mod parts;
 pub mod stdlib;
 pub mod targets;
 pub mod zones;

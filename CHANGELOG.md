@@ -22,7 +22,8 @@ Versions below 1.0.0 are pre-releases: the text format can change between them.
 
 ### Libraries
 
-- Changed: the core needed is base-node 1.1.0-rc.1 (`.bny`).
+- Changed: the core needed is base-node 1.2.0-rc.1 (`.bny`, `record`, `enum`, `with` and `match`).
+  Blender builds no `with` nor `match` yet: a check and a build say so.
 - Added (Python): `bnl`, the `.bnl` format, and `bnl_carry.carry`, the layout of an old code moved
   to a new one.
 

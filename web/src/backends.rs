@@ -69,6 +69,7 @@ pub fn backends(file: &File) -> Vec<Backend> {
 fn only(file: &File, kind: &str) -> File {
     File {
         uses: file.uses.clone(),
+        types: file.types.clone(),
         graphs: file
             .graphs
             .iter()

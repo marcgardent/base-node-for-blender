@@ -33,6 +33,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use crate::parts::{parts, parts_mut};
 use crate::stdlib;
 use base_node::ast::{
     key, Arg, AssignValue, Call, Expr, File, Graph, Param, ReturnValue, Setting, Stmt,
@@ -1122,6 +1123,18 @@ impl Walk {
                     self.expr(i);
                 }
             }
+            Expr::With(w) => {
+                self.push(Found::Op, "with", w.line, w.col);
+                for x in parts(e) {
+                    self.expr(x);
+                }
+            }
+            Expr::Match(m) => {
+                self.push(Found::Op, "match", m.line, m.col);
+                for x in parts(e) {
+                    self.expr(x);
+                }
+            }
             Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
         }
     }
@@ -1228,6 +1241,11 @@ fn uses_of(graph: &Graph, local: &Local, tree: &str) -> Vec<Use> {
                     &["Compare", "Math"]
                 } else if LOGIC.contains(&n) {
                     &["BooleanMath"]
+                } else if n == "with" {
+                    // No target builds them yet
+                    &["with"]
+                } else if n == "match" {
+                    &["match"]
                 } else if n == "?" {
                     // A Switch where it chooses for each element, else a Mix by the condition
                     if tree == "geometry" {
@@ -1907,6 +1925,11 @@ impl<'a> Calls<'a> {
                     self.expr(i);
                 }
             }
+            Expr::With(_) | Expr::Match(_) => {
+                for x in parts(e) {
+                    self.expr(x);
+                }
+            }
             Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
         }
     }
@@ -1942,6 +1965,7 @@ fn refs<'a>(e: &'a Expr, out: &mut Vec<&'a Expr>) {
                 refs(i, out);
             }
         }
+        Expr::With(_) | Expr::Match(_) => parts(e).into_iter().for_each(|x| refs(x, out)),
         Expr::Number(_) | Expr::String(_) | Expr::Bool(_) => {}
     }
 }
@@ -2702,6 +2726,11 @@ impl<'a> Links<'a> {
                     self.reach(i, out, seen);
                 }
             }
+            Expr::With(_) | Expr::Match(_) => {
+                for x in parts(e) {
+                    self.reach(x, out, seen);
+                }
+            }
             Expr::Number(_) | Expr::String(_) | Expr::Bool(_) => {}
         }
     }
@@ -2998,6 +3027,11 @@ impl Inline<'_, '_> {
                     self.expr(i, f, depth);
                 }
             }
+            Expr::With(_) | Expr::Match(_) => {
+                for x in parts_mut(e) {
+                    self.expr(x, f, depth);
+                }
+            }
             Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
         }
     }
@@ -3167,6 +3201,9 @@ fn relocate(e: &mut Expr, line: usize, col: usize) {
                 relocate(i, line, col);
             }
         }
+        Expr::With(_) | Expr::Match(_) => parts_mut(e)
+            .into_iter()
+            .for_each(|x| relocate(x, line, col)),
         Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
     }
 }
@@ -3236,6 +3273,9 @@ fn substitute(e: &mut Expr, names: &HashMap<String, String>, values: &HashMap<St
                 substitute(i, names, values);
             }
         }
+        Expr::With(_) | Expr::Match(_) => parts_mut(e)
+            .into_iter()
+            .for_each(|x| substitute(x, names, values)),
         Expr::Number(_) | Expr::String(_) | Expr::Bool(_) => {}
     }
 }
@@ -3379,6 +3419,7 @@ fn math_comparisons(e: &mut Expr) {
                 math_comparisons(i);
             }
         }
+        Expr::With(_) | Expr::Match(_) => parts_mut(e).into_iter().for_each(math_comparisons),
         Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
     }
     let Expr::BinOp(b) = e else {
@@ -3492,6 +3533,9 @@ fn ternaries(e: &mut Expr, geometry: bool) {
                 ternaries(i, geometry);
             }
         }
+        Expr::With(_) | Expr::Match(_) => parts_mut(e)
+            .into_iter()
+            .for_each(|x| ternaries(x, geometry)),
         Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
     }
     let Expr::Cond(c) = e else {
@@ -3932,6 +3976,9 @@ fn rename_expr(e: &mut Expr, tr: &Translator, bridged: &mut Bridged) {
                 rename_expr(i, tr, bridged);
             }
         }
+        Expr::With(_) | Expr::Match(_) => parts_mut(e)
+            .into_iter()
+            .for_each(|x| rename_expr(x, tr, bridged)),
         Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
     }
 }
