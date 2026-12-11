@@ -186,6 +186,7 @@ class GraphChecker:
         group = self.group_name(g)
         graph = ir.Graph(g.kind, group, [(p.name, p.type) for p in g.params],
                          [(o.name, o.type) for o in g.outputs], self.nodes, g.line, g.col, self.frames, defaults)
+        graph.origin = g
         if group != g.name:
             graph.called_as = g.name  # a module's graph in a group of another name: see Modules.name_groups
         graph.options = self.interface.options()
@@ -235,6 +236,8 @@ class GraphChecker:
                 # A repeat body has placed its own nodes, frames included
                 if n.frame is None:
                     n.frame = frame
+                if n.origin is None:
+                    n.origin = stmt.value
 
     def frame_stmt(self, f, gout, parent):
         color = None
@@ -251,7 +254,7 @@ class GraphChecker:
                 return
             self.statements(f.body, gout, known)
             return
-        frame = ir.Frame(f"f{len(self.frames)}", f.label, color, parent, f.line, f.col)
+        frame = ir.Frame(f"f{len(self.frames)}", f.label, color, parent, f.line, f.col, origin=f)
         self.frames.append(frame)
         if f.body:
             # A note is not continued: the frames around statements are
@@ -876,6 +879,15 @@ class GraphChecker:
     # Expressions
 
     def eval(self, e):
+        """The value of an expression; the nodes it makes, and no inner expression made, have it as origin."""
+        created = len(self.nodes)
+        value = self.value(e)
+        for n in self.nodes[created:]:
+            if n.origin is None:
+                n.origin = e
+        return value
+
+    def value(self, e):
         if isinstance(e, ast.Number):
             return Lit(e.value, "Int" if e.is_int else "Float")
         if isinstance(e, ast.String):
@@ -897,7 +909,14 @@ class GraphChecker:
             if left is None:
                 return None
             if isinstance(e.call, ast.Member):
-                return self.member(e.call, self.call(e.call.target, piped=left))
+                out = self.call(e.call.target, piped=left)
+                created = len(self.nodes)
+                # A node made for the access (a Separate XYZ) is the access's
+                value = self.member(e.call, out)
+                for n in self.nodes[created:]:
+                    if n.origin is None:
+                        n.origin = e.call
+                return value
             return self.call(e.call, piped=left)
         if isinstance(e, ast.BinOp) and e.op == "+":
             return self.plus(e)
@@ -996,7 +1015,12 @@ class GraphChecker:
             if value_type(right) == "Geometry" and v is not None:
                 self.error(s.left, f"'+' joins Geometry, not {value_type(v)}")
                 return None
+            created = len(self.nodes)
             v = self.formula(s, "+", [(v, s.left), (right, s.right)])
+            # Each sum is a node of its own expression, not of the whole chain
+            for n in self.nodes[created:]:
+                if n.origin is None:
+                    n.origin = s
         return v
 
     def join(self, at, terms):

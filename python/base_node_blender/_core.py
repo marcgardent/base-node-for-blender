@@ -12,6 +12,7 @@ if "." in __package__:
     from ..lang.header import read_head, unquote, unquoted
     from ..lang.names import RESERVED, goes_on_name, is_bare, is_word, key, snake, starts_name
     from ..lang.parser import WORDS
+    from ..lang.lexer import string_literal
 else:
     from base_node import (EDITION, MAX_HEIGHT, MAX_NESTING, MAX_SOURCE_BYTES, BnError, Diagnostic, ast, colors,
                            format_source, parse, to_source, tokenize, too_deep)
@@ -20,3 +21,4 @@ else:
     from base_node.header import read_head, unquote, unquoted
     from base_node.names import RESERVED, goes_on_name, is_bare, is_word, key, snake, starts_name
     from base_node.parser import WORDS
+    from base_node.lexer import string_literal

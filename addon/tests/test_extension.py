@@ -3125,6 +3125,83 @@ geometry graph view_me(geometry: Geometry) -> Geometry {
     print("   ✓ Text view verified")
 
 
+def test_bnl_files():
+    """6b. A .bnl brings the layout back: pasted, imported, or found next to a .bn that changed since."""
+    print("-> Test 6b: .bnl layout...")
+    import os
+    import re
+    import tempfile
+    from base_node.blender import bnl
+    from base_node.host import build_source
+    from base_node.lang import format_source
+    from base_node.ui import actions
+
+    src = ("geometry graph laid(geometry: Geometry, height: Float = 1.0) -> Geometry {\n"
+           "  \"Lift\" {\n"
+           "    offset = CombineXYZ(z: height)\n"
+           "  }\n"
+           "  return SetPosition(geometry, offset: offset)\n"
+           "}\n")
+    tree, = build_source(src, filename="laid.bn")
+    combine = next(n for n in tree.nodes if n.bl_idname == "ShaderNodeCombineXYZ")
+    combine.location_absolute = (-123.0, 45.0)
+    combine.name = "Lift Offset"
+    second = tree.nodes.new("NodeGroupInput")
+    second.location = (-300.0, -200.0)
+    tree.links.new(second.outputs["height"], combine.inputs["Z"])
+    text, warnings = actions.copy_text(tree, ext=actions.BNL)
+    assert not warnings, warnings
+    f = bnl.read(text)
+    assert f is not None and bnl.in_step(f, f.code), text
+    assert f.code == actions.copy_text(tree)[0], "the code of a .bnl is the .bn"
+    assert 'name "Lift Offset"' in text and "<input>~2" in text, text
+
+    def check(t):
+        c = t.nodes["Lift Offset"]
+        assert tuple(round(v) for v in c.location_absolute) == (-123, 45), tuple(c.location_absolute)
+        inputs = [n for n in t.nodes if n.bl_idname == "NodeGroupInput"]
+        assert len(inputs) == 2 and c.inputs["Z"].links[0].from_node != inputs[0], "the wire from the 2nd Group Input"
+
+    bpy.data.node_groups.remove(tree)
+    pasted, = actions.paste_text(text)
+    check(pasted)
+    bpy.data.node_groups.remove(pasted)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "laid.bnl")
+        with open(path, "w", encoding="utf-8") as out:
+            out.write(text)
+        imported, = actions.import_file(path)
+        check(imported)
+        bpy.data.node_groups.remove(imported)
+        # The .bn changed since its .bnl was written: what it still has keeps its place
+        os.remove(path)
+        with open(os.path.join(tmp, "laid.bnl"), "w", encoding="utf-8") as out:
+            out.write(text)
+        changed = re.sub(r"return (.*)\n}", r"return SubdivideMesh(\1)\n}", f.code)
+        with open(os.path.join(tmp, "laid.bn"), "w", encoding="utf-8") as out:
+            out.write(changed)
+        carried, = actions.import_file(os.path.join(tmp, "laid.bn"))
+        check(carried)
+        assert any(n.bl_idname == "GeometryNodeSubdivideMesh" for n in carried.nodes), f.code
+        bpy.data.node_groups.remove(carried)
+        # A statement renamed: its node is matched by what it computes, not by its address
+        renamed = f.code.replace("combine_xyz", "lift")
+        assert renamed != f.code, f.code
+        with open(os.path.join(tmp, "laid.bn"), "w", encoding="utf-8") as out:
+            out.write(renamed)
+        carried, = actions.import_file(os.path.join(tmp, "laid.bn"))
+        check(carried)
+        bpy.data.node_groups.remove(carried)
+        # A .bny shares the .bnl of its stem
+        os.remove(os.path.join(tmp, "laid.bn"))
+        with open(os.path.join(tmp, "laid.bny"), "w", encoding="utf-8") as out:
+            out.write(format_source(f.code, to="bny"))
+        carried, = actions.import_file(os.path.join(tmp, "laid.bny"))
+        check(carried)
+        bpy.data.node_groups.remove(carried)
+    print("   OK: .bnl pasted, imported and carried over to a changed .bn, and to a .bny")
+
+
 def test_import_files():
     """6. File > Import builds the graphs of .bn files, finding the modules next to them."""
     print("-> Test 6: Import .bn files...")
@@ -3227,14 +3304,15 @@ def paste_operator(source, space=None):
     return BASE_NODE_OT_paste_bn.execute(op, context), reports, space
 
 
-def copy_operator(tree, selected=False):
+def copy_operator(tree, selected=False, format="BN"):
     """Run Copy as .bn on the Node Editor showing `tree`. (result, reports, clipboard)"""
     from types import SimpleNamespace
     from base_node.ui.operators import BASE_NODE_OT_copy_bn
     reports = []
     wm = SimpleNamespace(clipboard="")
     context = SimpleNamespace(window_manager=wm, space_data=SimpleNamespace(type="NODE_EDITOR", edit_tree=tree))
-    op = SimpleNamespace(selected=selected, report=lambda kind, message: reports.append((set(kind), message)))
+    op = SimpleNamespace(selected=selected, format=format,
+                         report=lambda kind, message: reports.append((set(kind), message)))
     return BASE_NODE_OT_copy_bn.execute(op, context), reports, wm.clipboard
 
 
@@ -3244,6 +3322,7 @@ def test_copy_paste():
     from types import SimpleNamespace
     from base_node.host import build_source, export_tree, modules
     from base_node.blender import BnError
+    from base_node.lang import format_source
     from base_node.ui import actions
 
     def forget(names):
@@ -3257,6 +3336,14 @@ def test_copy_paste():
     result, reports, copied = copy_operator(lifted)
     assert copied == LIFTED, copied
     assert result == {"FINISHED"} and reports == [({"INFO"}, "'lifted' copied as .bn (11 lines)")], reports
+    result, reports, with_layout = copy_operator(lifted, format="BNL")
+    assert result == {"FINISHED"} and reports[0][1].startswith("'lifted' copied as .bnl ("), reports
+    assert with_layout.startswith("// bnl 1 code sha256:") and LIFTED in with_layout, with_layout
+    # .bny: the same tree with Python's layout, which pastes back to the same .bn
+    result, reports, pythonic = copy_operator(lifted, format="BNY")
+    assert result == {"FINISHED"} and reports[0][1].startswith("'lifted' copied as .bny ("), reports
+    assert pythonic != LIFTED and "{" not in pythonic.split("\n", 1)[1] and "|>" not in pythonic, pythonic
+    assert actions.as_bn(pythonic) == format_source(LIFTED), pythonic
     # A stdlib module File > Import found next to a file keeps that path: the copy still writes a bare use
     for g in bpy.data.node_groups:
         if g.get(modules.MODULE) == "math":
@@ -5072,6 +5159,7 @@ def main():
         test_ramps_and_curves,
         test_text_view,
         test_import_files,
+        test_bnl_files,
         test_copy_paste,
         test_drop_bn,
         test_zones_read_back,

@@ -5,15 +5,18 @@ import os
 
 import bpy
 
-from ..host import build_source, export_tree, modules
+from ..host import build_source, export_bnl, export_tree, modules
 from ..host.outputs import find_tree, owner, tree_ref
 from ..host.schema import BlenderSchema
-from ..blender import BnError, compile_source
+from ..blender import BnError, bnl, bnl_carry, compile_source
 from ..blender.naming import name_inputs
 from ..blender.ir import ZONE_INPUTS
+from ..lang import format_source, parse
 from ..lang.lexer import span_at
 
 EXT = ".bn"
+BNY = ".bny"  # Base Node with Python's layout: the same tree, read and written through .bn
+BNL = bnl.EXTENSION  # the whole graph, its code and its canvas
 
 # Per text name, for the panel: errors of the last build, warnings of the last export.
 # Runtime only: they are not saved with the file.
@@ -198,12 +201,16 @@ def format_text(text, at=None):
 
 
 def import_file(path, warnings=None):
-    """Build every graph of a .bn file into the trees of the same names. Returns them; raises BnError, OSError.
-    `warnings` is a list the warnings of the build are added to (a datablock the file does not have).
+    """Build every graph of a .bn, .bny or .bnl file into the trees of the same names. Returns them;
+    raises BnError, OSError. `warnings` is a list the warnings of the build are added to (a datablock
+    the file does not have).
 
     Its `use` lines find their modules in the .blend's texts, next to the file, then in the module folders.
+    A .bnl lays the trees out as it says; so does the .bnl next to a .bn or a .bny, carried over to the
+    code when that changed since.
     """
     source = modules.read(path)
+    source, lines = with_layout(as_bn(source, BNY if path.endswith(BNY) else None), path)
     here = os.path.dirname(os.path.abspath(path))
     beside = {}
 
@@ -215,13 +222,49 @@ def import_file(path, warnings=None):
                 modules.pick(found)
         return modules.load(name, src, [here, *modules.FOLDERS])
 
-    trees = build_source(source, os.path.basename(path), load, warnings)
+    trees = build_source(source, os.path.basename(path), load, warnings, lines)
     # A module found next to the file keeps its path, so that the text view of a tree finds it again
     for g in bpy.data.node_groups:
         name = g.get(modules.MODULE)
         if name in beside and not g.get(modules.SOURCE):
             g[modules.SOURCE] = beside[name]
     return _kept(trees)
+
+
+def with_layout(source, path=None):
+    """(the code to build, the layout lines or None) of a .bn or .bnl text; the lines of the .bnl
+    next to a .bn or .bny file at `path`. The code of a .bnl keeps its lines where the file has them."""
+    f = bnl.read(source)
+    if f is not None:
+        return "\n" + f.code, f.lines
+    stem, ext = os.path.splitext(path) if path is not None else (None, None)
+    beside = stem + BNL if ext in (EXT, BNY) else None
+    if beside is not None and os.path.isfile(beside):
+        f = bnl.read(modules.read(beside))
+        if f is not None:
+            # When the .bn changed since, the .bn wins: the lines are carried over to its code, node by
+            # node, and what has no line any more is arranged
+            return source, f.lines if bnl.in_step(f, source) else bnl_carry.carry(f.code, source, f.lines)
+    return source, None
+
+
+def as_bn(source, syntax=None):
+    """The .bn text of a .bn or .bny source, comments kept. `syntax` BNY says the source is .bny; without
+    it, a text that does not read as .bn but reads as .bny is one (a pasted text has no extension)."""
+    if bnl.read(source) is not None:
+        return source
+    if syntax is None:
+        try:
+            parse(source, CLIPBOARD)
+            return source
+        except BnError:
+            pass
+    try:
+        return format_source(source, CLIPBOARD, syntax="bny", to="bn")
+    except BnError:
+        if syntax == BNY:
+            raise
+        return source  # neither: the .bn errors are the ones to show
 
 
 def _kept(trees):
@@ -238,20 +281,25 @@ def _kept(trees):
 CLIPBOARD = "clipboard"  # the file name in the errors of a pasted text: "clipboard:3:5  …"
 
 
-def copy_text(tree, selected=False):
-    """(text, warnings): the tree as a .bn text that builds on its own in another file.
+def copy_text(tree, selected=False, ext=EXT):
+    """(text, warnings): the tree as a text that builds on its own in another file, in the format of
+    `ext`: .bn; .bny, the same code with Python's layout; .bnl, the code then its canvas.
 
     The groups it calls are in the text, those of a module too, unless the module is one of
     the standard library: that one stays a `use`, found in every file. With `selected`, only the
-    selected nodes are written, as a graph "<tree> selection" (see `selection_copy`).
+    selected nodes are written, as a graph "<tree> selection" (see `selection_copy`). Raises
+    ValueError for a .bny of a tree whose names .bny reserves.
     """
+    export = export_bnl if ext == BNL else export_tree
     if not selected or not any(n.select for n in tree.nodes):
-        return export_tree(tree, portable=True)
-    copy = selection_copy(tree)
-    try:
-        return export_tree(copy, portable=True, name=f"{tree.name} selection")
-    finally:
-        bpy.data.node_groups.remove(copy)
+        text, warnings = export(tree, portable=True)
+    else:
+        copy = selection_copy(tree)
+        try:
+            text, warnings = export(copy, portable=True, name=f"{tree.name} selection")
+        finally:
+            bpy.data.node_groups.remove(copy)
+    return (format_source(text, to="bny") if ext == BNY else text), warnings
 
 
 def selection_copy(tree):
@@ -282,12 +330,19 @@ def selection_copy(tree):
 
 
 def paste_text(source):
-    """Build every graph of a pasted .bn text, as File > Import does. Returns its trees; raises BnError.
+    """Build every graph of a pasted .bn, .bny or .bnl text, as File > Import does. Returns its trees;
+    raises BnError.
 
     The text is compiled and built in scratch trees first: on an error nothing of the file changes.
     A graph rebuilds the group (or material) of its name in place, as an import does.
     """
-    return _kept(build_source(source, CLIPBOARD))
+    code, lines = with_layout(as_bn(source))
+    return _kept(build_source(code, CLIPBOARD, canvas_lines=lines))
+
+
+def has_layout(source):
+    """True for a .bnl text: it lays its trees out itself."""
+    return bnl.read(source) is not None
 
 
 def entry(trees):
