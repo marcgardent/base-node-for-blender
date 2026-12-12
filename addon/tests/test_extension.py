@@ -5009,6 +5009,8 @@ TICK_VALUES = {
         'tick::"approach vector"((2.9, 3.9, 0.0), (3.0, 4.0, 0.0), 1.0, 1.0)', (3.0, 4.0, 0.0)),
     "damp_vector": ('tick::"damp vector"((0.0, 0.0, 0.0), (2.0, 0.0, 4.0), 0.1, 0.2)', (1.5, 0.0, 3.0)),
 }
+# The module tick written with records and enums, as base-node-language's conformance holds it
+TICK_RECORDS = LIB_ROOT / "core" / "conformance" / "tick.bn"
 TICK_RECORD_VALUES = {
     "rising_down": ("tick::rising(Button(now: true, before: false))", True),
     "rising_held": ("tick::rising(Button(now: true, before: true))", False),

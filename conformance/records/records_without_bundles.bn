@@ -1,0 +1,12 @@
+record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)
+enum Mode(Idle, Walk, Dash, Dead)
+enum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)
+
+geometry graph g(player: Bundle) -> Float {
+  player fields = SeparateBundle(player) -> (position: Vector, lives: Int, speed: Float)
+  return f(CombineBundle(case: Int = 1, name: String = "a")) + player fields.speed
+}
+
+geometry graph f(c: Bundle) -> Float {
+  return 1.0
+}

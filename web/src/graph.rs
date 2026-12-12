@@ -174,7 +174,11 @@ struct Builder<'a> {
     kind: &'a str,
 }
 
+/// A tree per graph of the text, as the add-on builds it: its records, enums, `with` and `match`
+/// lowered to their nodes (base_node_blender::records).
 pub fn trees(file: &File) -> Vec<Tree> {
+    let lowered = base_node_blender::stdlib::lowered(file);
+    let file = lowered.file();
     let mut graphs = HashMap::new();
     for g in &file.graphs {
         graphs.insert(g.name.clone(), g);
@@ -694,7 +698,8 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// A `with` or a `match`, drawn as one node, its values wired in.
+    /// A `with` or a `match` the lowering could not build (an error), drawn as one node, its
+    /// values wired in.
     fn unbuilt(&mut self, title: &str, line: usize, inputs: Vec<(String, &'a Expr)>) -> Val {
         // Before its values, as a call
         let n = self.push(Node::new(title, Category::Converter, line));
@@ -1331,6 +1336,45 @@ mod tests {
         assert_eq!(mul.inputs[1].link, Some((0, 1)));
         let out = t.nodes.last().unwrap();
         assert_eq!(out.inputs[0].link, Some((at("Set Position"), 0)));
+    }
+
+    #[test]
+    fn records_and_match_draw_the_nodes_blender_builds() {
+        // As the add-on builds them (records): a record a Bundle, its fields read through one
+        // Separate Bundle, `with` a Store Bundle Item, `match` an Index Switch
+        let t = &build(
+            "record Player(lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk)\n\n\
+             geometry graph g(player: Player, mode: Mode) -> (player: Player, speed: Float) {\n  \
+             return (player: player with (lives: player.lives - 1), \
+             speed: match mode { Walk: player.speed, _: 0.0 })\n}\n",
+        )[0];
+        let mut sorted = titles(t);
+        sorted.sort();
+        assert_eq!(
+            sorted,
+            [
+                "Group Input",
+                "Group Output",
+                "Index Switch",
+                "Separate Bundle",
+                "Store Bundle Item",
+                "Subtract"
+            ]
+        );
+        assert_eq!(t.nodes[0].outputs[0].ty.as_deref(), Some("Bundle"));
+    }
+
+    #[test]
+    fn a_record_a_stdlib_module_declares_is_built() {
+        // tick's Timer, and the call reads `.timer` of tick::timer as a Timer
+        let t = &build(
+            "use tick\n\ngeometry graph g(dt: Float) -> Float {\n  \
+             return tick::timer(Timer(duration: 2.0), dt).timer.left\n}\n",
+        )[0];
+        let titles = titles(t);
+        assert!(titles.contains(&"Combine Bundle"), "{titles:?}");
+        assert!(titles.contains(&"Separate Bundle"), "{titles:?}");
+        assert!(!titles.contains(&"Timer"), "{titles:?}");
     }
 
     #[test]

@@ -1,0 +1,242 @@
+record Button(now: Bool, before: Bool = false)
+record Timer(left: Float = 0.0, duration: Float = 1.0 in 0.0..)
+record Cooldown(left: Float = 0.0, period: Float = 0.25 in 0.0..)
+record Pulse(phase: Float = 0.0, period: Float = 1.0 in 0.001..)
+record Spring(
+    value: Float,
+    velocity: Float = 0.0,
+    stiffness: Float = 100.0 in 0.0..,
+    damping: Float = 10.0 in 0.0..
+)
+record SpringVector(
+    value: Vector,
+    velocity: Vector = (0.0, 0.0, 0.0),
+    stiffness: Float = 100.0 in 0.0..,
+    damping: Float = 10.0 in 0.0..
+)
+enum Easing(Linear, Smooth, In, Out)
+record Tween(
+    from: Float,
+    to: Float,
+    elapsed: Float = 0.0,
+    duration: Float = 1.0 in 0.001..,
+    easing: Easing = Easing.Smooth
+)
+record Rng(seed: Int, tick: Int = 0)
+record Circle(center: Vector, radius: Float = 1.0 in 0.0..)
+record Box(min: Vector, max: Vector)
+
+geometry graph press(button: Bundle, now: Bool) -> Bundle {
+  "The button at the next tick: down or up now, and what it was at this one"
+  button fields = SeparateBundle(button) -> (now: Bool, before: Bool)
+  return StoreBundleItem[BOOLEAN](
+    bundle: StoreBundleItem[BOOLEAN](bundle: button, path: "now", item: now),
+    path: "before",
+    item: button fields.now)
+}
+
+geometry graph rising(button: Bundle) -> Bool {
+  "True on the tick a button goes down: down now, up at the last tick"
+  button fields = SeparateBundle(button) -> (now: Bool, before: Bool)
+  return button fields.now and not button fields.before
+}
+
+geometry graph falling(button: Bundle) -> Bool {
+  "True on the tick a button goes up: up now, down at the last tick"
+  button fields = SeparateBundle(button) -> (now: Bool, before: Bool)
+  return button fields.before and not button fields.now
+}
+
+geometry graph toggle(on: Bool, button: Bundle) -> Bool {
+  "Flips a switch each time a button goes down; keep the result as the next tick's on"
+  return rising(button) ? not on : on
+}
+
+geometry graph timer(timer: Bundle, dt: Float, start: Bool = false) -> (timer: Bundle, done: Bool) {
+  "Counts down to zero; done on the tick it gets there. start sets it to its duration again"
+  timer fields = SeparateBundle(timer) -> (left: Float, duration: Float)
+  next = max(timer fields.left - dt, 0.0)
+  return (
+    timer: StoreBundleItem[FLOAT](
+      bundle: timer,
+      path: "left",
+      item: start ? timer fields.duration : next),
+    done: not start and timer fields.left > 0.0 and next <= 0.0)
+}
+
+geometry graph cooldown(
+    cooldown: Bundle,
+    dt: Float,
+    request: Bool = false
+) -> (cooldown: Bundle, fired: Bool) {
+  "Lets an action happen at most once per period: fired when requested and the cooldown is over"
+  cooldown fields = SeparateBundle(cooldown) -> (left: Float, period: Float)
+  fired = request and cooldown fields.left <= 0.0
+  return (
+    cooldown: StoreBundleItem[FLOAT](
+      bundle: cooldown,
+      path: "left",
+      item: fired ? cooldown fields.period : max(cooldown fields.left - dt, 0.0)),
+    fired: fired)
+}
+
+geometry graph pulse(pulse: Bundle, dt: Float) -> (pulse: Bundle, beat: Bool) {
+  "Beats once every period, whatever the frame rate; phase is the time since the last beat"
+  pulse fields = SeparateBundle(pulse) -> (phase: Float, period: Float)
+  t = pulse fields.phase + dt
+  return (
+    pulse: StoreBundleItem[FLOAT](bundle: pulse, path: "phase", item: mod(t, pulse fields.period)),
+    beat: t >= pulse fields.period)
+}
+
+geometry graph approach(
+    value: Float,
+    target: Float,
+    speed: Float = 1.0 in 0.0..,
+    dt: Float = 0.0
+) -> Float {
+  "Moves towards target at a constant speed, in units per second, and stops on it"
+  step = speed * dt
+  return min(max(target, value - step), value + step)
+}
+
+geometry graph "approach vector"(
+    value: Vector,
+    target: Vector,
+    speed: Float = 1.0 in 0.0..,
+    dt: Float = 0.0
+) -> Vector {
+  "Moves a vector towards target at a constant speed, in units per second, and stops on it"
+  gap = target - value
+  d = length(gap)
+  return d <= speed * dt ? target : value + gap * (speed * dt / d)
+}
+
+geometry graph damp(
+    value: Float,
+    target: Float,
+    half_life: Float = 0.1 in 0.001..,
+    dt: Float = 0.0
+) -> Float {
+  "Closes half the gap to target every half_life seconds, the same at any frame rate"
+  return target + (value - target) * pow(0.5, dt / half_life)
+}
+
+geometry graph "damp vector"(
+    value: Vector,
+    target: Vector,
+    half_life: Float = 0.1 in 0.001..,
+    dt: Float = 0.0
+) -> Vector {
+  "Closes half the gap to target every half_life seconds, the same at any frame rate"
+  return target + (value - target) * pow(0.5, dt / half_life)
+}
+
+geometry graph spring(spring: Bundle, target: Float, dt: Float = 0.0) -> Bundle {
+  "A damped spring pulling its value to target (semi-implicit Euler)"
+  spring fields = SeparateBundle(
+    spring) -> (value: Float, velocity: Float, stiffness: Float, damping: Float)
+  v = spring fields.velocity
+    + ((target - spring fields.value) * spring fields.stiffness
+        - spring fields.velocity * spring fields.damping)
+      * dt
+  return StoreBundleItem[FLOAT](
+    bundle: StoreBundleItem[FLOAT](
+      bundle: spring,
+      path: "value",
+      item: spring fields.value + v * dt),
+    path: "velocity",
+    item: v)
+}
+
+geometry graph "spring vector"(spring: Bundle, target: Vector, dt: Float = 0.0) -> Bundle {
+  "A damped spring pulling a vector to target (semi-implicit Euler)"
+  spring fields = SeparateBundle(
+    spring) -> (value: Vector, velocity: Vector, stiffness: Float, damping: Float)
+  v = spring fields.velocity
+    + ((target - spring fields.value) * spring fields.stiffness
+        - spring fields.velocity * spring fields.damping)
+      * dt
+  return StoreBundleItem[VECTOR](
+    bundle: StoreBundleItem[VECTOR](
+      bundle: spring,
+      path: "value",
+      item: spring fields.value + v * dt),
+    path: "velocity",
+    item: v)
+}
+
+geometry graph ease(
+    easing: Int(description: "Easing: 0 Linear, 1 Smooth, 2 In, 3 Out") in 0..3,
+    t: Float
+) -> Float {
+  "t from 0 to 1, eased: Smooth is smoothstep, In starts slow, Out ends slow"
+  return IndexSwitch(easing, t, t * t * (3.0 - 2.0 * t), t * t, t * (2.0 - t))
+}
+
+geometry graph tween(tween: Bundle, dt: Float) -> (tween: Bundle, value: Float, done: Bool) {
+  "From from to to over duration seconds, eased; the tween keeps the time spent"
+  tween fields = SeparateBundle(
+    tween) -> (from: Float, to: Float, elapsed: Float, duration: Float, easing: Int)
+  elapsed = tween fields.elapsed + dt
+  t = min(max(elapsed / tween fields.duration, 0.0), 1.0)
+  return (
+    tween: StoreBundleItem[FLOAT](bundle: tween, path: "elapsed", item: elapsed),
+    value: tween fields.from + (tween fields.to - tween fields.from) * ease(tween fields.easing, t),
+    done: elapsed >= tween fields.duration)
+}
+
+geometry graph advance(rng: Bundle) -> Bundle {
+  "The generator at the next tick"
+  rng fields = SeparateBundle(rng) -> (seed: Int, tick: Int)
+  return StoreBundleItem[INT](bundle: rng, path: "tick", item: rng fields.tick + 1)
+}
+
+geometry graph "random float"(
+    rng: Bundle,
+    id: Int = 0,
+    min: Float = 0.0,
+    max: Float = 1.0
+) -> Float {
+  "A number between min and max, the same for the same seed, tick and id"
+  rng fields = SeparateBundle(rng) -> (seed: Int, tick: Int)
+  return RandomValue[FLOAT](
+    min: min,
+    max: max,
+    id: rng fields.tick,
+    seed: rng fields.seed + id * 7919)
+}
+
+geometry graph chance(rng: Bundle, id: Int = 0, probability: Float = 0.5 in 0.0..1.0) -> Bool {
+  "True with the given probability, the same for the same seed, tick and id"
+  rng fields = SeparateBundle(rng) -> (seed: Int, tick: Int)
+  return RandomValue[BOOLEAN](
+    probability: probability,
+    id: rng fields.tick,
+    seed: rng fields.seed + id * 7919)
+}
+
+geometry graph "circles overlap"(a: Bundle, b: Bundle) -> Bool {
+  "True where two circles (or spheres) touch"
+  a fields = SeparateBundle(a) -> (center: Vector, radius: Float)
+  b fields = SeparateBundle(b) -> (center: Vector, radius: Float)
+  return distance(a fields.center, b fields.center) <= a fields.radius + b fields.radius
+}
+
+geometry graph "boxes overlap"(a: Bundle, b: Bundle) -> Bool {
+  "True where two axis-aligned boxes touch"
+  a fields = SeparateBundle(a) -> (min: Vector, max: Vector)
+  b fields = SeparateBundle(b) -> (min: Vector, max: Vector)
+  x = a fields.min.x <= b fields.max.x and b fields.min.x <= a fields.max.x
+  y = a fields.min.y <= b fields.max.y and b fields.min.y <= a fields.max.y
+  z = a fields.min.z <= b fields.max.z and b fields.min.z <= a fields.max.z
+  return x and y and z
+}
+
+geometry graph "wrap position"(position: Vector, area: Bundle) -> Vector {
+  "Brings a position leaving the area back in on the other side, as in a screen that wraps"
+  area fields = SeparateBundle(area) -> (min: Vector, max: Vector)
+  size = area fields.max - area fields.min
+  offset = position - area fields.min
+  return area fields.min + offset - size * floor(offset / size)
+}

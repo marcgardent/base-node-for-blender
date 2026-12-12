@@ -10,6 +10,7 @@ pub const STDLIB_VERSION: &str = VERSION;
 
 pub mod header;
 mod parts;
+pub mod records;
 pub mod stdlib;
 pub mod targets;
 pub mod zones;

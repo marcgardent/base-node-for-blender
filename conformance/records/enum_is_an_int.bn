@@ -1,0 +1,9 @@
+record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)
+enum Mode(Idle, Walk, Dash, Dead)
+enum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)
+
+geometry graph g(
+    mode: Int(description: "Mode: 0 Idle, 1 Walk, 2 Dash, 3 Dead") = 1 in 0..3
+) -> Bool {
+  return mode == 3
+}

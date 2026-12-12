@@ -1,6 +1,7 @@
 """Records, enums, `with` and `match` (language 1.2) built in a Blender tree: a record is a Bundle, an
 enum an Int, an enum with fields a Bundle holding its case, a table a geometry's points (records.lower)."""
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -8,8 +9,12 @@ import pytest
 from base_node_blender import BnError, check_targets, compile_source, parse
 from base_node_blender.records import lower
 
-CORE = Path(__file__).resolve().parents[2] / "core"
+ROOT = Path(__file__).resolve().parents[2]
+CORE = ROOT / "core"
 TICK = CORE / "conformance" / "tick.bn"
+sys.path.insert(0, str(ROOT / "tools"))
+
+import records_cases  # noqa: E402
 
 TYPES = """record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)
 enum Mode(Idle, Walk, Dash, Dead)
@@ -210,3 +215,8 @@ def test_lowering_twice_changes_nothing():
 def test_a_text_without_records_is_left_as_it_is():
     file = parse("geometry graph g(geometry: Geometry) -> Geometry {\n  return geometry\n}\n")
     assert lower(file) is file
+
+
+def test_the_cases_the_rust_library_lowers_the_same_are_up_to_date():
+    # conformance/records/: the lowered texts, errors and issues rust/tests/records.rs checks
+    records_cases.main(check=True)

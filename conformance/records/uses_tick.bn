@@ -1,0 +1,13 @@
+use tick
+
+geometry graph g(
+    geometry: Geometry,
+    button: Bundle,
+    dt: Float
+) -> (timer: Bundle, done: Bool, up: Bool) {
+  t = tick::timer(CombineBundle(left: Float = 0.0, duration: Float = 2.0), dt)
+  return (
+    timer: t.timer,
+    done: t.done and (SeparateBundle(t.timer) -> (left: Float)).left > 0.0,
+    up: tick::rising(button))
+}

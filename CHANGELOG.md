@@ -36,12 +36,26 @@ Versions below 1.0.0 are pre-releases: the text format can change between them.
   Bundle, one Separate Bundle per name for its fields, Store Bundle Item for `with`), a plain enum an
   Int, an enum with fields a Bundle holding its case, a table `Geometry(record: Enemy)` the points of a
   geometry and its named attributes, `match` an Index Switch. A module's types come with any use of
-  it. Blender 5.2 and 5.3; Blender 4.5, which has no Bundle, refuses records with that reason. The
-  Rust crates build none yet.
+  it. Blender 5.2 and 5.3; Blender 4.5, which has no Bundle, refuses records with that reason.
+- Added (Rust): records, enums, `with` and `match` are lowered as the Python library lowers them
+  (`records::Lowering`): the same nodes, the same errors at the same places. A check against a
+  target reads a text lowered, as Python's does: what a text with records needs is the nodes it
+  builds (a `with` a Store Bundle Item, which Blender 4.5 has not; a record built and read a
+  Combine and a Separate Bundle, which it has). `stdlib::lowered` lowers a text with the records
+  and the graphs of the stdlib modules it uses. The cases of `conformance/records/` (the module
+  tick among them) are lowered and checked by both libraries, which give the same texts, errors
+  and issues (`tools/records_cases.py` writes them from Python).
 - Added (Python): `bnl`, the `.bnl` format, and `bnl_carry.carry`, the layout of an old code moved
   to a new one.
 - Added (Python): `lift.lift`, the other way round from `records.lower`: a text read from a tree,
   with its records and enums written back from what `records.interface` kept of its graphs.
+
+### `<bn-view>`
+
+- Changed: a text with records, enums, `with` and `match` is drawn as the add-on builds it: Bundles,
+  Combine and Separate Bundles, Store Bundle Items, Index Switches, Named Attributes, where a `with`
+  and a `match` were one node each. A call of a stdlib module's graph builds the record inputs it
+  leaves out, as in Blender.
 
 ### Standard library
 

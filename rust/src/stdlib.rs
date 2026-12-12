@@ -3,8 +3,11 @@
 //! it). A module is parsed the first time a text uses it, then kept. A module the stdlib does not
 //! have is not found: its calls are not followed.
 
-use base_node::ast::File;
+use base_node::ast::{key, File};
+use std::rc::Rc;
 use std::sync::OnceLock;
+
+use crate::records::{Lowered, Lowering};
 
 /// (name, text) of each module of `stdlib/`, by name: build.rs lists the `.bn` files there, so
 /// adding a module edits nothing here, and a stdlib with no pro module, as here, builds with the
@@ -48,6 +51,42 @@ pub fn module_for(version: Option<&str>, name: &str) -> Option<File> {
     parsed[v][i]
         .get_or_init(|| base_node::parse(VERSIONS[v].1[i].1, &format!("{version}/{name}.bn")).ok())
         .clone()
+}
+
+/// `file` lowered as the add-on builds it ([`crate::records`]): each stdlib module it uses brings its
+/// records and enums, and its graphs, which a call reads by their shapes and whose record inputs
+/// it builds when the call leaves them out. A module the stdlib has not brings nothing.
+pub fn lowered(file: &File) -> Lowered {
+    let mut lowering = Lowering::new();
+    for u in &file.uses {
+        let Some(m) = module(&u.name) else {
+            continue;
+        };
+        let m = lowered(&m);
+        lowering = lowering.import(m.types().clone());
+        let prefixes: Vec<&str> = u
+            .alias
+            .iter()
+            .map(String::as_str)
+            .chain([u.name.as_str()])
+            .collect();
+        for (i, g) in m.file().graphs.iter().enumerate() {
+            let Some(signature) = m.signature(i) else {
+                continue;
+            };
+            let k = key(&g.name);
+            for prefix in &prefixes {
+                for written in [&k, &g.name] {
+                    lowering =
+                        lowering.callable(&format!("{prefix}::{written}"), Rc::clone(signature));
+                }
+            }
+            if u.names.as_ref().is_none_or(|names| names.contains(&k)) {
+                lowering = lowering.callable(&k, Rc::clone(signature));
+            }
+        }
+    }
+    lowering.lower(file)
 }
 
 #[cfg(test)]
