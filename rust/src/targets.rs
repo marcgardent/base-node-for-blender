@@ -33,7 +33,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::parts::{parts, parts_mut};
+use crate::parts::{children, children_mut, parts};
 use crate::records::{Lowering, Types};
 use crate::stdlib;
 use base_node::ast::{
@@ -1960,37 +1960,10 @@ impl<'a> Calls<'a> {
 
 /// The names an expression reads.
 fn refs<'a>(e: &'a Expr, out: &mut Vec<&'a Expr>) {
-    match e {
-        Expr::Ref(_) => out.push(e),
-        Expr::Call(c) => {
-            for a in &c.args {
-                refs(&a.value, out);
-            }
-        }
-        Expr::Pipe(p) => {
-            refs(&p.left, out);
-            refs(&p.call, out);
-        }
-        Expr::BinOp(b) => {
-            refs(&b.left, out);
-            refs(&b.right, out);
-        }
-        Expr::Neg(n) => refs(&n.value, out),
-        Expr::Not(n) => refs(&n.value, out),
-        Expr::Cond(c) => {
-            refs(&c.cond, out);
-            refs(&c.then, out);
-            refs(&c.orelse, out);
-        }
-        Expr::Member(m) => refs(&m.target, out),
-        Expr::Tuple(t) => {
-            for i in &t.items {
-                refs(i, out);
-            }
-        }
-        Expr::With(_) | Expr::Match(_) => parts(e).into_iter().for_each(|x| refs(x, out)),
-        Expr::Number(_) | Expr::String(_) | Expr::Bool(_) => {}
+    if let Expr::Ref(_) = e {
+        out.push(e);
     }
+    children(e).into_iter().for_each(|x| refs(x, out));
 }
 
 /// The call a value is: under a pipe, the member it takes.
@@ -2917,26 +2890,15 @@ fn material_output(graph: &Graph, file: Option<&File>) -> Option<Expr> {
     let args = given
         .into_iter()
         .filter(|(n, _)| MATERIAL_SOCKETS.contains(&n.to_lowercase().as_str()))
-        .map(|(n, value)| Arg {
-            name: Some(n.to_lowercase()),
-            value,
-            line: ret.line,
-            col: ret.col,
-            options: Vec::new(),
-            type_decl: None,
-            alias: None,
-        })
+        .map(|(n, value)| built_arg(Some(n.to_lowercase()), value, ret.line, ret.col))
         .collect();
-    Some(Expr::Call(Call {
-        name: "MaterialOutput".to_owned(),
+    Some(built_call(
+        "MaterialOutput",
         args,
-        line: ret.line,
-        col: ret.col,
-        outputs: None,
-        single_output: false,
-        type_args: None,
-        settings: Vec::new(),
-    }))
+        Vec::new(),
+        ret.line,
+        ret.col,
+    ))
 }
 
 /// The graphs a call may name: name -> (its file, its index).
@@ -3070,33 +3032,11 @@ impl Inline<'_, '_> {
             Expr::Member(m) if self.graph_call(&m.target, f) => {}
             Expr::Pipe(p) if self.pipe_call(p, f) => {}
             Expr::Call(c) => self.args(&mut c.args, f, depth),
-            Expr::Pipe(p) => {
-                self.expr(&mut p.left, f, depth);
-                self.expr(&mut p.call, f, depth);
-            }
-            Expr::BinOp(b) => {
-                self.expr(&mut b.left, f, depth);
-                self.expr(&mut b.right, f, depth);
-            }
-            Expr::Neg(n) => self.expr(&mut n.value, f, depth),
-            Expr::Not(n) => self.expr(&mut n.value, f, depth),
-            Expr::Cond(c) => {
-                self.expr(&mut c.cond, f, depth);
-                self.expr(&mut c.then, f, depth);
-                self.expr(&mut c.orelse, f, depth);
-            }
-            Expr::Member(m) => self.expr(&mut m.target, f, depth),
-            Expr::Tuple(t) => {
-                for i in &mut t.items {
-                    self.expr(i, f, depth);
-                }
-            }
-            Expr::With(_) | Expr::Match(_) => {
-                for x in parts_mut(e) {
+            _ => {
+                for x in children_mut(e) {
                     self.expr(x, f, depth);
                 }
             }
-            Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
         }
     }
 
@@ -3203,27 +3143,10 @@ fn group_call(
             } else {
                 format!("{} (not read)", p.name)
             };
-            Arg {
-                name: Some(name),
-                value,
-                line: call.line,
-                col: call.col,
-                options: Vec::new(),
-                type_decl: None,
-                alias: None,
-            }
+            built_arg(Some(name), value, call.line, call.col)
         })
         .collect();
-    Expr::Call(Call {
-        name: node.to_owned(),
-        args,
-        line: call.line,
-        col: call.col,
-        outputs: None,
-        single_output: false,
-        type_args: None,
-        settings: Vec::new(),
-    })
+    built_call(node, args, Vec::new(), call.line, call.col)
 }
 
 /// What an inlined graph's parameters hold, by name and key: what the call gives, else the
@@ -3284,40 +3207,13 @@ fn relocate_stmts(body: &mut [Stmt], line: usize, col: usize) {
 }
 
 fn relocate(e: &mut Expr, line: usize, col: usize) {
-    match e {
-        Expr::Call(c) => {
-            c.line = line;
-            c.col = col;
-            for a in &mut c.args {
-                relocate(&mut a.value, line, col);
-            }
-        }
-        Expr::Pipe(p) => {
-            relocate(&mut p.left, line, col);
-            relocate(&mut p.call, line, col);
-        }
-        Expr::BinOp(b) => {
-            relocate(&mut b.left, line, col);
-            relocate(&mut b.right, line, col);
-        }
-        Expr::Neg(n) => relocate(&mut n.value, line, col),
-        Expr::Not(n) => relocate(&mut n.value, line, col),
-        Expr::Cond(c) => {
-            relocate(&mut c.cond, line, col);
-            relocate(&mut c.then, line, col);
-            relocate(&mut c.orelse, line, col);
-        }
-        Expr::Member(m) => relocate(&mut m.target, line, col),
-        Expr::Tuple(t) => {
-            for i in &mut t.items {
-                relocate(i, line, col);
-            }
-        }
-        Expr::With(_) | Expr::Match(_) => parts_mut(e)
-            .into_iter()
-            .for_each(|x| relocate(x, line, col)),
-        Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
+    if let Expr::Call(c) = e {
+        c.line = line;
+        c.col = col;
     }
+    children_mut(e)
+        .into_iter()
+        .for_each(|x| relocate(x, line, col));
 }
 
 /// The names a graph's body binds renamed, its parameters replaced by the values a call gives.
@@ -3351,45 +3247,17 @@ fn rename_assigns(body: &mut [Stmt], names: &HashMap<String, String>) {
 }
 
 fn substitute(e: &mut Expr, names: &HashMap<String, String>, values: &HashMap<String, Expr>) {
-    match e {
-        Expr::Ref(r) => {
-            if let Some(n) = names.get(&r.name) {
-                r.name = n.clone();
-            } else if let Some(v) = values.get(&r.name) {
-                *e = v.clone();
-            }
+    if let Expr::Ref(r) = e {
+        if let Some(n) = names.get(&r.name) {
+            r.name = n.clone();
+        } else if let Some(v) = values.get(&r.name) {
+            *e = v.clone();
         }
-        Expr::Call(c) => {
-            for a in &mut c.args {
-                substitute(&mut a.value, names, values);
-            }
-        }
-        Expr::Pipe(p) => {
-            substitute(&mut p.left, names, values);
-            substitute(&mut p.call, names, values);
-        }
-        Expr::BinOp(b) => {
-            substitute(&mut b.left, names, values);
-            substitute(&mut b.right, names, values);
-        }
-        Expr::Neg(n) => substitute(&mut n.value, names, values),
-        Expr::Not(n) => substitute(&mut n.value, names, values),
-        Expr::Cond(c) => {
-            substitute(&mut c.cond, names, values);
-            substitute(&mut c.then, names, values);
-            substitute(&mut c.orelse, names, values);
-        }
-        Expr::Member(m) => substitute(&mut m.target, names, values),
-        Expr::Tuple(t) => {
-            for i in &mut t.items {
-                substitute(i, names, values);
-            }
-        }
-        Expr::With(_) | Expr::Match(_) => parts_mut(e)
-            .into_iter()
-            .for_each(|x| substitute(x, names, values)),
-        Expr::Number(_) | Expr::String(_) | Expr::Bool(_) => {}
+        return;
     }
+    children_mut(e)
+        .into_iter()
+        .for_each(|x| substitute(x, names, values));
 }
 
 /// Each expression the statements hold at their top: values, counts, states, returns.
@@ -3503,37 +3371,35 @@ const MATH_COMPARE: [(&str, &str, bool); 6] = [
 
 /// Every comparison of `e` as the Math nodes it writes in a tree with no Compare node:
 /// `a >= b` is `1.0 - Math[LESS_THAN](Value: a, Value_001: b)`.
-fn math_comparisons(e: &mut Expr) {
-    match e {
-        Expr::Call(c) => {
-            for a in &mut c.args {
-                math_comparisons(&mut a.value);
-            }
-        }
-        Expr::Pipe(p) => {
-            math_comparisons(&mut p.left);
-            math_comparisons(&mut p.call);
-        }
-        Expr::BinOp(b) => {
-            math_comparisons(&mut b.left);
-            math_comparisons(&mut b.right);
-        }
-        Expr::Neg(n) => math_comparisons(&mut n.value),
-        Expr::Not(n) => math_comparisons(&mut n.value),
-        Expr::Cond(c) => {
-            math_comparisons(&mut c.cond);
-            math_comparisons(&mut c.then);
-            math_comparisons(&mut c.orelse);
-        }
-        Expr::Member(m) => math_comparisons(&mut m.target),
-        Expr::Tuple(t) => {
-            for i in &mut t.items {
-                math_comparisons(i);
-            }
-        }
-        Expr::With(_) | Expr::Match(_) => parts_mut(e).into_iter().for_each(math_comparisons),
-        Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
+/// An argument of a call the check builds, at `line` and `col` of the text it stands for.
+fn built_arg(name: Option<String>, value: Expr, line: usize, col: usize) -> Arg {
+    Arg {
+        name,
+        value,
+        line,
+        col,
+        options: Vec::new(),
+        type_decl: None,
+        alias: None,
     }
+}
+
+/// A call the check builds, at `line` and `col` of the text it stands for.
+fn built_call(name: &str, args: Vec<Arg>, settings: Vec<Setting>, line: usize, col: usize) -> Expr {
+    Expr::Call(Call {
+        name: name.to_owned(),
+        args,
+        line,
+        col,
+        outputs: None,
+        single_output: false,
+        type_args: None,
+        settings,
+    })
+}
+
+fn math_comparisons(e: &mut Expr) {
+    children_mut(e).into_iter().for_each(math_comparisons);
     let Expr::BinOp(b) = e else {
         return;
     };
@@ -3549,18 +3415,10 @@ fn math_comparisons(e: &mut Expr) {
             col,
         })
     };
-    let arg = |name: Option<&str>, value: Expr| Arg {
-        name: name.map(str::to_owned),
-        value,
-        line,
-        col,
-        options: Vec::new(),
-        type_decl: None,
-        alias: None,
-    };
-    let mut args = vec![arg(None, (*b.left).clone()), arg(None, (*b.right).clone())];
+    let arg = |value: Expr| built_arg(None, value, line, col);
+    let mut args = vec![arg((*b.left).clone()), arg((*b.right).clone())];
     if operation == "COMPARE" {
-        args.push(arg(None, number(EPSILON)));
+        args.push(arg(number(EPSILON)));
     }
     let setting = Setting {
         name: None,
@@ -3572,16 +3430,7 @@ fn math_comparisons(e: &mut Expr) {
         line,
         col,
     };
-    let call = Expr::Call(Call {
-        name: "Math".to_owned(),
-        args,
-        line,
-        col,
-        outputs: None,
-        single_output: false,
-        type_args: None,
-        settings: vec![setting],
-    });
+    let call = built_call("Math", args, vec![setting], line, col);
     *e = if negated {
         Expr::BinOp(base_node::ast::BinOp {
             op: "-".to_owned(),
@@ -3618,38 +3467,9 @@ fn link_issues_of(
 /// Every ternary of `e` as the node it writes: a Switch where it chooses for each element, in a
 /// geometry tree, else a Mix by the condition (a Mix Shader's branches are not told from a Mix's here).
 fn ternaries(e: &mut Expr, geometry: bool) {
-    match e {
-        Expr::Call(c) => {
-            for a in &mut c.args {
-                ternaries(&mut a.value, geometry);
-            }
-        }
-        Expr::Pipe(p) => {
-            ternaries(&mut p.left, geometry);
-            ternaries(&mut p.call, geometry);
-        }
-        Expr::BinOp(b) => {
-            ternaries(&mut b.left, geometry);
-            ternaries(&mut b.right, geometry);
-        }
-        Expr::Neg(n) => ternaries(&mut n.value, geometry),
-        Expr::Not(n) => ternaries(&mut n.value, geometry),
-        Expr::Cond(c) => {
-            ternaries(&mut c.cond, geometry);
-            ternaries(&mut c.then, geometry);
-            ternaries(&mut c.orelse, geometry);
-        }
-        Expr::Member(m) => ternaries(&mut m.target, geometry),
-        Expr::Tuple(t) => {
-            for i in &mut t.items {
-                ternaries(i, geometry);
-            }
-        }
-        Expr::With(_) | Expr::Match(_) => parts_mut(e)
-            .into_iter()
-            .for_each(|x| ternaries(x, geometry)),
-        Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
-    }
+    children_mut(e)
+        .into_iter()
+        .for_each(|x| ternaries(x, geometry));
     let Expr::Cond(c) = e else {
         return;
     };
@@ -3663,26 +3483,9 @@ fn ternaries(e: &mut Expr, geometry: bool) {
     let args = keys
         .iter()
         .zip(values)
-        .map(|(k, value)| Arg {
-            name: Some((*k).to_owned()),
-            value,
-            line,
-            col,
-            options: Vec::new(),
-            type_decl: None,
-            alias: None,
-        })
+        .map(|(k, value)| built_arg(Some((*k).to_owned()), value, line, col))
         .collect();
-    *e = Expr::Call(Call {
-        name: name.to_owned(),
-        args,
-        line,
-        col,
-        outputs: None,
-        single_output: false,
-        type_args: None,
-        settings: Vec::new(),
-    });
+    *e = built_call(name, args, Vec::new(), line, col);
 }
 
 /// The expressions of each pattern of the target, parsed.
@@ -4152,31 +3955,9 @@ fn rename_expr(e: &mut Expr, tr: &Translator, bridged: &mut Bridged) {
             }
             rename_args(&mut c.args, tr, bridged);
         }
-        Expr::BinOp(b) => {
-            rename_expr(&mut b.left, tr, bridged);
-            rename_expr(&mut b.right, tr, bridged);
-        }
-        Expr::Neg(n) => rename_expr(&mut n.value, tr, bridged),
-        Expr::Not(n) => rename_expr(&mut n.value, tr, bridged),
-        Expr::Cond(c) => {
-            rename_expr(&mut c.cond, tr, bridged);
-            rename_expr(&mut c.then, tr, bridged);
-            rename_expr(&mut c.orelse, tr, bridged);
-        }
-        Expr::Pipe(p) => {
-            rename_expr(&mut p.left, tr, bridged);
-            rename_expr(&mut p.call, tr, bridged);
-        }
-        Expr::Member(m) => rename_expr(&mut m.target, tr, bridged),
-        Expr::Tuple(t) => {
-            for i in &mut t.items {
-                rename_expr(i, tr, bridged);
-            }
-        }
-        Expr::With(_) | Expr::Match(_) => parts_mut(e)
+        _ => children_mut(e)
             .into_iter()
             .for_each(|x| rename_expr(x, tr, bridged)),
-        Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
     }
 }
 

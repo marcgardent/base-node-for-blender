@@ -29,3 +29,36 @@ pub(crate) fn parts_mut(e: &mut Expr) -> Vec<&mut Expr> {
         _ => Vec::new(),
     }
 }
+
+/// The expressions an expression holds, in the order of the text: the arguments of a call, the
+/// two sides of an operation, the items of a tuple, [`parts`] of a `with` or a `match`.
+pub(crate) fn children(e: &Expr) -> Vec<&Expr> {
+    match e {
+        Expr::Call(c) => c.args.iter().map(|a| &a.value).collect(),
+        Expr::Pipe(p) => vec![&*p.left, &*p.call],
+        Expr::BinOp(b) => vec![&*b.left, &*b.right],
+        Expr::Neg(n) => vec![&*n.value],
+        Expr::Not(n) => vec![&*n.value],
+        Expr::Cond(c) => vec![&*c.cond, &*c.then, &*c.orelse],
+        Expr::Member(m) => vec![&*m.target],
+        Expr::Tuple(t) => t.items.iter().collect(),
+        Expr::With(_) | Expr::Match(_) => parts(e),
+        Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => Vec::new(),
+    }
+}
+
+/// As [`children`], to rewrite them.
+pub(crate) fn children_mut(e: &mut Expr) -> Vec<&mut Expr> {
+    match e {
+        Expr::Call(c) => c.args.iter_mut().map(|a| &mut a.value).collect(),
+        Expr::Pipe(p) => vec![&mut *p.left, &mut *p.call],
+        Expr::BinOp(b) => vec![&mut *b.left, &mut *b.right],
+        Expr::Neg(n) => vec![&mut *n.value],
+        Expr::Not(n) => vec![&mut *n.value],
+        Expr::Cond(c) => vec![&mut *c.cond, &mut *c.then, &mut *c.orelse],
+        Expr::Member(m) => vec![&mut *m.target],
+        Expr::Tuple(t) => t.items.iter_mut().collect(),
+        Expr::With(_) | Expr::Match(_) => parts_mut(e),
+        Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => Vec::new(),
+    }
+}

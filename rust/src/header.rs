@@ -19,7 +19,7 @@ use base_node::ast::{flatten, key, AssignValue, Expr, File, Graph, ReturnValue, 
 use base_node::header::{read_head_by, unquote, unquoted, Directive};
 use base_node::{parse, BnError, Diagnostic};
 
-use crate::parts::parts;
+use crate::parts::children;
 use crate::targets::promise_refusal;
 
 /// What a dropped file may be used for, in the order a dialog lists them.
@@ -139,31 +139,10 @@ fn calls_in(body: &[Stmt], out: &mut HashSet<String>) {
 }
 
 fn calls_of(e: &Expr, out: &mut HashSet<String>) {
-    match e {
-        Expr::Call(c) => {
-            out.insert(c.name.clone());
-            c.args.iter().for_each(|a| calls_of(&a.value, out));
-        }
-        Expr::Tuple(t) => t.items.iter().for_each(|i| calls_of(i, out)),
-        Expr::Member(m) => calls_of(&m.target, out),
-        Expr::Pipe(p) => {
-            calls_of(&p.left, out);
-            calls_of(&p.call, out);
-        }
-        Expr::BinOp(b) => {
-            calls_of(&b.left, out);
-            calls_of(&b.right, out);
-        }
-        Expr::Neg(n) => calls_of(&n.value, out),
-        Expr::Not(n) => calls_of(&n.value, out),
-        Expr::Cond(c) => {
-            calls_of(&c.cond, out);
-            calls_of(&c.then, out);
-            calls_of(&c.orelse, out);
-        }
-        Expr::With(_) | Expr::Match(_) => parts(e).into_iter().for_each(|x| calls_of(x, out)),
-        Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
+    if let Expr::Call(c) = e {
+        out.insert(c.name.clone());
     }
+    children(e).into_iter().for_each(|x| calls_of(x, out));
 }
 
 /// The checked header of a .bn source. Fails on a malformed directive, a choice offered that no
