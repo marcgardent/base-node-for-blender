@@ -1209,6 +1209,62 @@ fn assigned(body: &[Stmt], out: &mut HashSet<String>) {
     }
 }
 
+/// The nodes an operator is built as, for a tree of the kind `tree`.
+fn op_nodes(n: &str, tree: &str) -> Vec<&'static str> {
+    if ARITHMETIC.contains(&n) {
+        vec!["Math", "VectorMath"]
+    } else if PRODUCTS.contains(&n) {
+        vec!["VectorMath"]
+    } else if COMPARISONS.contains(&n) {
+        // Compare where the tree has one, else Math (a shader tree)
+        vec!["Compare", "Math"]
+    } else if LOGIC.contains(&n) {
+        vec!["BooleanMath"]
+    } else if n == "with" {
+        // Lowered before the check (records): one left is one no node builds
+        vec!["with"]
+    } else if n == "match" {
+        vec!["match"]
+    } else if n == "?" {
+        // A Switch where it chooses for each element, else a Mix by the condition
+        if tree == "geometry" {
+            vec!["Switch"]
+        } else {
+            vec!["Mix", "MixShader"]
+        }
+    } else {
+        Vec::new()
+    }
+}
+
+/// The nodes a call to `n` needs: none for what the file defines or the language gives.
+fn call_nodes<'n>(n: &'n str, local: &Local, bound: &HashSet<String>) -> Vec<&'n str> {
+    if let Some((module, _)) = n.split_once("::") {
+        return if local.modules.contains(module) {
+            Vec::new()
+        } else {
+            vec![n]
+        };
+    }
+    if bound.contains(n) && !local.names.contains(n) {
+        return vec!["EvaluateClosure"];
+    }
+    if local.names.contains(n) || local.every || DATA_CALLS.contains(&n) || n == EMPTY_GROUP {
+        return Vec::new();
+    }
+    if BOOL_FUNCS.contains(&n) {
+        return vec!["BooleanMath"];
+    }
+    if MATH_FUNCS.contains(&n) || VECTOR_FUNCS.contains(&n) {
+        return [("Math", &MATH_FUNCS[..]), ("VectorMath", &VECTOR_FUNCS[..])]
+            .iter()
+            .filter(|(_, d)| d.contains(&n))
+            .map(|(node, _)| *node)
+            .collect();
+    }
+    vec![n]
+}
+
 /// What `graph` needs of a target. `tree` is the kind of the tree it is built in: a ternary is the
 /// node of that tree.
 fn uses_of(graph: &Graph, local: &Local, tree: &str) -> Vec<Use> {
@@ -1230,64 +1286,16 @@ fn uses_of(graph: &Graph, local: &Local, tree: &str) -> Vec<Use> {
     assigned(&graph.body, &mut bound);
     for (found, name, line, col) in walk_body(&graph.body) {
         let n = name.as_str();
-        match found {
-            Found::Zone => out.push(Use::new("zone", &[n], line, col)),
-            Found::Op => {
-                let nodes: &[&str] = if ARITHMETIC.contains(&n) {
-                    &["Math", "VectorMath"]
-                } else if PRODUCTS.contains(&n) {
-                    &["VectorMath"]
-                } else if COMPARISONS.contains(&n) {
-                    // Compare where the tree has one, else Math (a shader tree)
-                    &["Compare", "Math"]
-                } else if LOGIC.contains(&n) {
-                    &["BooleanMath"]
-                } else if n == "with" {
-                    // Lowered before the check (records): one left is one no node builds
-                    &["with"]
-                } else if n == "match" {
-                    &["match"]
-                } else if n == "?" {
-                    // A Switch where it chooses for each element, else a Mix by the condition
-                    if tree == "geometry" {
-                        &["Switch"]
-                    } else {
-                        &["Mix", "MixShader"]
-                    }
-                } else {
-                    &[]
-                };
-                if !nodes.is_empty() {
-                    out.push(Use::new("node", nodes, line, col));
-                }
+        let nodes = match found {
+            Found::Zone => {
+                out.push(Use::new("zone", &[n], line, col));
+                continue;
             }
-            Found::Call => {
-                if let Some((module, _)) = n.split_once("::") {
-                    if !local.modules.contains(module) {
-                        out.push(Use::new("node", &[n], line, col));
-                    }
-                } else if bound.contains(n) && !local.names.contains(n) {
-                    out.push(Use::new("node", &["EvaluateClosure"], line, col));
-                } else if local.names.contains(n)
-                    || local.every
-                    || DATA_CALLS.contains(&n)
-                    || n == EMPTY_GROUP
-                {
-                    continue;
-                } else if BOOL_FUNCS.contains(&n) {
-                    out.push(Use::new("node", &["BooleanMath"], line, col));
-                } else if MATH_FUNCS.contains(&n) || VECTOR_FUNCS.contains(&n) {
-                    let nodes: Vec<&str> =
-                        [("Math", &MATH_FUNCS[..]), ("VectorMath", &VECTOR_FUNCS[..])]
-                            .iter()
-                            .filter(|(_, d)| d.contains(&n))
-                            .map(|(node, _)| *node)
-                            .collect();
-                    out.push(Use::new("node", &nodes, line, col));
-                } else {
-                    out.push(Use::new("node", &[n], line, col));
-                }
-            }
+            Found::Op => op_nodes(n, tree),
+            Found::Call => call_nodes(n, local, &bound),
+        };
+        if !nodes.is_empty() {
+            out.push(Use::new("node", &nodes, line, col));
         }
     }
     out
@@ -1970,7 +1978,7 @@ fn refs<'a>(e: &'a Expr, out: &mut Vec<&'a Expr>) {
 fn unpiped(f: &Expr) -> &Expr {
     match f {
         Expr::Pipe(pp) => match &*pp.call {
-            Expr::Member(m) => &*m.target,
+            Expr::Member(m) => &m.target,
             other => other,
         },
         other => other,

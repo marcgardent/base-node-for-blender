@@ -484,17 +484,9 @@ impl<'a> Body<'a> {
             _ => None,
         };
         if let Some(name) = free.as_deref().filter(|n| !self.shapes.contains_key(*n)) {
-            if let Some(decl) = self.scope.find(name).cloned() {
-                if let TypeDecl::Enum(_) = &*decl {
-                    let socket = m.socket.clone();
-                    return self.case(&decl, &socket, Expr::Member(m), bindings);
-                }
-                let message = format!(
-                    "{0} is a record: build one with {0}(…), read a field of a value",
-                    decl.name()
-                );
-                self.scope.error(at.line, at.col, message);
-                return (Expr::Member(m), Found::Plain);
+            match self.type_member(m, name, at, bindings) {
+                Ok(read) => return read,
+                Err(back) => m = back,
             }
         }
         let (target, found) = self.value(*m.target, bindings);
@@ -506,6 +498,42 @@ impl<'a> Body<'a> {
         let Some(shape) = found.shape().cloned() else {
             return (Expr::Member(m), Found::Plain);
         };
+        self.field_of(m, free, &shape, at)
+    }
+
+    /// `Name.case` where `Name` is a type of the scope: the case of an enum, an error for a
+    /// record. The member back when `name` is no type.
+    fn type_member(
+        &mut self,
+        m: Member,
+        name: &str,
+        at: At,
+        bindings: &Bindings,
+    ) -> Result<(Expr, Found), Member> {
+        let Some(decl) = self.scope.find(name).cloned() else {
+            return Err(m);
+        };
+        if let TypeDecl::Enum(_) = &*decl {
+            let socket = m.socket.clone();
+            return Ok(self.case(&decl, &socket, Expr::Member(m), bindings));
+        }
+        let message = format!(
+            "{0} is a record: build one with {0}(…), read a field of a value",
+            decl.name()
+        );
+        self.scope.error(at.line, at.col, message);
+        Ok((Expr::Member(m), Found::Plain))
+    }
+
+    /// `value.field` where `value` has `shape`: the column of a table, the field of a record
+    /// bundle. `free` is the name of the value when it is a name no binding holds.
+    fn field_of(
+        &mut self,
+        m: Member,
+        free: Option<String>,
+        shape: &Shape,
+        at: At,
+    ) -> (Expr, Found) {
         match shape.kind {
             Kind::Enum => return (Expr::Member(m), Found::Plain),
             Kind::Variant => {
@@ -518,12 +546,12 @@ impl<'a> Body<'a> {
             }
             Kind::Record | Kind::Table => {}
         }
-        let Some(f) = self.field(&shape, &m.socket, at) else {
+        let Some(f) = self.field(shape, &m.socket, at) else {
             return (Expr::Member(m), Found::Plain);
         };
         let found = Found::from(self.scope.shape_of(&f));
         if shape.kind == Kind::Table {
-            let Some(read) = self.column(&shape, &f, &found, at, |at, setting| {
+            let Some(read) = self.column(shape, &f, &found, at, |at, setting| {
                 at.call(
                     "NamedAttribute",
                     vec![at.arg(Some("name"), at.string(&f.name), None)],
@@ -720,25 +748,41 @@ impl<'a> Body<'a> {
         }
     }
 
+    /// A call that builds a value rather than calls a graph: a record (`Name(…)`, no settings or
+    /// outputs written) or a case of an enum (`Enum::case`). The call back when it is neither.
+    fn construction(
+        &mut self,
+        c: Call,
+        at: At,
+        unwritten: bool,
+        bindings: &Bindings,
+    ) -> Result<(Expr, Found), Call> {
+        if let Some(decl) = self.scope.find_record(&c.name).filter(|_| unwritten) {
+            let shape = Shape::of(&decl);
+            self.scope.bundle(&shape, at.line, at.col);
+            let items = self.items(shape.fields(), c.args, at, decl.name(), bindings);
+            return Ok((
+                at.call("CombineBundle", items, None, None),
+                Found::Shape(shape),
+            ));
+        }
+        if let Some((owner, case)) = c.name.rsplit_once("::") {
+            if let Some(decl) = self.scope.find_enum(owner) {
+                let case = case.to_owned();
+                return Ok(self.case(&decl, &case, Expr::Call(c), bindings));
+            }
+        }
+        Err(c)
+    }
+
     fn call(&mut self, mut c: Call, bindings: &Bindings, piped: Option<&Found>) -> (Expr, Found) {
         let at = At::new(c.line, c.col);
         let unwritten = c.settings.is_empty() && c.outputs.is_none();
         let own = self.signatures.contains_key(&c.name);
         if piped.is_none() && !own {
-            if let Some(decl) = self.scope.find_record(&c.name).filter(|_| unwritten) {
-                let shape = Shape::of(&decl);
-                self.scope.bundle(&shape, at.line, at.col);
-                let items = self.items(shape.fields(), c.args, at, decl.name(), bindings);
-                return (
-                    at.call("CombineBundle", items, None, None),
-                    Found::Shape(shape),
-                );
-            }
-            if let Some((owner, case)) = c.name.rsplit_once("::") {
-                if let Some(decl) = self.scope.find_enum(owner) {
-                    let case = case.to_owned();
-                    return self.case(&decl, &case, Expr::Call(c), bindings);
-                }
+            match self.construction(c, at, unwritten, bindings) {
+                Ok(built) => return built,
+                Err(back) => c = back,
             }
         }
         let callee = self
@@ -873,40 +917,52 @@ impl<'a> Body<'a> {
             let (v, found) = self.value(a.value, bindings);
             let wanted = Found::from(self.scope.shape_of(&f));
             self.expect(wanted.shape(), &found, written);
-            out = if shape.kind == Kind::Table {
-                let geometry = out.clone();
-                let Some(store) = self.column(&shape, &f, &wanted, place, |at, setting| {
-                    at.call(
-                        "StoreNamedAttribute",
-                        vec![
-                            at.arg(Some("geometry"), geometry, None),
-                            at.arg(Some("name"), at.string(&f.name), None),
-                            at.arg(Some("value"), v, None),
-                        ],
-                        Some(setting),
-                        None,
-                    )
-                }) else {
-                    continue;
-                };
-                store // on points, its default domain
-            } else {
-                let blender = self.scope.blender_type(&f);
-                let item =
-                    item_type(&blender).map_or_else(|| blender.to_uppercase(), str::to_owned);
-                place.call(
-                    "StoreBundleItem",
-                    vec![
-                        place.arg(Some("bundle"), out, None),
-                        place.arg(Some("path"), place.string(&f.name), None),
-                        place.arg(Some("item"), v, None),
-                    ],
-                    Some(&item),
-                    None,
-                )
+            let Some(stored) = self.store_field(&shape, &f, &wanted, place, out.clone(), v) else {
+                continue;
             };
+            out = stored;
         }
         (out, Found::Shape(shape))
+    }
+
+    /// `target` with field `f` written as `v`: a named attribute of a table (on points, its
+    /// default domain), an item of a record's bundle; none, after an error, for a column no
+    /// attribute holds.
+    fn store_field(
+        &mut self,
+        shape: &Shape,
+        f: &Param,
+        wanted: &Found,
+        place: At,
+        target: Expr,
+        v: Expr,
+    ) -> Option<Expr> {
+        if shape.kind == Kind::Table {
+            return self.column(shape, f, wanted, place, |at, setting| {
+                at.call(
+                    "StoreNamedAttribute",
+                    vec![
+                        at.arg(Some("geometry"), target, None),
+                        at.arg(Some("name"), at.string(&f.name), None),
+                        at.arg(Some("value"), v, None),
+                    ],
+                    Some(setting),
+                    None,
+                )
+            });
+        }
+        let blender = self.scope.blender_type(f);
+        let item = item_type(&blender).map_or_else(|| blender.to_uppercase(), str::to_owned);
+        Some(place.call(
+            "StoreBundleItem",
+            vec![
+                place.arg(Some("bundle"), target, None),
+                place.arg(Some("path"), place.string(&f.name), None),
+                place.arg(Some("item"), v, None),
+            ],
+            Some(&item),
+            None,
+        ))
     }
 
     /// `match`: an Index Switch on the case's index, in the order of the cases.
