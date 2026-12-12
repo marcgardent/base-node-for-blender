@@ -1,0 +1,5 @@
+record Enemy(position: Vector, name: String, hp: Int = 3)
+
+geometry graph hurt(enemies: Geometry, bad: Geometry(record: Nope)) -> Geometry {
+  return StoreNamedAttribute[INT](geometry: enemies, name: "hp", value: enemies.name)
+}

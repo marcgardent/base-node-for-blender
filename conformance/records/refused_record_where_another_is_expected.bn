@@ -1,0 +1,8 @@
+record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)
+enum Mode(Idle, Walk, Dash, Dead)
+enum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)
+record Enemy(hp: Int = 3)
+
+geometry graph g(p: Bundle) -> Bundle {
+  return CombineBundle(hp: Int = 3)
+}

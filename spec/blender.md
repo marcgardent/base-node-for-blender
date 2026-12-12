@@ -238,10 +238,12 @@ the modules of the standard library that turn their graphs into templates: a min
 
 *Since base-node-for-blender 1.2.0, with the core 1.2.0 ([reference, 3.5 and
 5.2](https://github.com/marcgardent/base-node-language/blob/main/spec/reference.md#35-records-and-enums)).
-The Python checker and the add-on build them; the Rust crates read them and build none yet.*
+The checkers of both libraries and the add-on build them; `<bn-view>` draws what they build.*
 
 A text's records, enums, `with` and `match` are rewritten into the nodes below before the text is
-checked (`records.lower` of the Python library); every error is said at what the text writes.
+checked (`records.lower` of the Python library, `records::Lowering` of the Rust one, which lower
+the cases of [`conformance/records/`](../conformance/records/cases.json) alike); every error is
+said at what the text writes.
 
 | The text | Blender |
 |---|---|

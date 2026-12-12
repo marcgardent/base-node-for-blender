@@ -1,5 +1,5 @@
-//! The expressions a `with` or a `match` holds, for the walks of this crate. The crate builds no
-//! tree of them: a walk only goes through them.
+//! The expressions a `with` or a `match` holds, for the walks of this crate. A check reads a text
+//! lowered (`crate::records`): a walk meets one only where it could not be lowered, an error.
 
 use base_node::ast::Expr;
 

@@ -1,0 +1,558 @@
+{
+ "about": "Texts with records, enums, `with` and `match` lowered to the nodes of a Blender tree: records.lower of the Python library writes `<name>.bn` and the `diagnostics` (tools/records_cases.py), the Rust library's records::Lowering lowers each the same (rust/tests/records.rs). A case is a `text`, or the `file` of the repository it names, lowered as t.bn; its `modules` are lowered first, their types imported and their graphs callable as `<module>::<graph>` and `<graph>`; `bundles` false is a Blender with no Bundle (4.5).",
+ "cases": [
+  {
+   "name": "record_fields_and_with",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph hurt(player: Player) -> (player: Player, speed: Float) {\n  return (player: player with (lives: player.lives - 1), speed: player.speed * 2.0)\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [
+     "hurt node StoreBundleItem 6:32"
+    ],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "with_each_field_in_turn",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(player: Player) -> Player {\n  return player with (lives: 1, speed: 2.0)\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [
+     "g node StoreBundleItem 6:33",
+     "g node StoreBundleItem 6:23"
+    ],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "record_built",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(geometry: Geometry) -> Player {\n  return Player(lives: 5)\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "record_built_by_position",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(geometry: Geometry) -> Player {\n  return Player((1.0, 2.0, 3.0), 2)\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "enum_is_an_int",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(mode: Mode = Mode.Walk) -> Bool {\n  return mode == Mode.Dead\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "enum_output",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(x: Float) -> (mode: Mode = Mode.Dash, speed: Float) {\n  return (mode: x > 1.0 ? Mode.Dash : Mode.Idle, speed: x)\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "match_index_switch",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(mode: Mode, x: Float) -> Float {\n  return match mode { Dash: 8.0, Walk: x, _: 0.0 }\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "enum_with_fields",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(c: Command) -> Float {\n  return match c { Spawn(at): at.x, Sound(name): 1.0, Quit: 2.0 }\n}\n\ngeometry graph spawn(geometry: Geometry) -> Command {\n  return Command::Spawn(object: \"Bullet\", at: (1.0, 2.0, 3.0))\n}\n\ngeometry graph quit(geometry: Geometry) -> Command {\n  return Command.Quit\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "match_on_a_bound_command",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(geometry: Geometry, x: Float) -> Float {\n  c = Command::Sound(name: \"hit\")\n  k = match c { Spawn(at): at.x + x, _: x }\n  return k\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "table",
+   "text": "record Enemy(position: Vector, hp: Int = 3)\n\ngeometry graph hurt(enemies: Geometry(record: Enemy)) -> (enemies: Geometry(record: Enemy)) {\n  return (enemies: enemies with (hp: enemies.hp - 1))\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "record_state_of_a_zone",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(geometry: Geometry) -> Float {\n  s = repeat(3, p: Player = Player(lives: 9)) -> {\n    return (p: p with (lives: p.lives - 1))\n  }\n  return s.p.speed\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [
+     "g node StoreBundleItem 7:24"
+    ],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "fields_read_in_a_frame_and_a_zone",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(player: Player, geometry: Geometry) -> Float {\n  \"Read\" {\n    q = player with (speed: 1.0)\n    a = q.speed + player.lives\n  }\n  s = repeat(2, t: Float = a) -> {\n    return (t: t + q.lives + player.speed)\n  }\n  return s.t + q.speed\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [
+     "g node StoreBundleItem 7:22"
+    ],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "names_rebound",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(player: Player) -> Float {\n  q = player with (lives: 2)\n  a = q.lives\n  q = Player(speed: a)\n  return q.speed + a\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [
+     "g node StoreBundleItem 6:20"
+    ],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "graph_with_no_name",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(player: Player) -> Float {\n  f = graph(p: Player, k: Float) -> Float {\n    return p.speed * k\n  }\n  return player.speed\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "calls_and_pipes",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph speed(p: Player, k: Float = 1.0) -> Float {\n  return p.speed * k\n}\n\ngeometry graph both(p: Player) -> (p: Player, lives: Int) {\n  return (p: p, lives: p.lives)\n}\n\ngeometry graph g(player: Player) -> Float {\n  a = speed(player, 2.0)\n  b = player |> speed(k: 3.0)\n  c = (player |> both()).p.speed\n  return a + b + c + both(player).lives\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "cond_of_records",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(player: Player, b: Bool) -> Player {\n  return b ? player with (lives: 1) : Player(lives: 2)\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [
+     "g node StoreBundleItem 6:27"
+    ],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "panels_keep_their_inputs",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(\n    geometry: Geometry,\n    \"Who\" {\n      player: Player,\n      mode: Mode = Mode.Idle\n    }\n) -> Float {\n  return mode == Mode.Walk ? player.speed : 0.0\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "a_module_brings_its_types_and_builds_its_record_defaults",
+   "modules": {
+    "shapes": {
+     "text": "record Box(min: Vector, max: Vector = (1.0, 1.0, 1.0))\n\ngeometry graph size(box: Box = Box(min: (0.0, 0.0, 0.0))) -> Vector {\n  return box.max - box.min\n}\n\ngeometry graph grow(box: Box) -> (box: Box, size: Vector) {\n  return (box: box with (max: box.max * 2.0), size: size(box))\n}\n"
+    }
+   },
+   "text": "use shapes\n\ngeometry graph g(geometry: Geometry) -> Vector {\n  b = shapes::grow(Box(min: (0.0, 0.0, 0.0))).box\n  return shapes::size() + b.max\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "without_records_nothing_changes",
+   "text": "geometry graph g(geometry: Geometry) -> Geometry {\n  return geometry\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "records_without_bundles",
+   "bundles": false,
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(player: Player) -> Float {\n  return f(Command::Sound(name: \"a\")) + player.speed\n}\n\ngeometry graph f(c: Command) -> Float {\n  return 1.0\n}\n",
+   "diagnostics": [
+    "5:18: a record is a Bundle, which this Blender has not (Player): Blender 5.2 and later have them"
+   ],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "a_bundle_only_in_a_geometry_tree",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\nshader graph s(player: Player) -> Float {\n  return player.speed\n}\n",
+   "diagnostics": [
+    "5:16: player: a Player is a Bundle, which only a geometry tree has"
+   ],
+   "issues": {
+    "blender@4.5-lts": [
+     "s type Bundle 5:16",
+     "s node SeparateBundle 5:16"
+    ],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "stdlib_tick",
+   "file": "stdlib/tick.bn",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [
+     "press node StoreBundleItem 49:33",
+     "press node StoreBundleItem 49:23",
+     "timer node StoreBundleItem 73:24",
+     "cooldown node StoreBundleItem 85:30",
+     "pulse node StoreBundleItem 92:30",
+     "spring node StoreBundleItem 144:53",
+     "spring node StoreBundleItem 144:23",
+     "spring vector node StoreBundleItem 155:53",
+     "spring vector node StoreBundleItem 155:23",
+     "tween node StoreBundleItem 168:24",
+     "advance node StoreBundleItem 177:20"
+    ],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "stdlib_tick_4_5",
+   "file": "stdlib/4.5/tick.bn",
+   "bundles": false,
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "core_conformance_tick",
+   "file": "core/conformance/tick.bn",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [
+     "press node StoreBundleItem 48:33",
+     "press node StoreBundleItem 48:23",
+     "timer node StoreBundleItem 72:24",
+     "cooldown node StoreBundleItem 84:30",
+     "pulse node StoreBundleItem 91:30",
+     "spring node StoreBundleItem 143:53",
+     "spring node StoreBundleItem 143:23",
+     "spring vector node StoreBundleItem 154:53",
+     "spring vector node StoreBundleItem 154:23",
+     "tween node StoreBundleItem 167:24",
+     "advance node StoreBundleItem 176:20"
+    ],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "uses_tick",
+   "modules": {
+    "tick": {
+     "file": "stdlib/tick.bn"
+    }
+   },
+   "text": "use tick\n\ngeometry graph g(geometry: Geometry, button: Button, dt: Float) -> (timer: Timer, done: Bool, up: Bool) {\n  t = tick::timer(Timer(duration: 2.0), dt)\n  return (timer: t.timer, done: t.done and t.timer.left > 0.0, up: tick::rising(button))\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "refused_no_field",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(p: Player, m: Mode, c: Command, x: Float) -> Float {\n  return p.life\n}\n",
+   "diagnostics": [
+    "6:11: Player has no field 'life'; fields: position, lives, speed"
+   ],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "refused_no_field_built",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(p: Player, m: Mode, c: Command, x: Float) -> Float {\n  return Player(life: 2).lives\n}\n",
+   "diagnostics": [
+    "6:17: Player has no field 'life'; fields: position, lives, speed"
+   ],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "refused_with_on_a_float",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(p: Player, m: Mode, c: Command, x: Float) -> Float {\n  return x with (a: 1)\n}\n",
+   "diagnostics": [
+    "6:12: with changes the fields of a record or the columns of a table: 'x' is neither"
+   ],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "refused_match_on_a_float",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(p: Player, m: Mode, c: Command, x: Float) -> Float {\n  return match x { A: 1.0 }\n}\n",
+   "diagnostics": [
+    "6:10: match chooses by the case of an enum: 'x' is not one"
+   ],
+   "issues": {
+    "blender@4.5-lts": [
+     "g node match 6:10"
+    ],
+    "blender@5.2-lts": [
+     "g node match 6:10"
+    ],
+    "blender@5.3": [
+     "g node match 6:10"
+    ]
+   }
+  },
+  {
+   "name": "refused_match_unhandled",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(p: Player, m: Mode, c: Command, x: Float) -> Float {\n  return match m { Walk: 1.0 }\n}\n",
+   "diagnostics": [
+    "6:10: match does not handle Idle, Dash, Dead of Mode: handle them or write _"
+   ],
+   "issues": {
+    "blender@4.5-lts": [
+     "g node match 6:10"
+    ],
+    "blender@5.2-lts": [
+     "g node match 6:10"
+    ],
+    "blender@5.3": [
+     "g node match 6:10"
+    ]
+   }
+  },
+  {
+   "name": "refused_match_unknown_case",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(p: Player, m: Mode, c: Command, x: Float) -> Float {\n  return match m { Run: 1.0, _: 0.0 }\n}\n",
+   "diagnostics": [
+    "6:20: Mode has no case 'Run'; cases: Idle, Walk, Dash, Dead"
+   ],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "refused_unknown_case",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(p: Player, m: Mode, c: Command, x: Float) -> Float {\n  return Mode.Run\n}\n",
+   "diagnostics": [
+    "6:14: Mode has no case 'Run'; cases: Idle, Walk, Dash, Dead"
+   ],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "refused_case_unknown_field",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(p: Player, m: Mode, c: Command, x: Float) -> Float {\n  return match c { Spawn(where): 1.0, _: 0.0 }\n}\n",
+   "diagnostics": [
+    "6:20: case 'Spawn' has no field 'where'; fields: object, at"
+   ],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "refused_with_an_enum_value",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(p: Player, m: Mode, c: Command, x: Float) -> Float {\n  return (p with (lives: Mode.Dead)).speed\n}\n",
+   "diagnostics": [],
+   "issues": {
+    "blender@4.5-lts": [
+     "g node StoreBundleItem 6:19"
+    ],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "refused_match_twice",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(p: Player, m: Mode, c: Command, x: Float) -> Float {\n  return match m { Walk: 1.0, Walk: 2.0, _: 0.0, _: 1.0 }\n}\n",
+   "diagnostics": [
+    "6:31: case 'Walk' handled twice",
+    "6:50: '_' written twice in a match"
+   ],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "refused_record_is_no_value",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(p: Player, m: Mode, c: Command, x: Float) -> Float {\n  return Player.lives\n}\n",
+   "diagnostics": [
+    "6:16: Player is a record: build one with Player(…), read a field of a value"
+   ],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "refused_variant_has_no_field",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(p: Player, m: Mode, c: Command, x: Float) -> Float {\n  return c.at.x\n}\n",
+   "diagnostics": [
+    "6:11: Command is an enum: read the fields of its cases in a match"
+   ],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "refused_given_twice",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(p: Player, m: Mode, c: Command, x: Float) -> Float {\n  return Player((0.0, 0.0, 0.0), 1, 2.0, 3.0, lives: 2, speed: 1.0, life: 1).speed\n}\n",
+   "diagnostics": [
+    "6:42: Player has 3 field(s)",
+    "6:47: field 'lives' given twice",
+    "6:57: field 'speed' given twice",
+    "6:69: Player has no field 'life'; fields: position, lives, speed"
+   ],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "refused_case_with_no_fields",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(p: Player, m: Mode, c: Command, x: Float) -> Float {\n  return match c { Quit(a): 1.0, _: 0.0 }\n}\n",
+   "diagnostics": [
+    "6:20: case 'Quit' has no fields"
+   ],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "refused_quit_with_fields",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\ngeometry graph g(p: Player, m: Mode, c: Command, x: Float) -> Float {\n  return Command::Quit(1.0) |> f()\n}\n",
+   "diagnostics": [
+    "6:10: Command::Quit has no fields"
+   ],
+   "issues": {
+    "blender@4.5-lts": [
+     "g node Command::Quit 6:10",
+     "g node f 6:32"
+    ],
+    "blender@5.2-lts": [
+     "g node Command::Quit 6:10",
+     "g node f 6:32"
+    ],
+    "blender@5.3": [
+     "g node Command::Quit 6:10",
+     "g node f 6:32"
+    ]
+   }
+  },
+  {
+   "name": "refused_record_where_another_is_expected",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\nrecord Enemy(hp: Int = 3)\n\ngeometry graph g(p: Player) -> Player {\n  return Enemy()\n}\n",
+   "diagnostics": [
+    "8:10: expects Player, receives Enemy"
+   ],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "refused_types_twice_and_blender_names",
+   "text": "record Player(position: Vector, lives: Int = 3, speed: Float = 4.0)\nenum Mode(Idle, Walk, Dash, Dead)\nenum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)\n\nenum Mode(A)\nrecord Float(a: Int)\nenum Odd(A, A, B(case: Int, b: Nope))\n\ngeometry graph g(m: Mode) -> Float {\n  return 1.0\n}\n",
+   "diagnostics": [
+    "5:1: type 'Mode' declared twice",
+    "6:1: 'Float' is a type of Blender: name the record otherwise",
+    "7:13: case 'A' declared twice in Odd",
+    "7:29: unknown type 'Nope' of field 'b'; expected a record, an enum or one of: Float, Int, Bool, Vector, Color, Rotation, Matrix, String, Menu, Geometry, Shader, Object, Collection, Material, Image, Texture, Font, Sound, Scene, Mask, Text, Bundle, Closure",
+    "7:18: 'case' holds the index of the case of Odd: name the field otherwise"
+   ],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  },
+  {
+   "name": "refused_tables",
+   "text": "record Enemy(position: Vector, name: String, hp: Int = 3)\n\ngeometry graph hurt(enemies: Geometry(record: Enemy), bad: Geometry(record: Nope)) -> Geometry {\n  return enemies with (name: \"x\", hp: enemies.name)\n}\n",
+   "diagnostics": [
+    "3:69: a table's rows are a record: Geometry(record: Enemy)",
+    "4:24: Enemy.name: a table's column is a number, a vector, a color, a rotation or a matrix",
+    "4:46: Enemy.name: a table's column is a number, a vector, a color, a rotation or a matrix"
+   ],
+   "issues": {
+    "blender@4.5-lts": [],
+    "blender@5.2-lts": [],
+    "blender@5.3": []
+   }
+  }
+ ]
+}

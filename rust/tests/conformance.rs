@@ -1051,8 +1051,10 @@ fn blender_takes_the_graphs_of_each_kind_of_tree() {
 
 #[test]
 fn records_need_bundles_a_plain_enum_does_not() {
-    // As python/tests/test_records.py: a record is a Bundle (Blender 5.2 and later), a plain enum
-    // an Int and a match an Index Switch, which every version has
+    // As python/tests/test_records.py: a record is a Bundle, a plain enum an Int and a match an
+    // Index Switch, which every version has. The text is checked lowered (records): what it needs
+    // is the nodes it builds. Blender 4.5 has Combine and Separate Bundle but no Store Bundle
+    // Item: a `with` is outside it, a record built and read is not
     let record = "record Timer(left: Float = 0.0)\n\n\
                   geometry graph run(timer: Timer) -> Timer {\n  return timer with (left: 1.0)\n}\n";
     let built = "record Timer(left: Float = 0.0)\n\n\
@@ -1063,8 +1065,16 @@ fn records_need_bundles_a_plain_enum_does_not() {
     for src in [record, built] {
         let f = parse(src, "r.bn").unwrap();
         assert_eq!(check_target(&f, "blender@5.2-lts"), vec![], "{src}");
-        assert!(!check_target(&f, "blender@4.5-lts").is_empty(), "{src}");
     }
+    let names = |src: &str| -> Vec<String> {
+        let f = parse(src, "r.bn").unwrap();
+        check_target(&f, "blender@4.5-lts")
+            .into_iter()
+            .map(|i| i.name)
+            .collect()
+    };
+    assert_eq!(names(record), ["StoreBundleItem"]);
+    assert!(names(built).is_empty());
     let f = parse(plain, "e.bn").unwrap();
     assert_eq!(check_target(&f, "blender"), vec![]);
     // A module's records come with its use

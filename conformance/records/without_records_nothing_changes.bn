@@ -1,0 +1,3 @@
+geometry graph g(geometry: Geometry) -> Geometry {
+  return geometry
+}

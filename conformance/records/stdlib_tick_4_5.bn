@@ -1,0 +1,78 @@
+record Button(now: Bool, before: Bool = false)
+record Timer(left: Float = 0.0, duration: Float = 1.0 in 0.0..)
+record Cooldown(left: Float = 0.0, period: Float = 0.25 in 0.0..)
+record Pulse(phase: Float = 0.0, period: Float = 1.0 in 0.001..)
+record Spring(
+    value: Float,
+    velocity: Float = 0.0,
+    stiffness: Float = 100.0 in 0.0..,
+    damping: Float = 10.0 in 0.0..
+)
+record SpringVector(
+    value: Vector,
+    velocity: Vector = (0.0, 0.0, 0.0),
+    stiffness: Float = 100.0 in 0.0..,
+    damping: Float = 10.0 in 0.0..
+)
+enum Easing(Linear, Smooth, In, Out)
+record Tween(
+    from: Float,
+    to: Float,
+    elapsed: Float = 0.0,
+    duration: Float = 1.0 in 0.001..,
+    easing: Easing = Easing.Smooth
+)
+record Rng(seed: Int, tick: Int = 0)
+record Circle(center: Vector, radius: Float = 1.0 in 0.0..)
+record Box(min: Vector, max: Vector)
+
+geometry graph approach(
+    value: Float,
+    target: Float,
+    speed: Float = 1.0 in 0.0..,
+    dt: Float = 0.0
+) -> Float {
+  "Moves towards target at a constant speed, in units per second, and stops on it"
+  step = speed * dt
+  return min(max(target, value - step), value + step)
+}
+
+geometry graph "approach vector"(
+    value: Vector,
+    target: Vector,
+    speed: Float = 1.0 in 0.0..,
+    dt: Float = 0.0
+) -> Vector {
+  "Moves a vector towards target at a constant speed, in units per second, and stops on it"
+  gap = target - value
+  d = length(gap)
+  return d <= speed * dt ? target : value + gap * (speed * dt / d)
+}
+
+geometry graph damp(
+    value: Float,
+    target: Float,
+    half_life: Float = 0.1 in 0.001..,
+    dt: Float = 0.0
+) -> Float {
+  "Closes half the gap to target every half_life seconds, the same at any frame rate"
+  return target + (value - target) * pow(0.5, dt / half_life)
+}
+
+geometry graph "damp vector"(
+    value: Vector,
+    target: Vector,
+    half_life: Float = 0.1 in 0.001..,
+    dt: Float = 0.0
+) -> Vector {
+  "Closes half the gap to target every half_life seconds, the same at any frame rate"
+  return target + (value - target) * pow(0.5, dt / half_life)
+}
+
+geometry graph ease(
+    easing: Int(description: "Easing: 0 Linear, 1 Smooth, 2 In, 3 Out") in 0..3,
+    t: Float
+) -> Float {
+  "t from 0 to 1, eased: Smooth is smoothstep, In starts slow, Out ends slow"
+  return IndexSwitch(easing, t, t * t * (3.0 - 2.0 * t), t * t, t * (2.0 - t))
+}

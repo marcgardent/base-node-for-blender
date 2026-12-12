@@ -1,0 +1,9 @@
+use shapes
+
+geometry graph g(geometry: Geometry) -> Vector {
+  b = shapes::grow(CombineBundle(min: Vector = (0.0, 0.0, 0.0), max: Vector = (1.0, 1.0, 1.0))).box
+  b fields = SeparateBundle(b) -> (min: Vector, max: Vector)
+  return shapes::size(
+      box: CombineBundle(min: Vector = (0.0, 0.0, 0.0), max: Vector = (1.0, 1.0, 1.0)))
+    + b fields.max
+}

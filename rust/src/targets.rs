@@ -34,9 +34,10 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::parts::{parts, parts_mut};
+use crate::records::{Lowering, Types};
 use crate::stdlib;
 use base_node::ast::{
-    key, Arg, AssignValue, Call, Expr, File, Graph, Param, ReturnValue, Setting, Stmt, TypeDecl,
+    key, Arg, AssignValue, Call, Expr, File, Graph, Param, ReturnValue, Setting, Stmt,
     Use as UseLine,
 };
 
@@ -1147,34 +1148,11 @@ fn walk_body(body: &[Stmt]) -> Vec<(Found, String, usize, usize)> {
 }
 
 /// Names a call may give that are not nodes: the graphs of the text and what its uses import,
-/// the modules it uses, and whether one imports every graph of its module; and the records and
-/// enums it sees, each with whether it is a Bundle (a record, an enum with fields) or an Int.
+/// the modules it uses, and whether one imports every graph of its module.
 struct Local {
     names: HashSet<String>,
     modules: HashSet<String>,
     every: bool,
-    types: HashMap<String, bool>,
-}
-
-impl Local {
-    /// Whether a call builds a Bundle: a record (`Timer(…)`, `tick::Timer(…)`) or a case with
-    /// fields of an enum (`Command::Spawn(…)`).
-    fn builds_a_bundle(&self, name: &str) -> bool {
-        let (head, last) = name.split_once("::").unwrap_or((name, name));
-        [head, last]
-            .iter()
-            .any(|n| self.types.get(*n) == Some(&true))
-    }
-}
-
-fn declared_types(file: &File) -> impl Iterator<Item = (String, bool)> + '_ {
-    file.types.iter().map(|t| {
-        let bundle = match t {
-            TypeDecl::Record(_) => true,
-            TypeDecl::Enum(e) => e.cases.iter().any(|c| c.fields.is_some()),
-        };
-        (t.name().to_owned(), bundle)
-    })
 }
 
 /// A use of every graph of a module `find` finds imports its graphs; of one it does not find, any
@@ -1183,14 +1161,6 @@ fn local_names(file: &File, find: &dyn Fn(&str) -> Option<Rc<File>>) -> Local {
     let mut names = HashSet::new();
     let mut modules = HashSet::new();
     let mut every = false;
-    // A module's types come with any use of it; the text's own type of a name wins
-    let mut types = HashMap::new();
-    for u in &file.uses {
-        if let Some(m) = find(&u.name) {
-            types.extend(declared_types(&m));
-        }
-    }
-    types.extend(declared_types(file));
     for g in &file.graphs {
         names.insert(g.name.clone());
         names.insert(key(&g.name));
@@ -1210,7 +1180,6 @@ fn local_names(file: &File, find: &dyn Fn(&str) -> Option<Rc<File>>) -> Local {
         names,
         modules,
         every,
-        types,
     }
 }
 
@@ -1247,12 +1216,7 @@ fn uses_of(graph: &Graph, local: &Local, tree: &str) -> Vec<Use> {
     // The parser opens the panels: these are every input and output
     let params = &graph.params;
     for p in params.iter().chain(graph.outputs.iter()) {
-        out.push(match local.types.get(&p.type_name) {
-            // A Bundle and its items: Blender 5.2's and 5.3's
-            Some(true) => Use::new("node", &["StoreBundleItem"], p.line, p.col),
-            Some(false) => Use::new("type", &["Int"], p.line, p.col),
-            None => Use::new("type", &[&p.type_name], p.line, p.col),
-        });
+        out.push(Use::new("type", &[&p.type_name], p.line, p.col));
     }
     for p in params {
         if let Some(Expr::Call(c)) = &p.default {
@@ -1279,10 +1243,10 @@ fn uses_of(graph: &Graph, local: &Local, tree: &str) -> Vec<Use> {
                 } else if LOGIC.contains(&n) {
                     &["BooleanMath"]
                 } else if n == "with" {
-                    // A record's fields, or the columns of a table
-                    &["StoreBundleItem", "StoreNamedAttribute"]
+                    // Lowered before the check (records): one left is one no node builds
+                    &["with"]
                 } else if n == "match" {
-                    &["IndexSwitch"]
+                    &["match"]
                 } else if n == "?" {
                     // A Switch where it chooses for each element, else a Mix by the condition
                     if tree == "geometry" {
@@ -1298,9 +1262,7 @@ fn uses_of(graph: &Graph, local: &Local, tree: &str) -> Vec<Use> {
                 }
             }
             Found::Call => {
-                if local.builds_a_bundle(n) {
-                    out.push(Use::new("node", &["StoreBundleItem"], line, col));
-                } else if let Some((module, _)) = n.split_once("::") {
+                if let Some((module, _)) = n.split_once("::") {
                     if !local.modules.contains(module) {
                         out.push(Use::new("node", &[n], line, col));
                     }
@@ -1352,35 +1314,54 @@ impl<'a> Modules<'a> {
         self.get_for(None, name)
     }
 
-    /// Module `name`: the resolver's, else the stdlib's as Blender `version` builds it.
+    /// Module `name`: the resolver's, else the stdlib's as Blender `version` builds it, lowered.
     fn get_for(&self, version: Option<&str>, name: &str) -> Option<Rc<File>> {
         let k = match version {
             Some(v) => format!("{v}/{name}"),
             None => name.to_owned(),
         };
-        self.found
-            .borrow_mut()
-            .entry(k)
-            .or_insert_with(|| {
-                self.resolve
-                    .and_then(|r| r(name))
-                    .or_else(|| stdlib::module_for(version, name))
-                    .map(Rc::new)
-            })
-            .clone()
+        if let Some(found) = self.found.borrow().get(&k) {
+            return found.clone();
+        }
+        // While it is lowered, a module its uses lead back to is not found
+        self.found.borrow_mut().insert(k.clone(), None);
+        let found = self
+            .resolve
+            .and_then(|r| r(name))
+            .or_else(|| stdlib::module_for(version, name))
+            .map(|m| Rc::new(self.lowered(&m, version)));
+        self.found.borrow_mut().insert(k, found.clone());
+        found
     }
 
-    /// The bridge `name` of `target`, none when it has none of that name.
+    /// The bridge `name` of `target`, lowered; none when it has none of that name.
     fn bridge(&self, target: &Target, name: &str) -> Option<Rc<File>> {
         let path = target.bridges.iter().find(|p| bridge_name(p) == name)?;
+        if let Some(found) = self.bridges.borrow().get(path) {
+            return found.clone();
+        }
+        let found = bridge_texts()
+            .into_iter()
+            .find(|(p, _)| p == path)
+            .and_then(|(_, text)| base_node::parse(text, path).ok())
+            .map(|m| Rc::new(self.lowered(&m, None)));
         self.bridges
             .borrow_mut()
-            .entry(path.clone())
-            .or_insert_with(|| {
-                let (_, text) = bridge_texts().into_iter().find(|(p, _)| p == path)?;
-                base_node::parse(text, path).ok().map(Rc::new)
-            })
-            .clone()
+            .insert(path.clone(), found.clone());
+        found
+    }
+
+    /// `file` with its records, enums, `with` and `match` lowered to the nodes they build, the
+    /// types of the modules it uses (as Blender `version` builds them) in scope: what a check
+    /// reads. What cannot be lowered is left as written: a `with` or a `match` no node builds.
+    fn lowered(&self, file: &File, version: Option<&str>) -> File {
+        let mut lowering = Lowering::new();
+        for u in &file.uses {
+            if let Some(m) = self.get_for(version, &u.name) {
+                lowering = lowering.import(Types::of(&m));
+            }
+        }
+        lowering.lower(file).into_file()
     }
 
     /// Module `name` as a check against `target` finds it: its bridge, else the resolver's or the
@@ -1522,6 +1503,7 @@ fn every(target: &Target, per: Vec<Vec<Issue>>) -> Vec<Issue> {
     out
 }
 
+/// The Issues of a lowered text outside `target`.
 fn issues_of(file: &Rc<File>, target: &Target, modules: &Modules) -> Vec<Issue> {
     (0..file.graphs.len())
         .flat_map(|i| graph_issues_in(file, i, target, modules, &HashSet::new(), None))
@@ -1535,14 +1517,9 @@ pub fn graph_issues(
     target: &Target,
     resolve: Option<Resolver>,
 ) -> Vec<Issue> {
-    graph_issues_in(
-        &Rc::new(file.clone()),
-        at,
-        target,
-        &Modules::new(resolve),
-        &HashSet::new(),
-        None,
-    )
+    let modules = Modules::new(resolve);
+    let file = Rc::new(modules.lowered(file, version_of(target).as_deref()));
+    graph_issues_in(&file, at, target, &modules, &HashSet::new(), None)
 }
 
 /// The Issues of the text outside `target`: [] when every graph fits it.
@@ -1561,7 +1538,8 @@ pub fn check_target_with(
 
 /// The Issues of the text outside a target of its own (`Target::from_json`).
 pub fn check_against(file: &File, target: &Target, resolve: Option<Resolver>) -> Vec<Issue> {
-    issues_of(&Rc::new(file.clone()), target, &Modules::new(resolve))
+    let modules = Modules::new(resolve);
+    issues_of(&Rc::new(modules.lowered(file, None)), target, &modules)
 }
 
 /// The kinds of tree of `target` every graph of the text builds in, as a graph of that kind calls
@@ -1569,8 +1547,8 @@ pub fn check_against(file: &File, target: &Target, resolve: Option<Resolver>) ->
 /// declared as; one that scatters points, in a geometry tree only.
 pub fn tree_kinds(file: &File, target: &str) -> Result<Vec<String>, UnknownTarget> {
     let target = load_target(target)?;
-    let file = Rc::new(file.clone());
     let modules = Modules::new(None);
+    let file = Rc::new(modules.lowered(file, None));
     let builds = |kind: &str| {
         (0..file.graphs.len()).all(|i| {
             graph_issues_in(&file, i, target, &modules, &HashSet::new(), Some(kind)).is_empty()
@@ -1602,8 +1580,8 @@ fn check_targets_in(
         .iter()
         .map(|t| load_target(t))
         .collect::<Result<Vec<_>, _>>()?;
-    let file = Rc::new(file.clone());
     let modules = Modules::new(resolve);
+    let file = Rc::new(modules.lowered(file, None));
     let mut out = Vec::new();
     for i in 0..file.graphs.len() {
         let per: Vec<Vec<Issue>> = targets
@@ -1624,9 +1602,13 @@ fn check_targets_in(
     Ok(out)
 }
 
-/// (a version of `target`, the stdlib module `module` as that version builds it) for each version
-/// of Blender of `target`: one for a target of one version.
-fn implementations<'t>(module: &str, target: &'t Target) -> Vec<(&'t Target, Option<Rc<File>>)> {
+/// (a version of `target`, the stdlib module `module` as that version builds it, lowered) for
+/// each version of Blender of `target`: one for a target of one version.
+fn implementations<'t>(
+    module: &str,
+    target: &'t Target,
+    modules: &Modules,
+) -> Vec<(&'t Target, Option<Rc<File>>)> {
     let versions = if target.members.is_empty() {
         std::slice::from_ref(target)
     } else {
@@ -1635,7 +1617,9 @@ fn implementations<'t>(module: &str, target: &'t Target) -> Vec<(&'t Target, Opt
     versions
         .iter()
         .map(|m| {
-            let file = stdlib::module_for(version_of(m).as_deref(), module).map(Rc::new);
+            let version = version_of(m);
+            let file = stdlib::module_for(version.as_deref(), module)
+                .map(|f| Rc::new(modules.lowered(&f, version.as_deref())));
             (m, file)
         })
         .collect()
@@ -1657,7 +1641,7 @@ pub fn stdlib_issues(module: &str, targets: &[&str]) -> Result<Vec<Issue>, Unkno
     let modules = Modules::new(None);
     let per_target: Vec<_> = targets
         .iter()
-        .map(|t| (*t, implementations(module, t)))
+        .map(|t| (*t, implementations(module, t, &modules)))
         .collect();
     let mut out = Vec::new();
     for g in &common.graphs {
@@ -1702,8 +1686,8 @@ pub fn stdlib_issues(module: &str, targets: &[&str]) -> Result<Vec<Issue>, Unkno
 /// version of `target` builds each graph of its implementation in.
 pub fn stdlib_tree_kinds(module: &str, target: &str) -> Result<Vec<String>, UnknownTarget> {
     let target = load_target(target)?;
-    let versions = implementations(module, target);
     let modules = Modules::new(None);
+    let versions = implementations(module, target, &modules);
     let builds = |kind: &str| {
         versions.iter().all(|(m, f)| {
             f.as_ref().is_none_or(|f| {
@@ -3377,8 +3361,8 @@ pub fn link_issues(file: &File, at: usize, target: &Target) -> Vec<Issue> {
         return every(target, per);
     }
     let modules = Modules::new(None);
-    let local = local_names(file, &|n| modules.find(target, n));
-    let file = Rc::new(file.clone());
+    let file = Rc::new(modules.lowered(file, version_of(target).as_deref()));
+    let local = local_names(&file, &|n| modules.find(target, n));
     let graph = inlined(&file, at, target, &modules);
     link_issues_of(&graph, Some(&file), target, &local.names)
 }
@@ -3814,8 +3798,9 @@ pub fn translation_issues(
         return Ok(None);
     }
     let source = load_target(source)?;
-    let file = Rc::new(file.clone());
-    Ok(translation_issues_in(&file, source, t, &Modules::new(None)))
+    let modules = Modules::new(None);
+    let file = Rc::new(modules.lowered(file, None));
+    Ok(translation_issues_in(&file, source, t, &modules))
 }
 
 fn translation_issues_in(
@@ -4080,8 +4065,8 @@ pub fn infer_with(file: &File, resolve: Resolver) -> Inference {
 }
 
 fn infer_in(file: &File, resolve: Option<Resolver>) -> Inference {
-    let file = Rc::new(file.clone());
     let modules = Modules::new(resolve);
+    let file = Rc::new(modules.lowered(file, None));
     let mut inf = Inference::default();
     // A variant of `blender` narrows the trees of some kinds (shaders, for each of today's): it is
     // tried only for a text that holds a graph of one of them. For another text it would only say
