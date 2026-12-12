@@ -1993,6 +1993,17 @@ fn refs<'a>(e: &'a Expr, out: &mut Vec<&'a Expr>) {
     }
 }
 
+/// The call a value is: under a pipe, the member it takes.
+fn unpiped(f: &Expr) -> &Expr {
+    match f {
+        Expr::Pipe(pp) => match &*pp.call {
+            Expr::Member(m) => &*m.target,
+            other => other,
+        },
+        other => other,
+    }
+}
+
 fn call_id(c: &Call) -> usize {
     c as *const Call as usize
 }
@@ -2556,23 +2567,94 @@ impl<'a> Links<'a> {
     /// are its inputs. A placeholder takes any value its rule (`Pattern.placeholder`) accepts, the
     /// same wherever it appears; a call of the pattern is a call of that node, its inputs and
     /// settings as written.
-    fn shape(&self, v: Value<'a>, p: &'a Expr, name: &str, st: &mut State<'a>) -> bool {
-        if let Expr::Ref(r) = p {
-            if self
-                .target
-                .inputs
-                .get(name)
-                .is_some_and(|h| h.contains(&r.name))
-            {
-                if let Some(held) = st.held.get(&r.name).copied() {
-                    return self.same(v, held);
-                }
-                st.held.insert(r.name.clone(), v);
-                return match self.target.rules.get(&format!("{name}.{}", r.name)) {
-                    None => true,
-                    Some(feeds) => self.accepts(v, feeds, self.color(name, &r.name), st),
+    /// Whether `v` fills the placeholder `p` of the node `name`: none when `p` is no
+    /// placeholder, the first value it meets holds it.
+    fn placeholder(
+        &self,
+        v: Value<'a>,
+        p: &'a Expr,
+        name: &str,
+        st: &mut State<'a>,
+    ) -> Option<bool> {
+        let Expr::Ref(r) = p else {
+            return None;
+        };
+        let reads = self.target.inputs.get(name);
+        if !reads.is_some_and(|h| h.contains(&r.name)) {
+            return None;
+        }
+        if let Some(held) = st.held.get(&r.name).copied() {
+            return Some(self.same(v, held));
+        }
+        st.held.insert(r.name.clone(), v);
+        Some(match self.target.rules.get(&format!("{name}.{}", r.name)) {
+            None => true,
+            Some(feeds) => self.accepts(v, feeds, self.color(name, &r.name), st),
+        })
+    }
+
+    /// Whether `f` is what the pattern `p` writes when it is a word, a tuple or a member: none
+    /// when `p` is a node.
+    fn shape_of_value(
+        &self,
+        f: &'a Expr,
+        p: &'a Expr,
+        name: &str,
+        st: &mut State<'a>,
+    ) -> Option<bool> {
+        match p {
+            Expr::Ref(r) => Some(
+                self.word(Value::Expr(f))
+                    .is_some_and(|w| same_word(&w, &r.name)),
+            ),
+            Expr::Tuple(t) => {
+                let Expr::Tuple(ft) = f else {
+                    return Some(false);
                 };
+                Some(
+                    ft.items.len() == t.items.len()
+                        && ft
+                            .items
+                            .iter()
+                            .zip(&t.items)
+                            .all(|(x, q)| self.shape(Value::Expr(x), q, name, st)),
+                )
             }
+            Expr::Member(m) => {
+                let Expr::Member(fm) = f else {
+                    return Some(false);
+                };
+                Some(
+                    same_word(&fm.socket, &m.socket)
+                        && self.shape(Value::Expr(&fm.target), &m.target, name, st),
+                )
+            }
+            _ => None,
+        }
+    }
+
+    /// Whether each setting a pattern writes is the value the call has (the operation of a
+    /// Math, read apart).
+    fn same_settings(&self, node: &str, written: &[Setting], have: &[Setting]) -> bool {
+        for s in written {
+            let Some(k) = self.setting_name(node, s) else {
+                continue;
+            };
+            if k == "operation" {
+                continue;
+            }
+            let have = self.setting(node, have, &k).unwrap_or_default();
+            let want = self.word(Value::Expr(&s.value)).unwrap_or_default();
+            if !same_word(&have, &want) {
+                return false;
+            }
+        }
+        true
+    }
+
+    fn shape(&self, v: Value<'a>, p: &'a Expr, name: &str, st: &mut State<'a>) -> bool {
+        if let Some(fills) = self.placeholder(v, p, name, st) {
+            return fills;
         }
         if let Value::Default = v {
             return false;
@@ -2583,31 +2665,8 @@ impl<'a> Links<'a> {
         if let Some(want) = number(p) {
             return number(f).is_some_and(|got| (got - want).abs() <= 1e-4);
         }
-        match p {
-            Expr::Ref(r) => {
-                return self
-                    .word(Value::Expr(f))
-                    .is_some_and(|w| same_word(&w, &r.name))
-            }
-            Expr::Tuple(t) => {
-                let Expr::Tuple(ft) = f else {
-                    return false;
-                };
-                return ft.items.len() == t.items.len()
-                    && ft
-                        .items
-                        .iter()
-                        .zip(&t.items)
-                        .all(|(x, q)| self.shape(Value::Expr(x), q, name, st));
-            }
-            Expr::Member(m) => {
-                let Expr::Member(fm) = f else {
-                    return false;
-                };
-                return same_word(&fm.socket, &m.socket)
-                    && self.shape(Value::Expr(&fm.target), &m.target, name, st);
-            }
-            _ => {}
+        if let Some(fits) = self.shape_of_value(f, p, name, st) {
+            return fits;
         }
         // The node a pattern writes, read without the names of the text: a formula of it is a Math
         type Written<'a> = (String, Vec<(Option<&'a str>, Value<'a>)>, &'a [Setting]);
@@ -2634,19 +2693,8 @@ impl<'a> Links<'a> {
         {
             return false;
         }
-        // The settings the pattern writes, each the value the call has
-        for s in psettings {
-            let Some(k) = self.setting_name(&node, s) else {
-                continue;
-            };
-            if k == "operation" {
-                continue;
-            }
-            let have = self.setting(&node, settings, &k).unwrap_or_default();
-            let want = self.word(Value::Expr(&s.value)).unwrap_or_default();
-            if !same_word(&have, &want) {
-                return false;
-            }
+        if !self.same_settings(&node, psettings, settings) {
+            return false;
         }
         for (k, pv) in &written {
             let Value::Expr(q) = pv else {
@@ -2656,14 +2704,7 @@ impl<'a> Links<'a> {
                 return false;
             }
         }
-        let call = match f {
-            Expr::Pipe(pp) => match &*pp.call {
-                Expr::Member(m) => &*m.target,
-                other => other,
-            },
-            other => other,
-        };
-        if let Expr::Call(c) = call {
+        if let Expr::Call(c) = unpiped(f) {
             st.eaten.insert(call_id(c));
         }
         true
@@ -3074,90 +3115,18 @@ impl Inline<'_, '_> {
         let callee = &cf.graphs[at];
         self.count += 1;
         let n = self.count;
-        let mut positional: Vec<Expr> = piped.into_iter().collect();
-        positional.extend(
-            call.args
-                .iter()
-                .filter(|a| a.name.is_none())
-                .map(|a| a.value.clone()),
+        let given = given_args(call, piped, callee);
+        if let Some(node) = group_node(&callee.name, &self.target.groups) {
+            let read = self.target.inputs.get(node).map_or(&[][..], Vec::as_slice);
+            return Some(group_call(call, callee, node, read, given));
+        }
+        let values = param_values(
+            call,
+            callee,
+            given,
+            n,
+            self.target.group_values == Some(false),
         );
-        let named: HashMap<&str, &Expr> = call
-            .args
-            .iter()
-            .filter_map(|a| a.name.as_deref().map(|k| (k, &a.value)))
-            .collect();
-        let node = group_node(&callee.name, &self.target.groups);
-        let read: &[String] = node
-            .and_then(|n| self.target.inputs.get(n))
-            .map(Vec::as_slice)
-            .unwrap_or(&[]);
-        let mut values: HashMap<String, Expr> = HashMap::new();
-        let mut args = Vec::new();
-        for (i, p) in callee.params.iter().enumerate() {
-            let k = key(&p.name);
-            let given = named
-                .get(k.as_str())
-                .or_else(|| named.get(p.name.as_str()))
-                .map(|v| (*v).clone())
-                .or_else(|| positional.get(i).cloned());
-            if node.is_some() {
-                let v = given.or_else(|| p.default.clone()).unwrap_or(Expr::Number(
-                    base_node::ast::Number {
-                        value: 0.0,
-                        is_int: false,
-                        line: call.line,
-                        col: call.col,
-                    },
-                ));
-                let name = if read.contains(&p.name) {
-                    p.name.clone()
-                } else {
-                    format!("{} (not read)", p.name)
-                };
-                args.push(Arg {
-                    name: Some(name),
-                    value: v,
-                    line: call.line,
-                    col: call.col,
-                    options: Vec::new(),
-                    type_decl: None,
-                    alias: None,
-                });
-                continue;
-            }
-            // The group node holds it, its default or a literal, and the destination may read no
-            // value of a group's input
-            let held = given.is_none() || given.as_ref().is_some_and(unlinked);
-            let v = if held && self.target.group_values == Some(false) {
-                Expr::Ref(base_node::ast::Ref {
-                    name: format!("{}{UNLINKED}", p.name),
-                    line: call.line,
-                    col: call.col,
-                })
-            } else {
-                given.or_else(|| p.default.clone()).unwrap_or_else(|| {
-                    Expr::Ref(base_node::ast::Ref {
-                        name: format!("{k}@{n}"),
-                        line: call.line,
-                        col: call.col,
-                    })
-                })
-            };
-            values.insert(p.name.clone(), v.clone());
-            values.insert(k, v);
-        }
-        if let Some(node) = node {
-            return Some(Expr::Call(Call {
-                name: node.to_owned(),
-                args,
-                line: call.line,
-                col: call.col,
-                outputs: None,
-                single_output: false,
-                type_args: None,
-                settings: Vec::new(),
-            }));
-        }
         let mut names = HashSet::new();
         assigned(&callee.body, &mut names);
         let names: HashMap<String, String> = names
@@ -3174,18 +3143,138 @@ impl Inline<'_, '_> {
         let Some(Stmt::Return(ret)) = ret else {
             return None;
         };
-        match ret.value {
-            ReturnValue::Record(rec) => {
-                let pick = rec.fields.iter().position(|a| {
-                    socket.is_some_and(|s| a.name.as_deref().is_some_and(|n| same_word(n, s)))
-                });
-                rec.fields
-                    .into_iter()
-                    .nth(pick.unwrap_or(0))
-                    .map(|a| a.value)
+        returned(ret.value, socket)
+    }
+}
+
+/// What a call gives each parameter of `callee`: the value named by its key or its name, else the
+/// one at its position (the value piped into the call first).
+fn given_args(call: &Call, piped: Option<Expr>, callee: &Graph) -> Vec<Option<Expr>> {
+    let mut positional: Vec<Expr> = piped.into_iter().collect();
+    positional.extend(
+        call.args
+            .iter()
+            .filter(|a| a.name.is_none())
+            .map(|a| a.value.clone()),
+    );
+    let named: HashMap<&str, &Expr> = call
+        .args
+        .iter()
+        .filter_map(|a| a.name.as_deref().map(|k| (k, &a.value)))
+        .collect();
+    callee
+        .params
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            named
+                .get(key(&p.name).as_str())
+                .or_else(|| named.get(p.name.as_str()))
+                .map(|v| (*v).clone())
+                .or_else(|| positional.get(i).cloned())
+        })
+        .collect()
+}
+
+/// The call of the node a group stands for, with what the call gives each of its inputs (the
+/// ones the destination does not read, said so), a default or 0 for the others.
+fn group_call(
+    call: &Call,
+    callee: &Graph,
+    node: &str,
+    read: &[String],
+    given: Vec<Option<Expr>>,
+) -> Expr {
+    let args = callee
+        .params
+        .iter()
+        .zip(given)
+        .map(|(p, given)| {
+            let value = given.or_else(|| p.default.clone()).unwrap_or(Expr::Number(
+                base_node::ast::Number {
+                    value: 0.0,
+                    is_int: false,
+                    line: call.line,
+                    col: call.col,
+                },
+            ));
+            let name = if read.contains(&p.name) {
+                p.name.clone()
+            } else {
+                format!("{} (not read)", p.name)
+            };
+            Arg {
+                name: Some(name),
+                value,
+                line: call.line,
+                col: call.col,
+                options: Vec::new(),
+                type_decl: None,
+                alias: None,
             }
-            ReturnValue::Expr(e) => Some(e),
+        })
+        .collect();
+    Expr::Call(Call {
+        name: node.to_owned(),
+        args,
+        line: call.line,
+        col: call.col,
+        outputs: None,
+        single_output: false,
+        type_args: None,
+        settings: Vec::new(),
+    })
+}
+
+/// What an inlined graph's parameters hold, by name and key: what the call gives, else the
+/// default, else a name for the `n`th inlining. The group node holds it, its default or a
+/// literal, and the destination may read no value of a group's input (`unlinked`).
+fn param_values(
+    call: &Call,
+    callee: &Graph,
+    given: Vec<Option<Expr>>,
+    n: usize,
+    unlinked_group_values: bool,
+) -> HashMap<String, Expr> {
+    let mut values = HashMap::new();
+    for (p, given) in callee.params.iter().zip(given) {
+        let k = key(&p.name);
+        let held = given.is_none() || given.as_ref().is_some_and(unlinked);
+        let v = if held && unlinked_group_values {
+            Expr::Ref(base_node::ast::Ref {
+                name: format!("{}{UNLINKED}", p.name),
+                line: call.line,
+                col: call.col,
+            })
+        } else {
+            given.or_else(|| p.default.clone()).unwrap_or_else(|| {
+                Expr::Ref(base_node::ast::Ref {
+                    name: format!("{k}@{n}"),
+                    line: call.line,
+                    col: call.col,
+                })
+            })
+        };
+        values.insert(p.name.clone(), v.clone());
+        values.insert(k, v);
+    }
+    values
+}
+
+/// What a graph returns: its expression, or the field of its record the socket names (the first
+/// without one).
+fn returned(value: ReturnValue, socket: Option<&str>) -> Option<Expr> {
+    match value {
+        ReturnValue::Record(rec) => {
+            let pick = rec.fields.iter().position(|a| {
+                socket.is_some_and(|s| a.name.as_deref().is_some_and(|n| same_word(n, s)))
+            });
+            rec.fields
+                .into_iter()
+                .nth(pick.unwrap_or(0))
+                .map(|a| a.value)
         }
+        ReturnValue::Expr(e) => Some(e),
     }
 }
 
