@@ -33,6 +33,10 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use crate::formula::{
+    has, operation_of, operator_node, ARITHMETIC, BOOL_FUNCS, COMPARISONS, LOGIC, MATH_FUNCS,
+    PRODUCTS, VECTOR_FUNCS,
+};
 use crate::parts::{children, children_mut, parts};
 use crate::records::{Lowering, Types};
 use crate::stdlib;
@@ -127,60 +131,6 @@ pub const IMPLICIT: [&str; 6] = [
     "Position",
     "SelfObject",
 ];
-const ARITHMETIC: [&str; 4] = ["+", "-", "*", "/"];
-const PRODUCTS: [&str; 5] = ["⋅", "×", "dot", "cross", "·"];
-const COMPARISONS: [&str; 6] = ["<", "<=", ">", ">=", "==", "!="];
-const LOGIC: [&str; 4] = ["and", "or", "xor", "not"];
-// The formulas written as functions (python/base_node_blender/sugar.py)
-const MATH_FUNCS: [&str; 28] = [
-    "sin",
-    "cos",
-    "tan",
-    "asin",
-    "acos",
-    "atan",
-    "atan2",
-    "sinh",
-    "cosh",
-    "tanh",
-    "sqrt",
-    "abs",
-    "exp",
-    "log",
-    "pow",
-    "min",
-    "max",
-    "floor",
-    "ceil",
-    "fract",
-    "round",
-    "trunc",
-    "sign",
-    "mod",
-    "radians",
-    "degrees",
-    "smooth_min",
-    "smooth_max",
-];
-const VECTOR_FUNCS: [&str; 16] = [
-    "sin",
-    "cos",
-    "tan",
-    "abs",
-    "min",
-    "max",
-    "floor",
-    "ceil",
-    "fract",
-    "sign",
-    "mod",
-    "length",
-    "normalize",
-    "dot",
-    "cross",
-    "distance",
-];
-const BOOL_FUNCS: [&str; 6] = ["xor", "xnor", "nand", "nor", "imply", "nimply"];
 
 /// A node of a translator: its new name, and the inputs and settings whose names change.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1211,14 +1161,14 @@ fn assigned(body: &[Stmt], out: &mut HashSet<String>) {
 
 /// The nodes an operator is built as, for a tree of the kind `tree`.
 fn op_nodes(n: &str, tree: &str) -> Vec<&'static str> {
-    if ARITHMETIC.contains(&n) {
+    if has(&ARITHMETIC, n) {
         vec!["Math", "VectorMath"]
-    } else if PRODUCTS.contains(&n) {
+    } else if has(&PRODUCTS, n) {
         vec!["VectorMath"]
-    } else if COMPARISONS.contains(&n) {
+    } else if has(&COMPARISONS, n) {
         // Compare where the tree has one, else Math (a shader tree)
         vec!["Compare", "Math"]
-    } else if LOGIC.contains(&n) {
+    } else if has(&LOGIC, n) {
         vec!["BooleanMath"]
     } else if n == "with" {
         // Lowered before the check (records): one left is one no node builds
@@ -1252,13 +1202,13 @@ fn call_nodes<'n>(n: &'n str, local: &Local, bound: &HashSet<String>) -> Vec<&'n
     if local.names.contains(n) || local.every || DATA_CALLS.contains(&n) || n == EMPTY_GROUP {
         return Vec::new();
     }
-    if BOOL_FUNCS.contains(&n) {
+    if has(&BOOL_FUNCS, n) {
         return vec!["BooleanMath"];
     }
-    if MATH_FUNCS.contains(&n) || VECTOR_FUNCS.contains(&n) {
+    if has(&MATH_FUNCS, n) || has(&VECTOR_FUNCS, n) {
         return [("Math", &MATH_FUNCS[..]), ("VectorMath", &VECTOR_FUNCS[..])]
             .iter()
-            .filter(|(_, d)| d.contains(&n))
+            .filter(|(_, d)| has(d, n))
             .map(|(node, _)| *node)
             .collect();
     }
@@ -1726,66 +1676,6 @@ fn identifier_key<'a>(node: &str, name: &'a str) -> &'a str {
     }
 }
 
-/// The operation a formula writes (python/base_node_blender/sugar.py).
-const BINOPS: [(&str, &str); 4] = [
-    ("+", "ADD"),
-    ("-", "SUBTRACT"),
-    ("*", "MULTIPLY"),
-    ("/", "DIVIDE"),
-];
-const MATH_OPS: [(&str, &str); 28] = [
-    ("sin", "SINE"),
-    ("cos", "COSINE"),
-    ("tan", "TANGENT"),
-    ("asin", "ARCSINE"),
-    ("acos", "ARCCOSINE"),
-    ("atan", "ARCTANGENT"),
-    ("atan2", "ARCTAN2"),
-    ("sinh", "SINH"),
-    ("cosh", "COSH"),
-    ("tanh", "TANH"),
-    ("sqrt", "SQRT"),
-    ("abs", "ABSOLUTE"),
-    ("exp", "EXPONENT"),
-    ("log", "LOGARITHM"),
-    ("pow", "POWER"),
-    ("min", "MINIMUM"),
-    ("max", "MAXIMUM"),
-    ("smooth_min", "SMOOTH_MIN"),
-    ("smooth_max", "SMOOTH_MAX"),
-    ("floor", "FLOOR"),
-    ("ceil", "CEIL"),
-    ("fract", "FRACT"),
-    ("round", "ROUND"),
-    ("trunc", "TRUNC"),
-    ("sign", "SIGN"),
-    ("mod", "MODULO"),
-    ("radians", "RADIANS"),
-    ("degrees", "DEGREES"),
-];
-const VECTOR_OPS: [(&str, &str); 16] = [
-    ("sin", "SINE"),
-    ("cos", "COSINE"),
-    ("tan", "TANGENT"),
-    ("abs", "ABSOLUTE"),
-    ("min", "MINIMUM"),
-    ("max", "MAXIMUM"),
-    ("floor", "FLOOR"),
-    ("ceil", "CEIL"),
-    ("fract", "FRACTION"),
-    ("sign", "SIGN"),
-    ("mod", "MODULO"),
-    ("length", "LENGTH"),
-    ("normalize", "NORMALIZE"),
-    ("dot", "DOT_PRODUCT"),
-    ("cross", "CROSS_PRODUCT"),
-    ("distance", "DISTANCE"),
-];
-
-fn op_of(table: &[(&str, &'static str)], name: &str) -> Option<&'static str> {
-    table.iter().find(|(k, _)| *k == name).map(|(_, v)| *v)
-}
-
 /// A feed of a rule as (core, the factors around it): `ImageTexture × constant` ->
 /// ("ImageTexture", ["constant"]).
 fn pattern(text: &str) -> (&str, Vec<&str>) {
@@ -1804,19 +1694,6 @@ fn expression(text: &str) -> Option<Expr> {
             ReturnValue::Record(_) => None,
         },
         _ => None,
-    }
-}
-
-/// The node a formula writes, by its operator.
-fn formula(op: &str) -> &'static str {
-    if ARITHMETIC.contains(&op) {
-        "Math"
-    } else if PRODUCTS.contains(&op) {
-        "VectorMath"
-    } else if COMPARISONS.contains(&op) {
-        "Compare"
-    } else {
-        "BooleanMath"
     }
 }
 
@@ -2099,11 +1976,11 @@ impl<'a> Links<'a> {
         let n = c.name.as_str();
         if self.local.contains(n) || n.contains("::") {
             n.to_owned()
-        } else if BOOL_FUNCS.contains(&n) {
+        } else if has(&BOOL_FUNCS, n) {
             "BooleanMath".to_owned()
-        } else if MATH_FUNCS.contains(&n) {
+        } else if has(&MATH_FUNCS, n) {
             "Math".to_owned()
-        } else if VECTOR_FUNCS.contains(&n) {
+        } else if has(&VECTOR_FUNCS, n) {
             "VectorMath".to_owned()
         } else {
             n.to_owned()
@@ -2149,7 +2026,7 @@ impl<'a> Links<'a> {
             )),
             Expr::BinOp(b) => {
                 let (l, r) = (Value::Expr(&b.left), Value::Expr(&b.right));
-                let mut node = formula(&b.op);
+                let mut node = operator_node(&b.op);
                 if node == "Math" && (self.vector(l) || self.vector(r)) {
                     node = "VectorMath";
                 }
@@ -2263,16 +2140,18 @@ impl<'a> Links<'a> {
             f = self.follow(Value::Expr(&m.target));
         }
         match f {
-            Value::Expr(Expr::BinOp(b)) if op_of(&BINOPS, &b.op).is_some() => {
-                op_of(&BINOPS, &b.op).map(str::to_owned)
-            }
-            Value::Expr(Expr::Call(c)) if node == "Math" && op_of(&MATH_OPS, &c.name).is_some() => {
-                op_of(&MATH_OPS, &c.name).map(str::to_owned)
+            Value::Expr(Expr::BinOp(b)) if operation_of(&ARITHMETIC, &b.op).is_some() => {
+                operation_of(&ARITHMETIC, &b.op).map(str::to_owned)
             }
             Value::Expr(Expr::Call(c))
-                if node == "VectorMath" && op_of(&VECTOR_OPS, &c.name).is_some() =>
+                if node == "Math" && operation_of(&MATH_FUNCS, &c.name).is_some() =>
             {
-                op_of(&VECTOR_OPS, &c.name).map(str::to_owned)
+                operation_of(&MATH_FUNCS, &c.name).map(str::to_owned)
+            }
+            Value::Expr(Expr::Call(c))
+                if node == "VectorMath" && operation_of(&VECTOR_FUNCS, &c.name).is_some() =>
+            {
+                operation_of(&VECTOR_FUNCS, &c.name).map(str::to_owned)
             }
             _ => self.setting(node, settings, "operation"),
         }
@@ -2654,7 +2533,7 @@ impl<'a> Links<'a> {
         let (pnode, pargs, psettings): Written<'a> = match p {
             Expr::Call(c) => (self.name(c), Self::call_args(c).collect(), &c.settings),
             Expr::BinOp(b) => (
-                formula(&b.op).to_owned(),
+                operator_node(&b.op).to_owned(),
                 vec![(None, Value::Expr(&b.left)), (None, Value::Expr(&b.right))],
                 &[],
             ),

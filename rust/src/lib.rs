@@ -8,6 +8,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The version of the standard library (`stdlib_version` of stdlib/manifest.json): this crate's.
 pub const STDLIB_VERSION: &str = VERSION;
 
+pub mod formula;
 pub mod header;
 mod parts;
 pub mod records;
