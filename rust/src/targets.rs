@@ -33,7 +33,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::parts::{parts, parts_mut};
+use crate::parts::{children, children_mut, parts};
 use crate::records::{Lowering, Types};
 use crate::stdlib;
 use base_node::ast::{
@@ -1209,6 +1209,62 @@ fn assigned(body: &[Stmt], out: &mut HashSet<String>) {
     }
 }
 
+/// The nodes an operator is built as, for a tree of the kind `tree`.
+fn op_nodes(n: &str, tree: &str) -> Vec<&'static str> {
+    if ARITHMETIC.contains(&n) {
+        vec!["Math", "VectorMath"]
+    } else if PRODUCTS.contains(&n) {
+        vec!["VectorMath"]
+    } else if COMPARISONS.contains(&n) {
+        // Compare where the tree has one, else Math (a shader tree)
+        vec!["Compare", "Math"]
+    } else if LOGIC.contains(&n) {
+        vec!["BooleanMath"]
+    } else if n == "with" {
+        // Lowered before the check (records): one left is one no node builds
+        vec!["with"]
+    } else if n == "match" {
+        vec!["match"]
+    } else if n == "?" {
+        // A Switch where it chooses for each element, else a Mix by the condition
+        if tree == "geometry" {
+            vec!["Switch"]
+        } else {
+            vec!["Mix", "MixShader"]
+        }
+    } else {
+        Vec::new()
+    }
+}
+
+/// The nodes a call to `n` needs: none for what the file defines or the language gives.
+fn call_nodes<'n>(n: &'n str, local: &Local, bound: &HashSet<String>) -> Vec<&'n str> {
+    if let Some((module, _)) = n.split_once("::") {
+        return if local.modules.contains(module) {
+            Vec::new()
+        } else {
+            vec![n]
+        };
+    }
+    if bound.contains(n) && !local.names.contains(n) {
+        return vec!["EvaluateClosure"];
+    }
+    if local.names.contains(n) || local.every || DATA_CALLS.contains(&n) || n == EMPTY_GROUP {
+        return Vec::new();
+    }
+    if BOOL_FUNCS.contains(&n) {
+        return vec!["BooleanMath"];
+    }
+    if MATH_FUNCS.contains(&n) || VECTOR_FUNCS.contains(&n) {
+        return [("Math", &MATH_FUNCS[..]), ("VectorMath", &VECTOR_FUNCS[..])]
+            .iter()
+            .filter(|(_, d)| d.contains(&n))
+            .map(|(node, _)| *node)
+            .collect();
+    }
+    vec![n]
+}
+
 /// What `graph` needs of a target. `tree` is the kind of the tree it is built in: a ternary is the
 /// node of that tree.
 fn uses_of(graph: &Graph, local: &Local, tree: &str) -> Vec<Use> {
@@ -1230,64 +1286,16 @@ fn uses_of(graph: &Graph, local: &Local, tree: &str) -> Vec<Use> {
     assigned(&graph.body, &mut bound);
     for (found, name, line, col) in walk_body(&graph.body) {
         let n = name.as_str();
-        match found {
-            Found::Zone => out.push(Use::new("zone", &[n], line, col)),
-            Found::Op => {
-                let nodes: &[&str] = if ARITHMETIC.contains(&n) {
-                    &["Math", "VectorMath"]
-                } else if PRODUCTS.contains(&n) {
-                    &["VectorMath"]
-                } else if COMPARISONS.contains(&n) {
-                    // Compare where the tree has one, else Math (a shader tree)
-                    &["Compare", "Math"]
-                } else if LOGIC.contains(&n) {
-                    &["BooleanMath"]
-                } else if n == "with" {
-                    // Lowered before the check (records): one left is one no node builds
-                    &["with"]
-                } else if n == "match" {
-                    &["match"]
-                } else if n == "?" {
-                    // A Switch where it chooses for each element, else a Mix by the condition
-                    if tree == "geometry" {
-                        &["Switch"]
-                    } else {
-                        &["Mix", "MixShader"]
-                    }
-                } else {
-                    &[]
-                };
-                if !nodes.is_empty() {
-                    out.push(Use::new("node", nodes, line, col));
-                }
+        let nodes = match found {
+            Found::Zone => {
+                out.push(Use::new("zone", &[n], line, col));
+                continue;
             }
-            Found::Call => {
-                if let Some((module, _)) = n.split_once("::") {
-                    if !local.modules.contains(module) {
-                        out.push(Use::new("node", &[n], line, col));
-                    }
-                } else if bound.contains(n) && !local.names.contains(n) {
-                    out.push(Use::new("node", &["EvaluateClosure"], line, col));
-                } else if local.names.contains(n)
-                    || local.every
-                    || DATA_CALLS.contains(&n)
-                    || n == EMPTY_GROUP
-                {
-                    continue;
-                } else if BOOL_FUNCS.contains(&n) {
-                    out.push(Use::new("node", &["BooleanMath"], line, col));
-                } else if MATH_FUNCS.contains(&n) || VECTOR_FUNCS.contains(&n) {
-                    let nodes: Vec<&str> =
-                        [("Math", &MATH_FUNCS[..]), ("VectorMath", &VECTOR_FUNCS[..])]
-                            .iter()
-                            .filter(|(_, d)| d.contains(&n))
-                            .map(|(node, _)| *node)
-                            .collect();
-                    out.push(Use::new("node", &nodes, line, col));
-                } else {
-                    out.push(Use::new("node", &[n], line, col));
-                }
-            }
+            Found::Op => op_nodes(n, tree),
+            Found::Call => call_nodes(n, local, &bound),
+        };
+        if !nodes.is_empty() {
+            out.push(Use::new("node", &nodes, line, col));
         }
     }
     out
@@ -1960,36 +1968,20 @@ impl<'a> Calls<'a> {
 
 /// The names an expression reads.
 fn refs<'a>(e: &'a Expr, out: &mut Vec<&'a Expr>) {
-    match e {
-        Expr::Ref(_) => out.push(e),
-        Expr::Call(c) => {
-            for a in &c.args {
-                refs(&a.value, out);
-            }
-        }
-        Expr::Pipe(p) => {
-            refs(&p.left, out);
-            refs(&p.call, out);
-        }
-        Expr::BinOp(b) => {
-            refs(&b.left, out);
-            refs(&b.right, out);
-        }
-        Expr::Neg(n) => refs(&n.value, out),
-        Expr::Not(n) => refs(&n.value, out),
-        Expr::Cond(c) => {
-            refs(&c.cond, out);
-            refs(&c.then, out);
-            refs(&c.orelse, out);
-        }
-        Expr::Member(m) => refs(&m.target, out),
-        Expr::Tuple(t) => {
-            for i in &t.items {
-                refs(i, out);
-            }
-        }
-        Expr::With(_) | Expr::Match(_) => parts(e).into_iter().for_each(|x| refs(x, out)),
-        Expr::Number(_) | Expr::String(_) | Expr::Bool(_) => {}
+    if let Expr::Ref(_) = e {
+        out.push(e);
+    }
+    children(e).into_iter().for_each(|x| refs(x, out));
+}
+
+/// The call a value is: under a pipe, the member it takes.
+fn unpiped(f: &Expr) -> &Expr {
+    match f {
+        Expr::Pipe(pp) => match &*pp.call {
+            Expr::Member(m) => &m.target,
+            other => other,
+        },
+        other => other,
     }
 }
 
@@ -2556,23 +2548,94 @@ impl<'a> Links<'a> {
     /// are its inputs. A placeholder takes any value its rule (`Pattern.placeholder`) accepts, the
     /// same wherever it appears; a call of the pattern is a call of that node, its inputs and
     /// settings as written.
-    fn shape(&self, v: Value<'a>, p: &'a Expr, name: &str, st: &mut State<'a>) -> bool {
-        if let Expr::Ref(r) = p {
-            if self
-                .target
-                .inputs
-                .get(name)
-                .is_some_and(|h| h.contains(&r.name))
-            {
-                if let Some(held) = st.held.get(&r.name).copied() {
-                    return self.same(v, held);
-                }
-                st.held.insert(r.name.clone(), v);
-                return match self.target.rules.get(&format!("{name}.{}", r.name)) {
-                    None => true,
-                    Some(feeds) => self.accepts(v, feeds, self.color(name, &r.name), st),
+    /// Whether `v` fills the placeholder `p` of the node `name`: none when `p` is no
+    /// placeholder, the first value it meets holds it.
+    fn placeholder(
+        &self,
+        v: Value<'a>,
+        p: &'a Expr,
+        name: &str,
+        st: &mut State<'a>,
+    ) -> Option<bool> {
+        let Expr::Ref(r) = p else {
+            return None;
+        };
+        let reads = self.target.inputs.get(name);
+        if !reads.is_some_and(|h| h.contains(&r.name)) {
+            return None;
+        }
+        if let Some(held) = st.held.get(&r.name).copied() {
+            return Some(self.same(v, held));
+        }
+        st.held.insert(r.name.clone(), v);
+        Some(match self.target.rules.get(&format!("{name}.{}", r.name)) {
+            None => true,
+            Some(feeds) => self.accepts(v, feeds, self.color(name, &r.name), st),
+        })
+    }
+
+    /// Whether `f` is what the pattern `p` writes when it is a word, a tuple or a member: none
+    /// when `p` is a node.
+    fn shape_of_value(
+        &self,
+        f: &'a Expr,
+        p: &'a Expr,
+        name: &str,
+        st: &mut State<'a>,
+    ) -> Option<bool> {
+        match p {
+            Expr::Ref(r) => Some(
+                self.word(Value::Expr(f))
+                    .is_some_and(|w| same_word(&w, &r.name)),
+            ),
+            Expr::Tuple(t) => {
+                let Expr::Tuple(ft) = f else {
+                    return Some(false);
                 };
+                Some(
+                    ft.items.len() == t.items.len()
+                        && ft
+                            .items
+                            .iter()
+                            .zip(&t.items)
+                            .all(|(x, q)| self.shape(Value::Expr(x), q, name, st)),
+                )
             }
+            Expr::Member(m) => {
+                let Expr::Member(fm) = f else {
+                    return Some(false);
+                };
+                Some(
+                    same_word(&fm.socket, &m.socket)
+                        && self.shape(Value::Expr(&fm.target), &m.target, name, st),
+                )
+            }
+            _ => None,
+        }
+    }
+
+    /// Whether each setting a pattern writes is the value the call has (the operation of a
+    /// Math, read apart).
+    fn same_settings(&self, node: &str, written: &[Setting], have: &[Setting]) -> bool {
+        for s in written {
+            let Some(k) = self.setting_name(node, s) else {
+                continue;
+            };
+            if k == "operation" {
+                continue;
+            }
+            let have = self.setting(node, have, &k).unwrap_or_default();
+            let want = self.word(Value::Expr(&s.value)).unwrap_or_default();
+            if !same_word(&have, &want) {
+                return false;
+            }
+        }
+        true
+    }
+
+    fn shape(&self, v: Value<'a>, p: &'a Expr, name: &str, st: &mut State<'a>) -> bool {
+        if let Some(fills) = self.placeholder(v, p, name, st) {
+            return fills;
         }
         if let Value::Default = v {
             return false;
@@ -2583,31 +2646,8 @@ impl<'a> Links<'a> {
         if let Some(want) = number(p) {
             return number(f).is_some_and(|got| (got - want).abs() <= 1e-4);
         }
-        match p {
-            Expr::Ref(r) => {
-                return self
-                    .word(Value::Expr(f))
-                    .is_some_and(|w| same_word(&w, &r.name))
-            }
-            Expr::Tuple(t) => {
-                let Expr::Tuple(ft) = f else {
-                    return false;
-                };
-                return ft.items.len() == t.items.len()
-                    && ft
-                        .items
-                        .iter()
-                        .zip(&t.items)
-                        .all(|(x, q)| self.shape(Value::Expr(x), q, name, st));
-            }
-            Expr::Member(m) => {
-                let Expr::Member(fm) = f else {
-                    return false;
-                };
-                return same_word(&fm.socket, &m.socket)
-                    && self.shape(Value::Expr(&fm.target), &m.target, name, st);
-            }
-            _ => {}
+        if let Some(fits) = self.shape_of_value(f, p, name, st) {
+            return fits;
         }
         // The node a pattern writes, read without the names of the text: a formula of it is a Math
         type Written<'a> = (String, Vec<(Option<&'a str>, Value<'a>)>, &'a [Setting]);
@@ -2634,19 +2674,8 @@ impl<'a> Links<'a> {
         {
             return false;
         }
-        // The settings the pattern writes, each the value the call has
-        for s in psettings {
-            let Some(k) = self.setting_name(&node, s) else {
-                continue;
-            };
-            if k == "operation" {
-                continue;
-            }
-            let have = self.setting(&node, settings, &k).unwrap_or_default();
-            let want = self.word(Value::Expr(&s.value)).unwrap_or_default();
-            if !same_word(&have, &want) {
-                return false;
-            }
+        if !self.same_settings(&node, psettings, settings) {
+            return false;
         }
         for (k, pv) in &written {
             let Value::Expr(q) = pv else {
@@ -2656,14 +2685,7 @@ impl<'a> Links<'a> {
                 return false;
             }
         }
-        let call = match f {
-            Expr::Pipe(pp) => match &*pp.call {
-                Expr::Member(m) => &*m.target,
-                other => other,
-            },
-            other => other,
-        };
-        if let Expr::Call(c) = call {
+        if let Expr::Call(c) = unpiped(f) {
             st.eaten.insert(call_id(c));
         }
         true
@@ -2876,26 +2898,15 @@ fn material_output(graph: &Graph, file: Option<&File>) -> Option<Expr> {
     let args = given
         .into_iter()
         .filter(|(n, _)| MATERIAL_SOCKETS.contains(&n.to_lowercase().as_str()))
-        .map(|(n, value)| Arg {
-            name: Some(n.to_lowercase()),
-            value,
-            line: ret.line,
-            col: ret.col,
-            options: Vec::new(),
-            type_decl: None,
-            alias: None,
-        })
+        .map(|(n, value)| built_arg(Some(n.to_lowercase()), value, ret.line, ret.col))
         .collect();
-    Some(Expr::Call(Call {
-        name: "MaterialOutput".to_owned(),
+    Some(built_call(
+        "MaterialOutput",
         args,
-        line: ret.line,
-        col: ret.col,
-        outputs: None,
-        single_output: false,
-        type_args: None,
-        settings: Vec::new(),
-    }))
+        Vec::new(),
+        ret.line,
+        ret.col,
+    ))
 }
 
 /// The graphs a call may name: name -> (its file, its index).
@@ -3029,33 +3040,11 @@ impl Inline<'_, '_> {
             Expr::Member(m) if self.graph_call(&m.target, f) => {}
             Expr::Pipe(p) if self.pipe_call(p, f) => {}
             Expr::Call(c) => self.args(&mut c.args, f, depth),
-            Expr::Pipe(p) => {
-                self.expr(&mut p.left, f, depth);
-                self.expr(&mut p.call, f, depth);
-            }
-            Expr::BinOp(b) => {
-                self.expr(&mut b.left, f, depth);
-                self.expr(&mut b.right, f, depth);
-            }
-            Expr::Neg(n) => self.expr(&mut n.value, f, depth),
-            Expr::Not(n) => self.expr(&mut n.value, f, depth),
-            Expr::Cond(c) => {
-                self.expr(&mut c.cond, f, depth);
-                self.expr(&mut c.then, f, depth);
-                self.expr(&mut c.orelse, f, depth);
-            }
-            Expr::Member(m) => self.expr(&mut m.target, f, depth),
-            Expr::Tuple(t) => {
-                for i in &mut t.items {
-                    self.expr(i, f, depth);
-                }
-            }
-            Expr::With(_) | Expr::Match(_) => {
-                for x in parts_mut(e) {
+            _ => {
+                for x in children_mut(e) {
                     self.expr(x, f, depth);
                 }
             }
-            Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
         }
     }
 
@@ -3074,90 +3063,18 @@ impl Inline<'_, '_> {
         let callee = &cf.graphs[at];
         self.count += 1;
         let n = self.count;
-        let mut positional: Vec<Expr> = piped.into_iter().collect();
-        positional.extend(
-            call.args
-                .iter()
-                .filter(|a| a.name.is_none())
-                .map(|a| a.value.clone()),
+        let given = given_args(call, piped, callee);
+        if let Some(node) = group_node(&callee.name, &self.target.groups) {
+            let read = self.target.inputs.get(node).map_or(&[][..], Vec::as_slice);
+            return Some(group_call(call, callee, node, read, given));
+        }
+        let values = param_values(
+            call,
+            callee,
+            given,
+            n,
+            self.target.group_values == Some(false),
         );
-        let named: HashMap<&str, &Expr> = call
-            .args
-            .iter()
-            .filter_map(|a| a.name.as_deref().map(|k| (k, &a.value)))
-            .collect();
-        let node = group_node(&callee.name, &self.target.groups);
-        let read: &[String] = node
-            .and_then(|n| self.target.inputs.get(n))
-            .map(Vec::as_slice)
-            .unwrap_or(&[]);
-        let mut values: HashMap<String, Expr> = HashMap::new();
-        let mut args = Vec::new();
-        for (i, p) in callee.params.iter().enumerate() {
-            let k = key(&p.name);
-            let given = named
-                .get(k.as_str())
-                .or_else(|| named.get(p.name.as_str()))
-                .map(|v| (*v).clone())
-                .or_else(|| positional.get(i).cloned());
-            if node.is_some() {
-                let v = given.or_else(|| p.default.clone()).unwrap_or(Expr::Number(
-                    base_node::ast::Number {
-                        value: 0.0,
-                        is_int: false,
-                        line: call.line,
-                        col: call.col,
-                    },
-                ));
-                let name = if read.contains(&p.name) {
-                    p.name.clone()
-                } else {
-                    format!("{} (not read)", p.name)
-                };
-                args.push(Arg {
-                    name: Some(name),
-                    value: v,
-                    line: call.line,
-                    col: call.col,
-                    options: Vec::new(),
-                    type_decl: None,
-                    alias: None,
-                });
-                continue;
-            }
-            // The group node holds it, its default or a literal, and the destination may read no
-            // value of a group's input
-            let held = given.is_none() || given.as_ref().is_some_and(unlinked);
-            let v = if held && self.target.group_values == Some(false) {
-                Expr::Ref(base_node::ast::Ref {
-                    name: format!("{}{UNLINKED}", p.name),
-                    line: call.line,
-                    col: call.col,
-                })
-            } else {
-                given.or_else(|| p.default.clone()).unwrap_or_else(|| {
-                    Expr::Ref(base_node::ast::Ref {
-                        name: format!("{k}@{n}"),
-                        line: call.line,
-                        col: call.col,
-                    })
-                })
-            };
-            values.insert(p.name.clone(), v.clone());
-            values.insert(k, v);
-        }
-        if let Some(node) = node {
-            return Some(Expr::Call(Call {
-                name: node.to_owned(),
-                args,
-                line: call.line,
-                col: call.col,
-                outputs: None,
-                single_output: false,
-                type_args: None,
-                settings: Vec::new(),
-            }));
-        }
         let mut names = HashSet::new();
         assigned(&callee.body, &mut names);
         let names: HashMap<String, String> = names
@@ -3174,18 +3091,121 @@ impl Inline<'_, '_> {
         let Some(Stmt::Return(ret)) = ret else {
             return None;
         };
-        match ret.value {
-            ReturnValue::Record(rec) => {
-                let pick = rec.fields.iter().position(|a| {
-                    socket.is_some_and(|s| a.name.as_deref().is_some_and(|n| same_word(n, s)))
-                });
-                rec.fields
-                    .into_iter()
-                    .nth(pick.unwrap_or(0))
-                    .map(|a| a.value)
-            }
-            ReturnValue::Expr(e) => Some(e),
+        returned(ret.value, socket)
+    }
+}
+
+/// What a call gives each parameter of `callee`: the value named by its key or its name, else the
+/// one at its position (the value piped into the call first).
+fn given_args(call: &Call, piped: Option<Expr>, callee: &Graph) -> Vec<Option<Expr>> {
+    let mut positional: Vec<Expr> = piped.into_iter().collect();
+    positional.extend(
+        call.args
+            .iter()
+            .filter(|a| a.name.is_none())
+            .map(|a| a.value.clone()),
+    );
+    let named: HashMap<&str, &Expr> = call
+        .args
+        .iter()
+        .filter_map(|a| a.name.as_deref().map(|k| (k, &a.value)))
+        .collect();
+    callee
+        .params
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            named
+                .get(key(&p.name).as_str())
+                .or_else(|| named.get(p.name.as_str()))
+                .map(|v| (*v).clone())
+                .or_else(|| positional.get(i).cloned())
+        })
+        .collect()
+}
+
+/// The call of the node a group stands for, with what the call gives each of its inputs (the
+/// ones the destination does not read, said so), a default or 0 for the others.
+fn group_call(
+    call: &Call,
+    callee: &Graph,
+    node: &str,
+    read: &[String],
+    given: Vec<Option<Expr>>,
+) -> Expr {
+    let args = callee
+        .params
+        .iter()
+        .zip(given)
+        .map(|(p, given)| {
+            let value = given.or_else(|| p.default.clone()).unwrap_or(Expr::Number(
+                base_node::ast::Number {
+                    value: 0.0,
+                    is_int: false,
+                    line: call.line,
+                    col: call.col,
+                },
+            ));
+            let name = if read.contains(&p.name) {
+                p.name.clone()
+            } else {
+                format!("{} (not read)", p.name)
+            };
+            built_arg(Some(name), value, call.line, call.col)
+        })
+        .collect();
+    built_call(node, args, Vec::new(), call.line, call.col)
+}
+
+/// What an inlined graph's parameters hold, by name and key: what the call gives, else the
+/// default, else a name for the `n`th inlining. The group node holds it, its default or a
+/// literal, and the destination may read no value of a group's input (`unlinked`).
+fn param_values(
+    call: &Call,
+    callee: &Graph,
+    given: Vec<Option<Expr>>,
+    n: usize,
+    unlinked_group_values: bool,
+) -> HashMap<String, Expr> {
+    let mut values = HashMap::new();
+    for (p, given) in callee.params.iter().zip(given) {
+        let k = key(&p.name);
+        let held = given.is_none() || given.as_ref().is_some_and(unlinked);
+        let v = if held && unlinked_group_values {
+            Expr::Ref(base_node::ast::Ref {
+                name: format!("{}{UNLINKED}", p.name),
+                line: call.line,
+                col: call.col,
+            })
+        } else {
+            given.or_else(|| p.default.clone()).unwrap_or_else(|| {
+                Expr::Ref(base_node::ast::Ref {
+                    name: format!("{k}@{n}"),
+                    line: call.line,
+                    col: call.col,
+                })
+            })
+        };
+        values.insert(p.name.clone(), v.clone());
+        values.insert(k, v);
+    }
+    values
+}
+
+/// What a graph returns: its expression, or the field of its record the socket names (the first
+/// without one).
+fn returned(value: ReturnValue, socket: Option<&str>) -> Option<Expr> {
+    match value {
+        ReturnValue::Record(rec) => {
+            let pick = rec.fields.iter().position(|a| {
+                socket.is_some_and(|s| a.name.as_deref().is_some_and(|n| same_word(n, s)))
+            });
+            rec.fields
+                .into_iter()
+                .nth(pick.unwrap_or(0))
+                .map(|a| a.value)
         }
+        ReturnValue::Expr(e) => Some(e),
     }
 }
 
@@ -3195,40 +3215,13 @@ fn relocate_stmts(body: &mut [Stmt], line: usize, col: usize) {
 }
 
 fn relocate(e: &mut Expr, line: usize, col: usize) {
-    match e {
-        Expr::Call(c) => {
-            c.line = line;
-            c.col = col;
-            for a in &mut c.args {
-                relocate(&mut a.value, line, col);
-            }
-        }
-        Expr::Pipe(p) => {
-            relocate(&mut p.left, line, col);
-            relocate(&mut p.call, line, col);
-        }
-        Expr::BinOp(b) => {
-            relocate(&mut b.left, line, col);
-            relocate(&mut b.right, line, col);
-        }
-        Expr::Neg(n) => relocate(&mut n.value, line, col),
-        Expr::Not(n) => relocate(&mut n.value, line, col),
-        Expr::Cond(c) => {
-            relocate(&mut c.cond, line, col);
-            relocate(&mut c.then, line, col);
-            relocate(&mut c.orelse, line, col);
-        }
-        Expr::Member(m) => relocate(&mut m.target, line, col),
-        Expr::Tuple(t) => {
-            for i in &mut t.items {
-                relocate(i, line, col);
-            }
-        }
-        Expr::With(_) | Expr::Match(_) => parts_mut(e)
-            .into_iter()
-            .for_each(|x| relocate(x, line, col)),
-        Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
+    if let Expr::Call(c) = e {
+        c.line = line;
+        c.col = col;
     }
+    children_mut(e)
+        .into_iter()
+        .for_each(|x| relocate(x, line, col));
 }
 
 /// The names a graph's body binds renamed, its parameters replaced by the values a call gives.
@@ -3262,45 +3255,17 @@ fn rename_assigns(body: &mut [Stmt], names: &HashMap<String, String>) {
 }
 
 fn substitute(e: &mut Expr, names: &HashMap<String, String>, values: &HashMap<String, Expr>) {
-    match e {
-        Expr::Ref(r) => {
-            if let Some(n) = names.get(&r.name) {
-                r.name = n.clone();
-            } else if let Some(v) = values.get(&r.name) {
-                *e = v.clone();
-            }
+    if let Expr::Ref(r) = e {
+        if let Some(n) = names.get(&r.name) {
+            r.name = n.clone();
+        } else if let Some(v) = values.get(&r.name) {
+            *e = v.clone();
         }
-        Expr::Call(c) => {
-            for a in &mut c.args {
-                substitute(&mut a.value, names, values);
-            }
-        }
-        Expr::Pipe(p) => {
-            substitute(&mut p.left, names, values);
-            substitute(&mut p.call, names, values);
-        }
-        Expr::BinOp(b) => {
-            substitute(&mut b.left, names, values);
-            substitute(&mut b.right, names, values);
-        }
-        Expr::Neg(n) => substitute(&mut n.value, names, values),
-        Expr::Not(n) => substitute(&mut n.value, names, values),
-        Expr::Cond(c) => {
-            substitute(&mut c.cond, names, values);
-            substitute(&mut c.then, names, values);
-            substitute(&mut c.orelse, names, values);
-        }
-        Expr::Member(m) => substitute(&mut m.target, names, values),
-        Expr::Tuple(t) => {
-            for i in &mut t.items {
-                substitute(i, names, values);
-            }
-        }
-        Expr::With(_) | Expr::Match(_) => parts_mut(e)
-            .into_iter()
-            .for_each(|x| substitute(x, names, values)),
-        Expr::Number(_) | Expr::String(_) | Expr::Bool(_) => {}
+        return;
     }
+    children_mut(e)
+        .into_iter()
+        .for_each(|x| substitute(x, names, values));
 }
 
 /// Each expression the statements hold at their top: values, counts, states, returns.
@@ -3414,37 +3379,35 @@ const MATH_COMPARE: [(&str, &str, bool); 6] = [
 
 /// Every comparison of `e` as the Math nodes it writes in a tree with no Compare node:
 /// `a >= b` is `1.0 - Math[LESS_THAN](Value: a, Value_001: b)`.
-fn math_comparisons(e: &mut Expr) {
-    match e {
-        Expr::Call(c) => {
-            for a in &mut c.args {
-                math_comparisons(&mut a.value);
-            }
-        }
-        Expr::Pipe(p) => {
-            math_comparisons(&mut p.left);
-            math_comparisons(&mut p.call);
-        }
-        Expr::BinOp(b) => {
-            math_comparisons(&mut b.left);
-            math_comparisons(&mut b.right);
-        }
-        Expr::Neg(n) => math_comparisons(&mut n.value),
-        Expr::Not(n) => math_comparisons(&mut n.value),
-        Expr::Cond(c) => {
-            math_comparisons(&mut c.cond);
-            math_comparisons(&mut c.then);
-            math_comparisons(&mut c.orelse);
-        }
-        Expr::Member(m) => math_comparisons(&mut m.target),
-        Expr::Tuple(t) => {
-            for i in &mut t.items {
-                math_comparisons(i);
-            }
-        }
-        Expr::With(_) | Expr::Match(_) => parts_mut(e).into_iter().for_each(math_comparisons),
-        Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
+/// An argument of a call the check builds, at `line` and `col` of the text it stands for.
+fn built_arg(name: Option<String>, value: Expr, line: usize, col: usize) -> Arg {
+    Arg {
+        name,
+        value,
+        line,
+        col,
+        options: Vec::new(),
+        type_decl: None,
+        alias: None,
     }
+}
+
+/// A call the check builds, at `line` and `col` of the text it stands for.
+fn built_call(name: &str, args: Vec<Arg>, settings: Vec<Setting>, line: usize, col: usize) -> Expr {
+    Expr::Call(Call {
+        name: name.to_owned(),
+        args,
+        line,
+        col,
+        outputs: None,
+        single_output: false,
+        type_args: None,
+        settings,
+    })
+}
+
+fn math_comparisons(e: &mut Expr) {
+    children_mut(e).into_iter().for_each(math_comparisons);
     let Expr::BinOp(b) = e else {
         return;
     };
@@ -3460,18 +3423,10 @@ fn math_comparisons(e: &mut Expr) {
             col,
         })
     };
-    let arg = |name: Option<&str>, value: Expr| Arg {
-        name: name.map(str::to_owned),
-        value,
-        line,
-        col,
-        options: Vec::new(),
-        type_decl: None,
-        alias: None,
-    };
-    let mut args = vec![arg(None, (*b.left).clone()), arg(None, (*b.right).clone())];
+    let arg = |value: Expr| built_arg(None, value, line, col);
+    let mut args = vec![arg((*b.left).clone()), arg((*b.right).clone())];
     if operation == "COMPARE" {
-        args.push(arg(None, number(EPSILON)));
+        args.push(arg(number(EPSILON)));
     }
     let setting = Setting {
         name: None,
@@ -3483,16 +3438,7 @@ fn math_comparisons(e: &mut Expr) {
         line,
         col,
     };
-    let call = Expr::Call(Call {
-        name: "Math".to_owned(),
-        args,
-        line,
-        col,
-        outputs: None,
-        single_output: false,
-        type_args: None,
-        settings: vec![setting],
-    });
+    let call = built_call("Math", args, vec![setting], line, col);
     *e = if negated {
         Expr::BinOp(base_node::ast::BinOp {
             op: "-".to_owned(),
@@ -3529,38 +3475,9 @@ fn link_issues_of(
 /// Every ternary of `e` as the node it writes: a Switch where it chooses for each element, in a
 /// geometry tree, else a Mix by the condition (a Mix Shader's branches are not told from a Mix's here).
 fn ternaries(e: &mut Expr, geometry: bool) {
-    match e {
-        Expr::Call(c) => {
-            for a in &mut c.args {
-                ternaries(&mut a.value, geometry);
-            }
-        }
-        Expr::Pipe(p) => {
-            ternaries(&mut p.left, geometry);
-            ternaries(&mut p.call, geometry);
-        }
-        Expr::BinOp(b) => {
-            ternaries(&mut b.left, geometry);
-            ternaries(&mut b.right, geometry);
-        }
-        Expr::Neg(n) => ternaries(&mut n.value, geometry),
-        Expr::Not(n) => ternaries(&mut n.value, geometry),
-        Expr::Cond(c) => {
-            ternaries(&mut c.cond, geometry);
-            ternaries(&mut c.then, geometry);
-            ternaries(&mut c.orelse, geometry);
-        }
-        Expr::Member(m) => ternaries(&mut m.target, geometry),
-        Expr::Tuple(t) => {
-            for i in &mut t.items {
-                ternaries(i, geometry);
-            }
-        }
-        Expr::With(_) | Expr::Match(_) => parts_mut(e)
-            .into_iter()
-            .for_each(|x| ternaries(x, geometry)),
-        Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
-    }
+    children_mut(e)
+        .into_iter()
+        .for_each(|x| ternaries(x, geometry));
     let Expr::Cond(c) = e else {
         return;
     };
@@ -3574,26 +3491,212 @@ fn ternaries(e: &mut Expr, geometry: bool) {
     let args = keys
         .iter()
         .zip(values)
-        .map(|(k, value)| Arg {
-            name: Some((*k).to_owned()),
-            value,
-            line,
-            col,
-            options: Vec::new(),
-            type_decl: None,
-            alias: None,
-        })
+        .map(|(k, value)| built_arg(Some((*k).to_owned()), value, line, col))
         .collect();
-    *e = Expr::Call(Call {
-        name: name.to_owned(),
-        args,
-        line,
-        col,
-        outputs: None,
-        single_output: false,
-        type_args: None,
-        settings: Vec::new(),
-    });
+    *e = built_call(name, args, Vec::new(), line, col);
+}
+
+/// The expressions of each pattern of the target, parsed.
+fn parsed_patterns(target: &Target) -> HashMap<String, Vec<Expr>> {
+    target
+        .patterns
+        .iter()
+        .map(|(k, v)| (k.clone(), v.iter().filter_map(|t| expression(t)).collect()))
+        .collect()
+}
+
+/// The type of each parameter of the graph, by its name and its key.
+fn param_types(graph: &Graph) -> HashMap<String, &str> {
+    let mut params = HashMap::new();
+    for p in &graph.params {
+        params.insert(p.name.clone(), p.type_name.as_str());
+        params.insert(key(&p.name), p.type_name.as_str());
+    }
+    params
+}
+
+/// Where a setting by position goes: the enums of the target's version, else of the newest
+/// catalog of Blender.
+fn graph_enums<'t>(target: &'t Target, kind: &str) -> &'t BTreeMap<String, Enums> {
+    static NONE: BTreeMap<String, Enums> = BTreeMap::new();
+    let enums = if target.enums.is_empty() {
+        newest_enums()
+    } else {
+        &target.enums
+    };
+    enums.get(kind).unwrap_or(&NONE)
+}
+
+fn link_issue(graph: &Graph, target: &Target, c: &Call, name: String) -> Issue {
+    Issue {
+        graph: graph.name.clone(),
+        what: "link".to_owned(),
+        name,
+        line: c.line,
+        col: c.col,
+        target: target.name.clone(),
+    }
+}
+
+/// The value of `Node.input`: that input of the first call to `Node`, nothing (a zone's result,
+/// which nothing takes) without one.
+fn elsewhere<'a>(links: &Links<'a>, calls: &Calls<'a>, node: &str, input: &str) -> Value<'a> {
+    let Some((c, ..)) = calls.0.iter().find(|(c, ..)| c.name.to_lowercase() == node) else {
+        return Value::Zone;
+    };
+    let args: Vec<(Option<&str>, Value)> = Links::call_args(c).collect();
+    get(&links.lowered(&c.name, &args), input).unwrap_or(Value::Default)
+}
+
+/// A call some rule takes as a whole speaks for the calls its pattern writes: whether each such
+/// call fits, and the calls its patterns write.
+fn whole_fits<'a>(
+    links: &Links<'a>,
+    calls: &Calls<'a>,
+    whole: &HashMap<&str, &[String]>,
+) -> (HashMap<usize, bool>, HashSet<usize>) {
+    let mut eaten = HashSet::new();
+    let mut fits = HashMap::new();
+    for (c, _, e) in &calls.0 {
+        let Some(feeds) = whole.get(c.name.as_str()) else {
+            continue;
+        };
+        if links.local.contains(&c.name) {
+            continue;
+        }
+        let mut st = State::default();
+        let ok = links.accepts(Value::Expr(e), feeds, false, &mut st);
+        fits.insert(call_id(c), ok);
+        if ok {
+            st.eaten.remove(&call_id(c));
+            eaten.extend(st.eaten);
+        }
+    }
+    (fits, eaten)
+}
+
+/// The inputs of a call a rule refuses, with what they hold.
+fn refused_inputs<'a>(
+    links: &Links<'a>,
+    c: &Call,
+    given: &[(&str, Value<'a>)],
+    mine: &HashMap<String, (&str, &[String])>,
+    st: &mut State<'a>,
+) -> Vec<(String, String)> {
+    let mut refused = Vec::new();
+    for (input, v) in given {
+        let Some((name, feeds)) = mine.get(&input.to_lowercase()).or_else(|| mine.get("*")) else {
+            continue;
+        };
+        if !links.accepts(*v, feeds, links.color(&c.name, input), st) {
+            let label = if *name == "*" { *input } else { *name };
+            refused.push((label.to_owned(), links.describe(*v)));
+        }
+    }
+    refused
+}
+
+/// The settings of a call a rule names and refuses: the value written in the brackets, else its
+/// default.
+fn refused_settings(
+    links: &Links,
+    c: &Call,
+    mine: &HashMap<String, (&str, &[String])>,
+) -> Vec<(String, String)> {
+    let mut refused = Vec::new();
+    let settings: BTreeMap<String, (&str, &Option<String>)> = links
+        .target
+        .settings
+        .get(&c.name)
+        .map(|s| {
+            s.iter()
+                .map(|(k, d)| (k.to_lowercase(), (k.as_str(), d)))
+                .collect()
+        })
+        .unwrap_or_default();
+    for (s, (setting, default)) in &settings {
+        let Some((name, feeds)) = mine.get(s) else {
+            continue;
+        };
+        match links.written(&c.name, &c.settings, setting) {
+            Some(v) => match links.word(v) {
+                Some(w) if takes(feeds, &w) => {}
+                Some(w) => refused.push(((*name).to_owned(), w)),
+                None => refused.push(((*name).to_owned(), links.describe(v))),
+            },
+            None => {
+                if !default.as_deref().is_some_and(|d| takes(feeds, d)) {
+                    let what = default.as_deref().unwrap_or("none").to_owned();
+                    refused.push(((*name).to_owned(), what));
+                }
+            }
+        }
+    }
+    refused
+}
+
+/// What a call's refused inputs do not count once the rules on several inputs together take them.
+fn lift_grouped<'a>(
+    links: &Links<'a>,
+    calls: &Calls<'a>,
+    given: &[(&str, Value<'a>)],
+    groups: &[(Vec<String>, &[String])],
+    refused: &mut Vec<(String, String)>,
+    st: &mut State<'a>,
+) {
+    let values: HashMap<String, Value> =
+        given.iter().map(|(i, v)| (i.to_lowercase(), *v)).collect();
+    for (inputs, feeds) in groups {
+        let together: Vec<Value> = inputs
+            .iter()
+            .map(|i| match i.split_once('.') {
+                Some((node, input)) => elsewhere(links, calls, node, input),
+                None => values.get(i).copied().unwrap_or(Value::Default),
+            })
+            .collect();
+        if refused
+            .iter()
+            .any(|(r, _)| inputs.contains(&r.to_lowercase()))
+            && links.group(&together, feeds, st)
+        {
+            refused.retain(|(r, _)| !inputs.contains(&r.to_lowercase()));
+        }
+    }
+}
+
+/// Of a node the destination reads once, it reads the last the material reaches, inputs in order
+/// (the first with once_first): the others.
+fn once_issues(
+    graph: &Graph,
+    links: &Links,
+    material: &Expr,
+    eaten: &HashSet<usize>,
+) -> Vec<Issue> {
+    let target = links.target;
+    let mut reached = Vec::new();
+    links.reach(material, &mut reached, &mut HashSet::new());
+    let mut out = Vec::new();
+    for node in &target.once {
+        let reach: Vec<&Call> = reached
+            .iter()
+            .filter(|c| &c.name == node && !eaten.contains(&call_id(c)))
+            .copied()
+            .collect();
+        let others = if target.once_first {
+            reach.get(1..).unwrap_or_default()
+        } else {
+            &reach[..reach.len().saturating_sub(1)]
+        };
+        for c in others {
+            out.push(link_issue(
+                graph,
+                target,
+                c,
+                format!("{node} (not the one read)"),
+            ));
+        }
+    }
+    out
 }
 
 fn link_issues_in(
@@ -3603,35 +3706,18 @@ fn link_issues_in(
     local: &HashSet<String>,
 ) -> Vec<Issue> {
     let (one, many, whole) = split(&target.rules);
-    let patterns: HashMap<String, Vec<Expr>> = target
-        .patterns
-        .iter()
-        .map(|(k, v)| (k.clone(), v.iter().filter_map(|t| expression(t)).collect()))
-        .collect();
+    let patterns = parsed_patterns(target);
     let output = material_output(graph, file);
     let mut values = HashMap::new();
     bound(&graph.body, &mut values);
-    let mut params = HashMap::new();
-    for p in &graph.params {
-        params.insert(p.name.clone(), p.type_name.as_str());
-        params.insert(key(&p.name), p.type_name.as_str());
-    }
-    // Where a setting by position goes: the enums of the target's version, else of the newest
-    // catalog of Blender
-    static NONE: BTreeMap<String, Enums> = BTreeMap::new();
-    let enums = if target.enums.is_empty() {
-        newest_enums()
-    } else {
-        &target.enums
-    };
     let links = Links {
         target,
         local,
         values,
-        params,
+        params: param_types(graph),
         vectors: target.vectors.iter().map(|v| v.to_lowercase()).collect(),
         patterns: &patterns,
-        enums: enums.get(&graph.kind).unwrap_or(&NONE),
+        enums: graph_enums(target, &graph.kind),
         held: output.is_some() && target.group_values == Some(false),
     };
     let mut calls = Calls(Vec::new());
@@ -3639,47 +3725,15 @@ fn link_issues_in(
     if let Some(e @ Expr::Call(c)) = &output {
         calls.0.push((c, None, e));
     }
-    let issue = |c: &Call, name: String| Issue {
-        graph: graph.name.clone(),
-        what: "link".to_owned(),
-        name,
-        line: c.line,
-        col: c.col,
-        target: target.name.clone(),
-    };
-    // The value of `Node.input`: that input of the first call to `Node`, nothing (a zone's
-    // result, which nothing takes) without one
-    let elsewhere = |node: &str, input: &str| -> Value {
-        let Some((c, ..)) = calls.0.iter().find(|(c, ..)| c.name.to_lowercase() == node) else {
-            return Value::Zone;
-        };
-        let args: Vec<(Option<&str>, Value)> = Links::call_args(c).collect();
-        get(&links.lowered(&c.name, &args), input).unwrap_or(Value::Default)
-    };
-    // A call some rule takes as a whole speaks for the calls its pattern writes
-    let mut eaten = HashSet::new();
-    let mut fits = HashMap::new();
-    for (c, _, e) in &calls.0 {
-        if let Some(feeds) = whole.get(c.name.as_str()) {
-            if local.contains(&c.name) {
-                continue;
-            }
-            let mut st = State::default();
-            let ok = links.accepts(Value::Expr(e), feeds, false, &mut st);
-            fits.insert(call_id(c), ok);
-            if ok {
-                st.eaten.remove(&call_id(c));
-                eaten.extend(st.eaten);
-            }
-        }
-    }
+    let (fits, mut eaten) = whole_fits(&links, &calls, &whole);
     let mut out = Vec::new();
     for (c, piped, e) in &calls.0 {
         if local.contains(&c.name) {
             continue;
         }
         if fits.get(&call_id(c)) == Some(&false) {
-            out.push((call_id(c), issue(c, links.describe(Value::Expr(e)))));
+            let name = links.describe(Value::Expr(e));
+            out.push((call_id(c), link_issue(graph, target, c, name)));
             continue;
         }
         let Some(mine) = one.get(c.name.as_str()) else {
@@ -3690,66 +3744,14 @@ fn link_issues_in(
             piped.map(|p| (None, Value::Expr(p))).into_iter().collect();
         args.extend(Links::call_args(c));
         let given = links.given(&c.name, &args);
-        let settings: BTreeMap<String, (&str, &Option<String>)> = target
-            .settings
-            .get(&c.name)
-            .map(|s| {
-                s.iter()
-                    .map(|(k, d)| (k.to_lowercase(), (k.as_str(), d)))
-                    .collect()
-            })
-            .unwrap_or_default();
-        let mut refused: Vec<(String, String)> = Vec::new();
-        for (input, v) in &given {
-            let Some((name, feeds)) = mine.get(&input.to_lowercase()).or_else(|| mine.get("*"))
-            else {
-                continue;
-            };
-            if !links.accepts(*v, feeds, links.color(&c.name, input), &mut st) {
-                let label = if *name == "*" { *input } else { *name };
-                refused.push((label.to_owned(), links.describe(*v)));
-            }
-        }
-        // A setting a rule names: the value written in the brackets, else its default
-        for (s, (setting, default)) in &settings {
-            let Some((name, feeds)) = mine.get(s) else {
-                continue;
-            };
-            match links.written(&c.name, &c.settings, setting) {
-                Some(v) => match links.word(v) {
-                    Some(w) if takes(feeds, &w) => {}
-                    Some(w) => refused.push(((*name).to_owned(), w)),
-                    None => refused.push(((*name).to_owned(), links.describe(v))),
-                },
-                None => {
-                    if !default.as_deref().is_some_and(|d| takes(feeds, d)) {
-                        let what = default.as_deref().unwrap_or("none").to_owned();
-                        refused.push(((*name).to_owned(), what));
-                    }
-                }
-            }
-        }
-        let values: HashMap<String, Value> =
-            given.iter().map(|(i, v)| (i.to_lowercase(), *v)).collect();
-        for (inputs, feeds) in many.get(c.name.as_str()).into_iter().flatten() {
-            let together: Vec<Value> = inputs
-                .iter()
-                .map(|i| match i.split_once('.') {
-                    Some((node, input)) => elsewhere(node, input),
-                    None => values.get(i).copied().unwrap_or(Value::Default),
-                })
-                .collect();
-            if refused
-                .iter()
-                .any(|(r, _)| inputs.contains(&r.to_lowercase()))
-                && links.group(&together, feeds, &mut st)
-            {
-                refused.retain(|(r, _)| !inputs.contains(&r.to_lowercase()));
-            }
-        }
+        let mut refused = refused_inputs(&links, c, &given, mine, &mut st);
+        refused.extend(refused_settings(&links, c, mine));
+        let groups = many.get(c.name.as_str()).map_or(&[][..], |g| g.as_slice());
+        lift_grouped(&links, &calls, &given, groups, &mut refused, &mut st);
         eaten.extend(st.eaten);
         for (input, what) in refused {
-            out.push((call_id(c), issue(c, format!("{}.{input} ← {what}", c.name))));
+            let name = format!("{}.{input} ← {what}", c.name);
+            out.push((call_id(c), link_issue(graph, target, c, name)));
         }
     }
     let mut out: Vec<Issue> = out
@@ -3757,26 +3759,8 @@ fn link_issues_in(
         .filter(|(k, _)| !eaten.contains(k))
         .map(|(_, i)| i)
         .collect();
-    // Of a node the destination reads once, it reads the last the material reaches, inputs in order
-    // (the first with once_first)
     if let Some(e) = &output {
-        let mut reached = Vec::new();
-        links.reach(e, &mut reached, &mut HashSet::new());
-        for node in &target.once {
-            let reach: Vec<&Call> = reached
-                .iter()
-                .filter(|c| &c.name == node && !eaten.contains(&call_id(c)))
-                .copied()
-                .collect();
-            let others = if target.once_first {
-                reach.get(1..).unwrap_or_default()
-            } else {
-                &reach[..reach.len().saturating_sub(1)]
-            };
-            for c in others {
-                out.push(issue(c, format!("{node} (not the one read)")));
-            }
-        }
+        out.extend(once_issues(graph, &links, e, &eaten));
     }
     out
 }
@@ -3979,31 +3963,9 @@ fn rename_expr(e: &mut Expr, tr: &Translator, bridged: &mut Bridged) {
             }
             rename_args(&mut c.args, tr, bridged);
         }
-        Expr::BinOp(b) => {
-            rename_expr(&mut b.left, tr, bridged);
-            rename_expr(&mut b.right, tr, bridged);
-        }
-        Expr::Neg(n) => rename_expr(&mut n.value, tr, bridged),
-        Expr::Not(n) => rename_expr(&mut n.value, tr, bridged),
-        Expr::Cond(c) => {
-            rename_expr(&mut c.cond, tr, bridged);
-            rename_expr(&mut c.then, tr, bridged);
-            rename_expr(&mut c.orelse, tr, bridged);
-        }
-        Expr::Pipe(p) => {
-            rename_expr(&mut p.left, tr, bridged);
-            rename_expr(&mut p.call, tr, bridged);
-        }
-        Expr::Member(m) => rename_expr(&mut m.target, tr, bridged),
-        Expr::Tuple(t) => {
-            for i in &mut t.items {
-                rename_expr(i, tr, bridged);
-            }
-        }
-        Expr::With(_) | Expr::Match(_) => parts_mut(e)
+        _ => children_mut(e)
             .into_iter()
             .for_each(|x| rename_expr(x, tr, bridged)),
-        Expr::Number(_) | Expr::String(_) | Expr::Bool(_) | Expr::Ref(_) => {}
     }
 }
 
