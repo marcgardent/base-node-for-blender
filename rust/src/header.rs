@@ -16,7 +16,7 @@ use std::collections::{HashMap, HashSet};
 use serde::Serialize;
 
 use base_node::ast::{flatten, key, AssignValue, Expr, File, Graph, ReturnValue, Stmt};
-use base_node::header::{read_head_by, unquote, unquoted};
+use base_node::header::{read_head_by, unquote, unquoted, Directive};
 use base_node::{parse, BnError, Diagnostic};
 
 use crate::parts::parts;
@@ -174,6 +174,171 @@ pub fn header(source: &str, filename: &str) -> Result<Header, BnError> {
     header_of(source, filename, &file)
 }
 
+/// The diagnostics a header collects, each in the file it reads.
+struct Errors<'a> {
+    filename: &'a str,
+    diagnostics: Vec<Diagnostic>,
+}
+
+impl Errors<'_> {
+    fn at(&mut self, line: usize, col: usize, message: String) {
+        self.diagnostics.push(Diagnostic {
+            filename: self.filename.to_owned(),
+            line,
+            col,
+            message,
+        });
+    }
+
+    /// Whether a directive of the file, written on `line`, is already in error.
+    fn told(&self, line: Option<usize>) -> bool {
+        self.diagnostics.iter().any(|x| Some(x.line) == line)
+    }
+}
+
+/// The graph a directive (`@example`, `@modifier`) names: the last of the candidates when it is
+/// not written, none (and a diagnostic) when what it names is no graph of the file or not a
+/// candidate.
+fn pick_graph(
+    errors: &mut Errors,
+    file: &File,
+    directive: Option<&Directive>,
+    kind: &str,
+    candidates: &[String],
+    shape: &str,
+) -> Option<String> {
+    let Some(d) = directive else {
+        // The last graph is the file's main one.
+        return candidates.last().cloned();
+    };
+    let Some(name) = unquote(&d.value) else {
+        let message = format!(
+            "@{kind} {}: a graph's name, quoted, or a bare identifier",
+            d.value
+        );
+        errors.at(d.line, d.col, message);
+        return None;
+    };
+    let graph = if file.graphs.iter().any(|g| g.name == name) {
+        Some(name.clone())
+    } else {
+        file.graphs
+            .iter()
+            .rev()
+            .find(|g| key(&g.name) == key(&name))
+            .map(|g| g.name.clone())
+    };
+    let Some(graph) = graph else {
+        let message = format!("@{kind} '{name}': no graph of that name in this file");
+        errors.at(d.line, d.col, message);
+        return None;
+    };
+    if !candidates.contains(&graph) {
+        errors.at(d.line, d.col, format!("@{kind} '{name}': {shape}"));
+        return None;
+    }
+    Some(graph)
+}
+
+/// The mesh `@mesh` names, the default one when it is not written or not one of [`MESHES`].
+fn read_mesh(errors: &mut Errors, directive: Option<&Directive>, default: String) -> String {
+    let Some(d) = directive else {
+        return default;
+    };
+    let mesh = unquoted(&d.value);
+    if MESHES.contains(&mesh.as_str()) {
+        return mesh;
+    }
+    let message = format!("@mesh '{}': one of {}", d.value, MESHES.join(", "));
+    errors.at(d.line, d.col, message);
+    default
+}
+
+/// What `@offer` lists, once each, a word that is not an offer in error.
+fn offered_words<'d>(errors: &mut Errors, d: &'d Directive) -> Vec<&'d str> {
+    let mut offered: Vec<&str> = Vec::new();
+    let mut at = d.col;
+    for part in d.value.split(',') {
+        let word = part.trim();
+        let lead = part.chars().count() - part.trim_start().chars().count();
+        let where_ = at + lead;
+        at += part.chars().count() + 1;
+        if !OFFERS.contains(&word) {
+            let message = format!("@offer '{word}': one of {}", OFFERS.join(", "));
+            errors.at(d.line, where_, message);
+        } else if !offered.contains(&word) {
+            offered.push(word);
+        }
+    }
+    offered
+}
+
+/// Whether `word`, offered, has what it needs: false with the directive that would give it and
+/// what is missing.
+fn lacks(
+    h: &Header,
+    example: &Option<String>,
+    modifier: &Option<String>,
+    word: &str,
+) -> Option<(&'static str, &'static str)> {
+    match word {
+        "library" if h.module.is_none() => {
+            Some(("module", "there is no @module to install the file as"))
+        }
+        "example" if example.is_none() => Some((
+            "example",
+            "no geometry graph nobody calls makes its own geometry",
+        )),
+        "modifier" if modifier.is_none() => Some((
+            "modifier",
+            "no geometry graph nobody calls has Geometry as first input and output",
+        )),
+        _ => None,
+    }
+}
+
+/// The offer a file writes: its words, each checked against the file's graphs.
+fn written_offer(
+    errors: &mut Errors,
+    d: &Directive,
+    h: &Header,
+    example: &Option<String>,
+    modifier: &Option<String>,
+) -> Vec<String> {
+    let offered = offered_words(errors, d);
+    let mut missing = Vec::new();
+    for word in &offered {
+        if let Some((source, message)) = lacks(h, example, modifier, word) {
+            // A directive already in error says why: once is enough.
+            if !errors.told(h.lines.get(source).copied()) {
+                missing.push(format!("@offer {word}: {message}"));
+            }
+        }
+    }
+    for message in missing {
+        errors.at(d.line, d.col, message);
+    }
+    OFFERS
+        .iter()
+        .filter(|o| offered.contains(o))
+        .map(|o| o.to_string())
+        .collect()
+}
+
+/// The offer of a file that writes none: what it can do.
+fn inferred_offer(h: &Header, example: &Option<String>, modifier: &Option<String>) -> Vec<String> {
+    [
+        ("library", h.module.is_some()),
+        ("groups", true),
+        ("example", example.is_some()),
+        ("modifier", modifier.is_some()),
+    ]
+    .iter()
+    .filter(|(_, ok)| *ok)
+    .map(|(o, _)| o.to_string())
+    .collect()
+}
+
 /// The checked header of a source whose syntax tree `file` the caller has already.
 pub fn header_of(source: &str, filename: &str, file: &File) -> Result<Header, BnError> {
     let head = read_head_by(source, filename, &promise_refusal, &KNOWN);
@@ -189,149 +354,40 @@ pub fn header_of(source: &str, filename: &str, file: &File) -> Result<Header, Bn
         lines: core.lines,
         ..Header::default()
     };
-    let get = |name: &str| head.get(name).cloned();
-    let mut diags: Vec<Diagnostic> = head.diagnostics.clone();
-    let error = |diags: &mut Vec<Diagnostic>, line: usize, col: usize, message: String| {
-        diags.push(Diagnostic {
-            filename: filename.to_owned(),
-            line,
-            col,
-            message,
-        });
+    let mut errors = Errors {
+        filename,
+        diagnostics: head.diagnostics.clone(),
     };
-
-    if let Some(d) = get("mesh") {
-        let mesh = unquoted(&d.value);
-        if MESHES.contains(&mesh.as_str()) {
-            h.mesh = mesh;
-        } else {
-            let message = format!("@mesh '{}': one of {}", d.value, MESHES.join(", "));
-            error(&mut diags, d.line, d.col, message);
-        }
-    }
-
+    h.mesh = read_mesh(&mut errors, head.get("mesh"), h.mesh);
     (h.examples, h.modifiers) = shapes(file);
-    let by_key: HashMap<String, String> = file
-        .graphs
-        .iter()
-        .map(|g| (key(&g.name), g.name.clone()))
-        .collect();
-    let pick = |diags: &mut Vec<Diagnostic>, kind: &str, candidates: &[String], shape: &str| {
-        let Some(d) = get(kind) else {
-            // The last graph is the file's main one.
-            return candidates.last().cloned();
-        };
-        let Some(name) = unquote(&d.value) else {
-            let message = format!(
-                "@{kind} {}: a graph's name, quoted, or a bare identifier",
-                d.value
-            );
-            error(diags, d.line, d.col, message);
-            return None;
-        };
-        let graph = if file.graphs.iter().any(|g| g.name == name) {
-            Some(name.clone())
-        } else {
-            by_key.get(&key(&name)).cloned()
-        };
-        let Some(graph) = graph else {
-            let message = format!("@{kind} '{name}': no graph of that name in this file");
-            error(diags, d.line, d.col, message);
-            return None;
-        };
-        if !candidates.contains(&graph) {
-            error(diags, d.line, d.col, format!("@{kind} '{name}': {shape}"));
-            return None;
-        }
-        Some(graph)
-    };
-    let examples = h.examples.clone();
-    let modifiers = h.modifiers.clone();
-    let example = pick(
-        &mut diags,
+    let example = pick_graph(
+        &mut errors,
+        file,
+        head.get("example"),
         "example",
-        &examples,
+        &h.examples,
         "not a geometry graph nobody calls that makes its own geometry (a Geometry output, no Geometry input)",
     );
-    let modifier = pick(
-        &mut diags,
+    let modifier = pick_graph(
+        &mut errors,
+        file,
+        head.get("modifier"),
         "modifier",
-        &modifiers,
+        &h.modifiers,
         "not a modifier: a geometry graph nobody calls whose first input and output are Geometry",
     );
-
-    if let Some(d) = get("offer") {
-        h.offer_written = true;
-        let mut offered: Vec<&str> = Vec::new();
-        let mut at = d.col;
-        for part in d.value.split(',') {
-            let word = part.trim();
-            let lead = part.chars().count() - part.trim_start().chars().count();
-            let where_ = at + lead;
-            at += part.chars().count() + 1;
-            if !OFFERS.contains(&word) {
-                let message = format!("@offer '{word}': one of {}", OFFERS.join(", "));
-                error(&mut diags, d.line, where_, message);
-            } else if !offered.contains(&word) {
-                offered.push(word);
-            }
+    match head.get("offer") {
+        Some(d) => {
+            h.offer_written = true;
+            h.offer = written_offer(&mut errors, d, &h, &example, &modifier);
         }
-        let why = |word: &str| -> Option<(bool, &str, &str)> {
-            Some(match word {
-                "library" => (
-                    h.module.is_some(),
-                    "module",
-                    "there is no @module to install the file as",
-                ),
-                "example" => (
-                    example.is_some(),
-                    "example",
-                    "no geometry graph nobody calls makes its own geometry",
-                ),
-                "modifier" => (
-                    modifier.is_some(),
-                    "modifier",
-                    "no geometry graph nobody calls has Geometry as first input and output",
-                ),
-                _ => return None,
-            })
-        };
-        let mut missing = Vec::new();
-        for word in &offered {
-            if let Some((false, source, message)) = why(word) {
-                // A directive already in error says why: once is enough.
-                let line = h.lines.get(source).copied();
-                let told = diags.iter().any(|x| Some(x.line) == line);
-                if !told {
-                    missing.push(format!("@offer {word}: {message}"));
-                }
-            }
-        }
-        for message in missing {
-            error(&mut diags, d.line, d.col, message);
-        }
-        h.offer = OFFERS
-            .iter()
-            .filter(|o| offered.contains(o))
-            .map(|o| o.to_string())
-            .collect();
-    } else {
-        h.offer = [
-            ("library", h.module.is_some()),
-            ("groups", true),
-            ("example", example.is_some()),
-            ("modifier", modifier.is_some()),
-        ]
-        .iter()
-        .filter(|(_, ok)| *ok)
-        .map(|(o, _)| o.to_string())
-        .collect();
+        None => h.offer = inferred_offer(&h, &example, &modifier),
     }
     h.example = example.filter(|_| h.offer.iter().any(|o| o == "example"));
     h.modifier = modifier.filter(|_| h.offer.iter().any(|o| o == "modifier"));
-    if diags.is_empty() {
+    if errors.diagnostics.is_empty() {
         Ok(h)
     } else {
-        Err(BnError::from_diagnostics(diags))
+        Err(BnError::from_diagnostics(errors.diagnostics))
     }
 }

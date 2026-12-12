@@ -3596,6 +3596,209 @@ fn ternaries(e: &mut Expr, geometry: bool) {
     });
 }
 
+/// The expressions of each pattern of the target, parsed.
+fn parsed_patterns(target: &Target) -> HashMap<String, Vec<Expr>> {
+    target
+        .patterns
+        .iter()
+        .map(|(k, v)| (k.clone(), v.iter().filter_map(|t| expression(t)).collect()))
+        .collect()
+}
+
+/// The type of each parameter of the graph, by its name and its key.
+fn param_types(graph: &Graph) -> HashMap<String, &str> {
+    let mut params = HashMap::new();
+    for p in &graph.params {
+        params.insert(p.name.clone(), p.type_name.as_str());
+        params.insert(key(&p.name), p.type_name.as_str());
+    }
+    params
+}
+
+/// Where a setting by position goes: the enums of the target's version, else of the newest
+/// catalog of Blender.
+fn graph_enums<'t>(target: &'t Target, kind: &str) -> &'t BTreeMap<String, Enums> {
+    static NONE: BTreeMap<String, Enums> = BTreeMap::new();
+    let enums = if target.enums.is_empty() {
+        newest_enums()
+    } else {
+        &target.enums
+    };
+    enums.get(kind).unwrap_or(&NONE)
+}
+
+fn link_issue(graph: &Graph, target: &Target, c: &Call, name: String) -> Issue {
+    Issue {
+        graph: graph.name.clone(),
+        what: "link".to_owned(),
+        name,
+        line: c.line,
+        col: c.col,
+        target: target.name.clone(),
+    }
+}
+
+/// The value of `Node.input`: that input of the first call to `Node`, nothing (a zone's result,
+/// which nothing takes) without one.
+fn elsewhere<'a>(links: &Links<'a>, calls: &Calls<'a>, node: &str, input: &str) -> Value<'a> {
+    let Some((c, ..)) = calls.0.iter().find(|(c, ..)| c.name.to_lowercase() == node) else {
+        return Value::Zone;
+    };
+    let args: Vec<(Option<&str>, Value)> = Links::call_args(c).collect();
+    get(&links.lowered(&c.name, &args), input).unwrap_or(Value::Default)
+}
+
+/// A call some rule takes as a whole speaks for the calls its pattern writes: whether each such
+/// call fits, and the calls its patterns write.
+fn whole_fits<'a>(
+    links: &Links<'a>,
+    calls: &Calls<'a>,
+    whole: &HashMap<&str, &[String]>,
+) -> (HashMap<usize, bool>, HashSet<usize>) {
+    let mut eaten = HashSet::new();
+    let mut fits = HashMap::new();
+    for (c, _, e) in &calls.0 {
+        let Some(feeds) = whole.get(c.name.as_str()) else {
+            continue;
+        };
+        if links.local.contains(&c.name) {
+            continue;
+        }
+        let mut st = State::default();
+        let ok = links.accepts(Value::Expr(e), feeds, false, &mut st);
+        fits.insert(call_id(c), ok);
+        if ok {
+            st.eaten.remove(&call_id(c));
+            eaten.extend(st.eaten);
+        }
+    }
+    (fits, eaten)
+}
+
+/// The inputs of a call a rule refuses, with what they hold.
+fn refused_inputs<'a>(
+    links: &Links<'a>,
+    c: &Call,
+    given: &[(&str, Value<'a>)],
+    mine: &HashMap<String, (&str, &[String])>,
+    st: &mut State<'a>,
+) -> Vec<(String, String)> {
+    let mut refused = Vec::new();
+    for (input, v) in given {
+        let Some((name, feeds)) = mine.get(&input.to_lowercase()).or_else(|| mine.get("*")) else {
+            continue;
+        };
+        if !links.accepts(*v, feeds, links.color(&c.name, input), st) {
+            let label = if *name == "*" { *input } else { *name };
+            refused.push((label.to_owned(), links.describe(*v)));
+        }
+    }
+    refused
+}
+
+/// The settings of a call a rule names and refuses: the value written in the brackets, else its
+/// default.
+fn refused_settings(
+    links: &Links,
+    c: &Call,
+    mine: &HashMap<String, (&str, &[String])>,
+) -> Vec<(String, String)> {
+    let mut refused = Vec::new();
+    let settings: BTreeMap<String, (&str, &Option<String>)> = links
+        .target
+        .settings
+        .get(&c.name)
+        .map(|s| {
+            s.iter()
+                .map(|(k, d)| (k.to_lowercase(), (k.as_str(), d)))
+                .collect()
+        })
+        .unwrap_or_default();
+    for (s, (setting, default)) in &settings {
+        let Some((name, feeds)) = mine.get(s) else {
+            continue;
+        };
+        match links.written(&c.name, &c.settings, setting) {
+            Some(v) => match links.word(v) {
+                Some(w) if takes(feeds, &w) => {}
+                Some(w) => refused.push(((*name).to_owned(), w)),
+                None => refused.push(((*name).to_owned(), links.describe(v))),
+            },
+            None => {
+                if !default.as_deref().is_some_and(|d| takes(feeds, d)) {
+                    let what = default.as_deref().unwrap_or("none").to_owned();
+                    refused.push(((*name).to_owned(), what));
+                }
+            }
+        }
+    }
+    refused
+}
+
+/// What a call's refused inputs do not count once the rules on several inputs together take them.
+fn lift_grouped<'a>(
+    links: &Links<'a>,
+    calls: &Calls<'a>,
+    given: &[(&str, Value<'a>)],
+    groups: &[(Vec<String>, &[String])],
+    refused: &mut Vec<(String, String)>,
+    st: &mut State<'a>,
+) {
+    let values: HashMap<String, Value> =
+        given.iter().map(|(i, v)| (i.to_lowercase(), *v)).collect();
+    for (inputs, feeds) in groups {
+        let together: Vec<Value> = inputs
+            .iter()
+            .map(|i| match i.split_once('.') {
+                Some((node, input)) => elsewhere(links, calls, node, input),
+                None => values.get(i).copied().unwrap_or(Value::Default),
+            })
+            .collect();
+        if refused
+            .iter()
+            .any(|(r, _)| inputs.contains(&r.to_lowercase()))
+            && links.group(&together, feeds, st)
+        {
+            refused.retain(|(r, _)| !inputs.contains(&r.to_lowercase()));
+        }
+    }
+}
+
+/// Of a node the destination reads once, it reads the last the material reaches, inputs in order
+/// (the first with once_first): the others.
+fn once_issues(
+    graph: &Graph,
+    links: &Links,
+    material: &Expr,
+    eaten: &HashSet<usize>,
+) -> Vec<Issue> {
+    let target = links.target;
+    let mut reached = Vec::new();
+    links.reach(material, &mut reached, &mut HashSet::new());
+    let mut out = Vec::new();
+    for node in &target.once {
+        let reach: Vec<&Call> = reached
+            .iter()
+            .filter(|c| &c.name == node && !eaten.contains(&call_id(c)))
+            .copied()
+            .collect();
+        let others = if target.once_first {
+            reach.get(1..).unwrap_or_default()
+        } else {
+            &reach[..reach.len().saturating_sub(1)]
+        };
+        for c in others {
+            out.push(link_issue(
+                graph,
+                target,
+                c,
+                format!("{node} (not the one read)"),
+            ));
+        }
+    }
+    out
+}
+
 fn link_issues_in(
     graph: &Graph,
     file: Option<&File>,
@@ -3603,35 +3806,18 @@ fn link_issues_in(
     local: &HashSet<String>,
 ) -> Vec<Issue> {
     let (one, many, whole) = split(&target.rules);
-    let patterns: HashMap<String, Vec<Expr>> = target
-        .patterns
-        .iter()
-        .map(|(k, v)| (k.clone(), v.iter().filter_map(|t| expression(t)).collect()))
-        .collect();
+    let patterns = parsed_patterns(target);
     let output = material_output(graph, file);
     let mut values = HashMap::new();
     bound(&graph.body, &mut values);
-    let mut params = HashMap::new();
-    for p in &graph.params {
-        params.insert(p.name.clone(), p.type_name.as_str());
-        params.insert(key(&p.name), p.type_name.as_str());
-    }
-    // Where a setting by position goes: the enums of the target's version, else of the newest
-    // catalog of Blender
-    static NONE: BTreeMap<String, Enums> = BTreeMap::new();
-    let enums = if target.enums.is_empty() {
-        newest_enums()
-    } else {
-        &target.enums
-    };
     let links = Links {
         target,
         local,
         values,
-        params,
+        params: param_types(graph),
         vectors: target.vectors.iter().map(|v| v.to_lowercase()).collect(),
         patterns: &patterns,
-        enums: enums.get(&graph.kind).unwrap_or(&NONE),
+        enums: graph_enums(target, &graph.kind),
         held: output.is_some() && target.group_values == Some(false),
     };
     let mut calls = Calls(Vec::new());
@@ -3639,47 +3825,15 @@ fn link_issues_in(
     if let Some(e @ Expr::Call(c)) = &output {
         calls.0.push((c, None, e));
     }
-    let issue = |c: &Call, name: String| Issue {
-        graph: graph.name.clone(),
-        what: "link".to_owned(),
-        name,
-        line: c.line,
-        col: c.col,
-        target: target.name.clone(),
-    };
-    // The value of `Node.input`: that input of the first call to `Node`, nothing (a zone's
-    // result, which nothing takes) without one
-    let elsewhere = |node: &str, input: &str| -> Value {
-        let Some((c, ..)) = calls.0.iter().find(|(c, ..)| c.name.to_lowercase() == node) else {
-            return Value::Zone;
-        };
-        let args: Vec<(Option<&str>, Value)> = Links::call_args(c).collect();
-        get(&links.lowered(&c.name, &args), input).unwrap_or(Value::Default)
-    };
-    // A call some rule takes as a whole speaks for the calls its pattern writes
-    let mut eaten = HashSet::new();
-    let mut fits = HashMap::new();
-    for (c, _, e) in &calls.0 {
-        if let Some(feeds) = whole.get(c.name.as_str()) {
-            if local.contains(&c.name) {
-                continue;
-            }
-            let mut st = State::default();
-            let ok = links.accepts(Value::Expr(e), feeds, false, &mut st);
-            fits.insert(call_id(c), ok);
-            if ok {
-                st.eaten.remove(&call_id(c));
-                eaten.extend(st.eaten);
-            }
-        }
-    }
+    let (fits, mut eaten) = whole_fits(&links, &calls, &whole);
     let mut out = Vec::new();
     for (c, piped, e) in &calls.0 {
         if local.contains(&c.name) {
             continue;
         }
         if fits.get(&call_id(c)) == Some(&false) {
-            out.push((call_id(c), issue(c, links.describe(Value::Expr(e)))));
+            let name = links.describe(Value::Expr(e));
+            out.push((call_id(c), link_issue(graph, target, c, name)));
             continue;
         }
         let Some(mine) = one.get(c.name.as_str()) else {
@@ -3690,66 +3844,14 @@ fn link_issues_in(
             piped.map(|p| (None, Value::Expr(p))).into_iter().collect();
         args.extend(Links::call_args(c));
         let given = links.given(&c.name, &args);
-        let settings: BTreeMap<String, (&str, &Option<String>)> = target
-            .settings
-            .get(&c.name)
-            .map(|s| {
-                s.iter()
-                    .map(|(k, d)| (k.to_lowercase(), (k.as_str(), d)))
-                    .collect()
-            })
-            .unwrap_or_default();
-        let mut refused: Vec<(String, String)> = Vec::new();
-        for (input, v) in &given {
-            let Some((name, feeds)) = mine.get(&input.to_lowercase()).or_else(|| mine.get("*"))
-            else {
-                continue;
-            };
-            if !links.accepts(*v, feeds, links.color(&c.name, input), &mut st) {
-                let label = if *name == "*" { *input } else { *name };
-                refused.push((label.to_owned(), links.describe(*v)));
-            }
-        }
-        // A setting a rule names: the value written in the brackets, else its default
-        for (s, (setting, default)) in &settings {
-            let Some((name, feeds)) = mine.get(s) else {
-                continue;
-            };
-            match links.written(&c.name, &c.settings, setting) {
-                Some(v) => match links.word(v) {
-                    Some(w) if takes(feeds, &w) => {}
-                    Some(w) => refused.push(((*name).to_owned(), w)),
-                    None => refused.push(((*name).to_owned(), links.describe(v))),
-                },
-                None => {
-                    if !default.as_deref().is_some_and(|d| takes(feeds, d)) {
-                        let what = default.as_deref().unwrap_or("none").to_owned();
-                        refused.push(((*name).to_owned(), what));
-                    }
-                }
-            }
-        }
-        let values: HashMap<String, Value> =
-            given.iter().map(|(i, v)| (i.to_lowercase(), *v)).collect();
-        for (inputs, feeds) in many.get(c.name.as_str()).into_iter().flatten() {
-            let together: Vec<Value> = inputs
-                .iter()
-                .map(|i| match i.split_once('.') {
-                    Some((node, input)) => elsewhere(node, input),
-                    None => values.get(i).copied().unwrap_or(Value::Default),
-                })
-                .collect();
-            if refused
-                .iter()
-                .any(|(r, _)| inputs.contains(&r.to_lowercase()))
-                && links.group(&together, feeds, &mut st)
-            {
-                refused.retain(|(r, _)| !inputs.contains(&r.to_lowercase()));
-            }
-        }
+        let mut refused = refused_inputs(&links, c, &given, mine, &mut st);
+        refused.extend(refused_settings(&links, c, mine));
+        let groups = many.get(c.name.as_str()).map_or(&[][..], |g| g.as_slice());
+        lift_grouped(&links, &calls, &given, groups, &mut refused, &mut st);
         eaten.extend(st.eaten);
         for (input, what) in refused {
-            out.push((call_id(c), issue(c, format!("{}.{input} ← {what}", c.name))));
+            let name = format!("{}.{input} ← {what}", c.name);
+            out.push((call_id(c), link_issue(graph, target, c, name)));
         }
     }
     let mut out: Vec<Issue> = out
@@ -3757,26 +3859,8 @@ fn link_issues_in(
         .filter(|(k, _)| !eaten.contains(k))
         .map(|(_, i)| i)
         .collect();
-    // Of a node the destination reads once, it reads the last the material reaches, inputs in order
-    // (the first with once_first)
     if let Some(e) = &output {
-        let mut reached = Vec::new();
-        links.reach(e, &mut reached, &mut HashSet::new());
-        for node in &target.once {
-            let reach: Vec<&Call> = reached
-                .iter()
-                .filter(|c| &c.name == node && !eaten.contains(&call_id(c)))
-                .copied()
-                .collect();
-            let others = if target.once_first {
-                reach.get(1..).unwrap_or_default()
-            } else {
-                &reach[..reach.len().saturating_sub(1)]
-            };
-            for c in others {
-                out.push(issue(c, format!("{node} (not the one read)")));
-            }
-        }
+        out.extend(once_issues(graph, &links, e, &eaten));
     }
     out
 }
