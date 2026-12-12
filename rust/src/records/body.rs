@@ -749,19 +749,19 @@ impl<'a> Body<'a> {
     }
 
     /// A call that builds a value rather than calls a graph: a record (`Name(…)`, no settings or
-    /// outputs written) or a case of an enum (`Enum::case`). The call back when it is neither.
+    /// outputs written) or a case of an enum (`Enum::case`); none when it is neither.
     fn construction(
         &mut self,
-        c: Call,
+        c: &Call,
         at: At,
         unwritten: bool,
         bindings: &Bindings,
-    ) -> Result<(Expr, Found), Call> {
+    ) -> Option<(Expr, Found)> {
         if let Some(decl) = self.scope.find_record(&c.name).filter(|_| unwritten) {
             let shape = Shape::of(&decl);
             self.scope.bundle(&shape, at.line, at.col);
-            let items = self.items(shape.fields(), c.args, at, decl.name(), bindings);
-            return Ok((
+            let items = self.items(shape.fields(), c.args.clone(), at, decl.name(), bindings);
+            return Some((
                 at.call("CombineBundle", items, None, None),
                 Found::Shape(shape),
             ));
@@ -769,10 +769,10 @@ impl<'a> Body<'a> {
         if let Some((owner, case)) = c.name.rsplit_once("::") {
             if let Some(decl) = self.scope.find_enum(owner) {
                 let case = case.to_owned();
-                return Ok(self.case(&decl, &case, Expr::Call(c), bindings));
+                return Some(self.case(&decl, &case, Expr::Call(c.clone()), bindings));
             }
         }
-        Err(c)
+        None
     }
 
     fn call(&mut self, mut c: Call, bindings: &Bindings, piped: Option<&Found>) -> (Expr, Found) {
@@ -780,9 +780,8 @@ impl<'a> Body<'a> {
         let unwritten = c.settings.is_empty() && c.outputs.is_none();
         let own = self.signatures.contains_key(&c.name);
         if piped.is_none() && !own {
-            match self.construction(c, at, unwritten, bindings) {
-                Ok(built) => return built,
-                Err(back) => c = back,
+            if let Some(built) = self.construction(&c, at, unwritten, bindings) {
+                return built;
             }
         }
         let callee = self
