@@ -5,7 +5,8 @@ and what the file offers when it is dropped on Blender.
     // @offer library, groups
 
 `@target` names targets of targets/ (`blender@5.3 gltf`: a target, a version of it, a variant; an
-alias such as `blender@latest` is the command line's, not a text's); `@offer`, `@example`, `@modifier` and `@mesh` tell the add-on
+alias such as `blender@latest` is the command line's, not a text's); `@blender` the version of Blender
+the text was written with, whose defaults the values it leaves out are (`@blender 4.5`, written.py); `@offer`, `@example`, `@modifier` and `@mesh` tell the add-on
 what it may do with the file (see `OFFERS`), and are checked against its graphs.
 """
 
@@ -15,12 +16,13 @@ from dataclasses import dataclass, field, fields, is_dataclass
 
 from ._core import BnError, CoreHeader, Diagnostic, ast, key, parse, read_head, unquote, unquoted
 from .targets import promise_refusal
+from .written import refusal
 
 # What a dropped file may be used for, in the order a dialog lists them
 OFFERS = ("library", "groups", "example", "modifier")
 # The mesh `modifier` makes when no object takes the modifier
 MESHES = ("cube", "plane", "sphere", "cylinder", "grid")
-KNOWN = ("offer", "example", "modifier", "mesh")
+KNOWN = ("offer", "example", "modifier", "mesh", "blender")
 
 
 @dataclass
@@ -36,6 +38,9 @@ class Header(CoreHeader):
     example: str | None = None
     modifier: str | None = None
     mesh: str = "cube"
+    # The version of Blender the text was written with (`@blender 4.5`): what the values it leaves out
+    # are (written.py). None when not written: those of the Blender that builds it
+    blender: str | None = None
     examples: list = field(default_factory=list)
     modifiers: list = field(default_factory=list)
 
@@ -97,6 +102,14 @@ def header(source, filename="<text>", file=None):
 
     def error(line, col, message):
         diags.append(Diagnostic(filename, line, col, message))
+
+    value, line, col = get("blender")
+    if value is not None:
+        why = refusal(unquoted(value))
+        if why is None:
+            h.blender = unquoted(value)
+        else:
+            error(line, col, f"@blender '{unquoted(value)}': {why}")
 
     value, line, col = get("mesh")
     if value is not None:

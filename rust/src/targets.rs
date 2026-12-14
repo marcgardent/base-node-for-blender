@@ -834,6 +834,11 @@ fn listed(hint: Option<String>) -> String {
     said
 }
 
+/// The newest version of Blender there is a catalog of: `5.3`.
+pub fn latest_catalog() -> Option<String> {
+    blender().versions.last().cloned()
+}
+
 /// Why a text may not promise `name` in its `@target`, none when it may: what follows
 /// `@target '<name>': ` in the message. An alias is the command line's.
 pub fn promise_refusal(name: &str) -> Option<String> {

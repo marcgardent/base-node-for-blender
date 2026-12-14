@@ -57,6 +57,15 @@ class BackendSchema:
         variant = _variant(entry, props) or {}
         return _sockets(variant.get("inputs", entry["inputs"])), _sockets(variant.get("outputs", entry["outputs"]))
 
+    def defaults(self, kind, spec, props):
+        """What a new node holds once `props` are set, as host/schema.py answers it in Blender:
+        ({input identifier: value}, {setting: value})."""
+        entry = self.entries[kind][spec.name]
+        variant = _variant(entry, props) or {}
+        values = {i.get("identifier", i["key"]): i["default"] for i in variant.get("inputs", entry["inputs"])
+                  if i.get("default") is not None}
+        return values, {s["name"]: s["default"] for s in entry["settings"] if s.get("default") is not None}
+
     def groups(self, kind):
         return {}
 

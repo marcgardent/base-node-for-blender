@@ -34,6 +34,8 @@ base_node_blender = [
   "_targets/blender/*.json", "_targets/blender/*/*.json",
   # What each version of Blender reported of its nodes: their sockets, for base-node fmt --names
   "_targets/backends/*.json",
+  # What a new node holds in each version of Blender: what a text that says `// @blender` leaves out
+  "_targets/defaults/*.json",
 ]
 
 [tool.pytest.ini_options]

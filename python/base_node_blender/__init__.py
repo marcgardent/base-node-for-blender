@@ -10,6 +10,7 @@ from .targets import (Inference, Issue, Target, check_target, check_targets, inf
                       target_names, translate, variant_names)
 from .lints import deprecations, precision_warnings
 from .modules import check
+from .written import version_of
 
 # The version of this library, of its standard library (stdlib/manifest.json) and of the add-on: its
 # own. The core's is base_node.__version__, the one the distribution needs (base-node==…)
@@ -24,7 +25,7 @@ def compile_source(source, schema, filename="<text>", load=None, warnings=None):
     of a valid source are added to: see modules.check.
     """
     try:
-        return check(parse(source, filename), schema, filename, load, warnings)
+        return check(parse(source, filename), schema, filename, load, warnings, version_of(source, filename))
     except RecursionError:
         # The parser's limits keep the checker far from it; a caller deep in its own stack may not be
         raise too_deep(filename) from None

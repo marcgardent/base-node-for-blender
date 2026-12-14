@@ -189,7 +189,10 @@ order (`Compare[INT, EQUAL]` is `data_type` then `operation`), none when several
 (`AlignEulerToVector[X]`: `axis` and `pivot_axis`, which the text names); `setting_of(kind, node, value)` answers
 it, in Python and in Rust, of the newest catalog, as the checker does ([blender.md](blender.md#5-expressions)). It is written from
 `targets/backends/blender-<x.y>.json`, the nodes that Blender reports (`make backend`, run with that Blender, writes both; a test checks
-they agree). Every catalog found is a version: `blender@latest` is the newest.
+they agree). So is `targets/defaults/blender-<x.y>.json`, what a new node holds in that version: for
+each kind of tree and each node, its `settings` and its `inputs` (by the key a text gives them), each
+with its value. A text that says `// @blender <x.y>` means them for the values it leaves out
+([blender.md, 1.1](blender.md#11-file-head)). Every catalog found is a version: `blender@latest` is the newest.
 
 The policy is the LTS versions Blender maintains and its latest version. This version of Base Node
 has the catalogs of Blender 4.5 LTS, Blender 5.2 LTS and Blender 5.3, and promises the three:

@@ -7,7 +7,9 @@
 //! ```
 //!
 //! `@target` names targets of targets/ (`blender@5.3 gltf`: a target, a version of it, a variant;
-//! an alias such as `blender@latest` is the command line's, not a text's); `@offer`, `@example`, `@modifier` and `@mesh` tell the add-on
+//! an alias such as `blender@latest` is the command line's, not a text's); `@blender` the version
+//! of Blender the text was written with, whose defaults the values it leaves out are (`@blender
+//! 4.5`); `@offer`, `@example`, `@modifier` and `@mesh` tell the add-on
 //! what it may do with the file (see [`OFFERS`]), and are checked against its graphs. The Python
 //! package's `python/base_node_blender/header.py`, message for message.
 
@@ -26,7 +28,7 @@ use crate::targets::promise_refusal;
 pub const OFFERS: [&str; 4] = ["library", "groups", "example", "modifier"];
 /// The mesh `modifier` makes when no object takes the modifier.
 pub const MESHES: [&str; 5] = ["cube", "plane", "sphere", "cylinder", "grid"];
-const KNOWN: [&str; 4] = ["offer", "example", "modifier", "mesh"];
+const KNOWN: [&str; 5] = ["offer", "example", "modifier", "mesh", "blender"];
 
 /// The directives of a file, checked against its graphs.
 ///
@@ -48,6 +50,9 @@ pub struct Header {
     pub example: Option<String>,
     pub modifier: Option<String>,
     pub mesh: String,
+    /// The version of Blender the text was written with (`@blender 4.5`): what the values it
+    /// leaves out are. None when not written: those of the Blender that builds it.
+    pub blender: Option<String>,
     pub examples: Vec<String>,
     pub modifiers: Vec<String>,
     pub lines: HashMap<String, usize>,
@@ -68,6 +73,7 @@ impl Default for Header {
             example: None,
             modifier: None,
             mesh: "cube".to_owned(),
+            blender: None,
             examples: Vec::new(),
             modifiers: Vec::new(),
             lines: HashMap::new(),
@@ -233,6 +239,48 @@ fn read_mesh(errors: &mut Errors, directive: Option<&Directive>, default: String
     default
 }
 
+/// The leading `major.minor` of `text`, as `4.5` of `4.5.17`.
+fn leading_version(text: &str) -> Option<&str> {
+    let major = text
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(text.len());
+    let rest = text[major..].strip_prefix('.')?;
+    let minor = rest
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(rest.len());
+    (major > 0 && minor > 0).then(|| &text[..major + 1 + minor])
+}
+
+/// Why `value` is no version for `@blender` (what follows `@blender '<value>': `), none when it
+/// is one: major and minor, as `4.5`.
+pub fn blender_refusal(value: &str) -> Option<String> {
+    match leading_version(value) {
+        Some(v) if v.len() == value.len() => None,
+        found => {
+            let guess = found
+                .map(str::to_owned)
+                .or_else(crate::targets::latest_catalog)
+                .unwrap_or_default();
+            Some(format!(
+                "the version of Blender that wrote the text, major and minor: '{guess}'"
+            ))
+        }
+    }
+}
+
+/// The version `@blender` says, none when it is not written or not a version.
+fn read_blender(errors: &mut Errors, directive: Option<&Directive>) -> Option<String> {
+    let d = directive?;
+    let value = unquoted(&d.value);
+    match blender_refusal(&value) {
+        None => Some(value),
+        Some(why) => {
+            errors.at(d.line, d.col, format!("@blender '{value}': {why}"));
+            None
+        }
+    }
+}
+
 /// What `@offer` lists, once each, a word that is not an offer in error.
 fn offered_words<'d>(errors: &mut Errors, d: &'d Directive) -> Vec<&'d str> {
     let mut offered: Vec<&str> = Vec::new();
@@ -337,6 +385,7 @@ pub fn header_of(source: &str, filename: &str, file: &File) -> Result<Header, Bn
         filename,
         diagnostics: head.diagnostics.clone(),
     };
+    h.blender = read_blender(&mut errors, head.get("blender"));
     h.mesh = read_mesh(&mut errors, head.get("mesh"), h.mesh);
     (h.examples, h.modifiers) = shapes(file);
     let example = pick_graph(

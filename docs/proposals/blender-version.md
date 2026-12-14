@@ -1,6 +1,6 @@
 # Proposal: a `.bn` says which Blender wrote it
 
-Status: proposed, 2026-12-14.
+Status: proposed, 2026-12-14; implemented on the same branch, following the recommended answers below.
 
 ## The problem
 
@@ -69,11 +69,18 @@ Tree → Text always writes the directive, so a text that comes out of Blender a
 
 ### 4. Tree → Text and Text → Tree
 
+- **The checker** reads the text with the settings of its version: a Switch nothing types is a
+  Geometry one in 4.5, a Float one since 5.0, so `Switch(switch: c)` of a 4.5 text returns a Geometry
+  in 5.3 too. A setting the checker infers from the values (`Switch(switch: c, false_: 1.0, true_: 2.0)`)
+  stays the text's.
 - **Text → Tree.** The builder sets each value the text leaves out to the default of the version
   `@blender` names, when the new node of the running Blender holds another. Settings first, then
-  the inputs (a setting changes the sockets: Switch's `input_type`), each input by its identifier
-  and its type, so a socket that is not the catalog's is left alone.
-- **Tree → Text.** The reader writes `// @blender <running version>` and leaves out the values
+  the inputs (a setting changes the sockets: Switch's `input_type`), each input by its key when the
+  value fits the socket, so a socket that is not the catalog's is left alone. An enum value the
+  running Blender no longer has (Sky Texture's `NISHITA`) is left to Blender, as it does when it opens
+  an older .blend.
+- **Tree → Text.** The reader writes `// @blender <running version>`, after the `// @target` lines,
+  and leaves out the values
   equal to the running Blender's defaults, as today. A `@blender` the tree kept from the text it was
   built from is replaced, as Blender saves an old `.blend` in its own version.
 - So a 4.5 text opened in 5.3 and written back is a 5.3 text: `Blackbody(temperature: 1500.0)`,
@@ -81,7 +88,7 @@ Tree → Text always writes the directive, so a text that comes out of Blender a
 
 ### 5. Changing the version: `base-node migrate`
 
-The same thing without Blender, on the command line (Python and Rust, same messages):
+The same thing without Blender, on the command line (`base-node`, the Python one):
 
 ```text
 base-node migrate --blender 5.3 glow.bn
@@ -98,10 +105,11 @@ base-node migrate --blender 5.3 glow.bn
 
 ### 6. The defaults, by version
 
-The catalog of each version, [`targets/blender/<x.y>.json`](../../targets/blender/), gains
-`defaults`: for each kind of tree and each node, the value of each of its settings and inputs as a
-new node holds them. `make backend` writes them from the backend file
-(`targets/backends/blender-<x.y>.json`, which already has them), and a test checks they agree.
+Each version of Blender gets [`targets/defaults/blender-<x.y>.json`](../../targets/defaults/): for each
+kind of tree and each node, the value of each of its settings and inputs as a new node holds them.
+`make backend` writes them from the backend file (`targets/backends/blender-<x.y>.json`, which
+already has them, but is not shipped with the add-on), and a test checks they agree. They are apart
+from the catalogs, which the Rust crate embeds for the web: it needs no defaults.
 
 Between the three catalogs of this release, the defaults that differ:
 
@@ -125,9 +133,10 @@ Between the three catalogs of this release, the defaults that differ:
 |---|---|
 | base-node-language | Nothing: `@blender` is a host directive, read through `read_head` |
 | base-node-for-blender, spec | `blender.md` 1.1 (the directive), What the Text Does Not Carry (the promise now holds across versions for a text that says its version), `targets.md` (`defaults` in a catalog); the CLI's `migrate` |
-| Python, Rust | `Header.blender`, checked in `header()`; `defaults(version)` of a catalog; `migrate`, message for message |
+| Python | `Header.blender`, checked in `header()`; `written.py`: the defaults by version, the checker's schema, `pin` for the builder, `migrate` |
+| Rust | `Header.blender`, checked in `header()`, message for message |
 | Add-on | The builder applies the defaults of `@blender`; Tree → Text writes it; the `.bnl` carries it as the `.bn` does |
-| Conformance | `conformance/blender-version.json`: heads (valid, refused, with their messages) and migrations (text in, text out), read by the Python and the Rust tests |
+| Conformance | `conformance/blender-version.json`: heads (valid, refused, with their messages), read by the Python and the Rust tests, and migrations (text in, text out), read by the Python tests, which also build each text before and after and compare the nodes |
 | Tests in Blender | A 4.5 text built in 5.3 holds 4.5's values (Blackbody, Mix, Sky Texture); a tree written back says `@blender 5.3` and builds the same tree; headless |
 
 ## Questions

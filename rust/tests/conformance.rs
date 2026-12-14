@@ -1083,3 +1083,40 @@ fn records_need_bundles_a_plain_enum_does_not() {
     let f = parse(used, "u.bn").unwrap();
     assert_eq!(check_target(&f, "blender@5.3"), vec![]);
 }
+
+/// conformance/blender-version.json: the `// @blender` of a head, as the Python library reads it.
+#[derive(serde::Deserialize)]
+struct BlenderVersion {
+    heads: Vec<HeadCase>,
+}
+
+#[derive(serde::Deserialize)]
+struct HeadCase {
+    source: String,
+    #[serde(default)]
+    blender: Option<String>,
+    #[serde(default)]
+    errors: Option<Vec<String>>,
+}
+
+#[test]
+fn the_blender_of_a_head_reads_as_the_python_library_reads_it() {
+    let cases: BlenderVersion =
+        serde_json::from_str(&fs::read_to_string("../conformance/blender-version.json").unwrap())
+            .unwrap();
+    for case in cases.heads {
+        let read = base_node_blender::header(&case.source, "t.bn");
+        match case.errors {
+            Some(errors) => {
+                let found: Vec<String> = read
+                    .expect_err(&case.source)
+                    .diagnostics
+                    .iter()
+                    .map(|d| format!("{}:{}:{}  {}", d.filename, d.line, d.col, d.message))
+                    .collect();
+                assert_eq!(found, errors, "{}", case.source);
+            }
+            None => assert_eq!(read.unwrap().blender, case.blender, "{}", case.source),
+        }
+    }
+}
