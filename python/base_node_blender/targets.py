@@ -2039,7 +2039,7 @@ def blender_catalog(backend):
 def blender_defaults(backend):
     """What a new node holds in one version of Blender, targets/defaults/blender-<x.y>.json: for each
     kind of tree and each node, its settings and its inputs (by the key a text gives them), each with
-    its value. A text that says it was written in that version (`// @blender 4.5`) means them for the
+    its value. A text that says it was written in that version (`// @written blender@4.5`) means them for the
     values it leaves out (written.py)."""
     trees = {}
     for kind in BLENDER_KINDS:

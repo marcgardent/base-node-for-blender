@@ -1084,7 +1084,8 @@ fn records_need_bundles_a_plain_enum_does_not() {
     assert_eq!(check_target(&f, "blender@5.3"), vec![]);
 }
 
-/// conformance/blender-version.json: the `// @blender` of a head, as the Python library reads it.
+/// conformance/blender-version.json: the `// @written blender@<x.y>` of a head, as the Python library
+/// reads it.
 #[derive(serde::Deserialize)]
 struct BlenderVersion {
     heads: Vec<HeadCase>,

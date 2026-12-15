@@ -7,9 +7,9 @@
 //! ```
 //!
 //! `@target` names targets of targets/ (`blender@5.3 gltf`: a target, a version of it, a variant;
-//! an alias such as `blender@latest` is the command line's, not a text's); `@blender` the version
-//! of Blender the text was written with, whose defaults the values it leaves out are (`@blender
-//! 4.5`); `@offer`, `@example`, `@modifier` and `@mesh` tell the add-on
+//! an alias such as `blender@latest` is the command line's, not a text's); `@written`, the core's,
+//! the version of Blender the text was written with, whose defaults the values it leaves out are
+//! (`@written blender@4.5`); `@offer`, `@example`, `@modifier` and `@mesh` tell the add-on
 //! what it may do with the file (see [`OFFERS`]), and are checked against its graphs. The Python
 //! package's `python/base_node_blender/header.py`, message for message.
 
@@ -19,7 +19,7 @@ use serde::Serialize;
 
 use base_node::ast::{flatten, key, AssignValue, Expr, File, Graph, ReturnValue, Stmt};
 use base_node::header::{read_head_by, unquote, unquoted, Directive};
-use base_node::{parse, BnError, Diagnostic};
+use base_node::{parse, BnError, Diagnostic, Written};
 
 use crate::parts::children;
 use crate::targets::promise_refusal;
@@ -28,7 +28,9 @@ use crate::targets::promise_refusal;
 pub const OFFERS: [&str; 4] = ["library", "groups", "example", "modifier"];
 /// The mesh `modifier` makes when no object takes the modifier.
 pub const MESHES: [&str; 5] = ["cube", "plane", "sphere", "cylinder", "grid"];
-const KNOWN: [&str; 5] = ["offer", "example", "modifier", "mesh", "blender"];
+const KNOWN: [&str; 4] = ["offer", "example", "modifier", "mesh"];
+/// The name of Blender after `@written`: `// @written blender@4.5`.
+pub const HOST: &str = "blender";
 
 /// The directives of a file, checked against its graphs.
 ///
@@ -41,6 +43,8 @@ pub struct Header {
     pub version: Option<String>,
     /// The targets promised, none when not written.
     pub target: Vec<String>,
+    /// What wrote the text and its version, as the core reads it.
+    pub written: Option<Written>,
     pub edition: Option<String>,
     pub title: Option<String>,
     pub author: Option<String>,
@@ -50,8 +54,9 @@ pub struct Header {
     pub example: Option<String>,
     pub modifier: Option<String>,
     pub mesh: String,
-    /// The version of Blender the text was written with (`@blender 4.5`): what the values it
-    /// leaves out are. None when not written: those of the Blender that builds it.
+    /// The version of Blender the text was written with (`@written blender@4.5`): what the values
+    /// it leaves out are. None when not written, or another tool wrote the text: those of the
+    /// Blender that builds it.
     pub blender: Option<String>,
     pub examples: Vec<String>,
     pub modifiers: Vec<String>,
@@ -64,6 +69,7 @@ impl Default for Header {
             module: None,
             version: None,
             target: Vec::new(),
+            written: None,
             edition: None,
             title: None,
             author: None,
@@ -251,8 +257,8 @@ fn leading_version(text: &str) -> Option<&str> {
     (major > 0 && minor > 0).then(|| &text[..major + 1 + minor])
 }
 
-/// Why `value` is no version for `@blender` (what follows `@blender '<value>': `), none when it
-/// is one: major and minor, as `4.5`.
+/// Why `value` is no version of Blender in `@written blender@<value>` (what follows
+/// `@written 'blender@<value>': `), none when it is one: major and minor, as `4.5`.
 pub fn blender_refusal(value: &str) -> Option<String> {
     match leading_version(value) {
         Some(v) if v.len() == value.len() => None,
@@ -262,20 +268,27 @@ pub fn blender_refusal(value: &str) -> Option<String> {
                 .or_else(crate::targets::latest_catalog)
                 .unwrap_or_default();
             Some(format!(
-                "the version of Blender that wrote the text, major and minor: '{guess}'"
+                "the version of Blender that wrote the text, major and minor: '{HOST}@{guess}'"
             ))
         }
     }
 }
 
-/// The version `@blender` says, none when it is not written or not a version.
-fn read_blender(errors: &mut Errors, directive: Option<&Directive>) -> Option<String> {
+/// The version of Blender `@written blender@<x.y>` says, none when it is not written, another tool
+/// wrote the text, or it is not a version: an error at the version.
+fn read_blender(
+    errors: &mut Errors,
+    written: Option<&Written>,
+    directive: Option<&Directive>,
+) -> Option<String> {
+    let w = written.filter(|w| w.host == HOST)?;
     let d = directive?;
-    let value = unquoted(&d.value);
-    match blender_refusal(&value) {
-        None => Some(value),
+    match blender_refusal(&w.version) {
+        None => Some(w.version.clone()),
         Some(why) => {
-            errors.at(d.line, d.col, format!("@blender '{value}': {why}"));
+            let at = d.value.chars().position(|c| c == '@').unwrap_or(0) + 1;
+            let message = format!("@written '{HOST}@{}': {why}", w.version);
+            errors.at(d.line, d.col + at, message);
             None
         }
     }
@@ -374,6 +387,7 @@ pub fn header_of(source: &str, filename: &str, file: &File) -> Result<Header, Bn
         module: core.module,
         version: core.version,
         target: core.target,
+        written: core.written,
         edition: core.edition,
         title: core.title,
         author: core.author,
@@ -385,7 +399,7 @@ pub fn header_of(source: &str, filename: &str, file: &File) -> Result<Header, Bn
         filename,
         diagnostics: head.diagnostics.clone(),
     };
-    h.blender = read_blender(&mut errors, head.get("blender"));
+    h.blender = read_blender(&mut errors, h.written.as_ref(), head.get("written"));
     h.mesh = read_mesh(&mut errors, head.get("mesh"), h.mesh);
     (h.examples, h.modifiers) = shapes(file);
     let example = pick_graph(

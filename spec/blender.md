@@ -19,11 +19,11 @@ Tree → Text writes a `use` and a call for a group a module built while the gro
 
 ### 1.1 File Head
 
-The add-on reads the head of a `.bn` file dropped on it ([reference, 1.1](https://github.com/marcgardent/base-node-language/blob/main/spec/reference.md#11-file-head)), with five directives of its own:
+The add-on reads the head of a `.bn` file dropped on it ([reference, 1.1](https://github.com/marcgardent/base-node-language/blob/main/spec/reference.md#11-file-head)), with four directives of its own, and gives `@written`, the language's, its meaning for Blender:
 
 ```bn
 // @module waves
-// @blender 5.3
+// @written blender@5.3
 // @title Ripples and waves
 // @author Base Node
 // @license MIT
@@ -36,7 +36,7 @@ The add-on reads the head of a `.bn` file dropped on it ([reference, 1.1](https:
 | Directive | Value |
 |---|---|
 | `@target` | Targets of [targets](targets.md): a target, a version of it, a variant (`blender@5.3 gltf`). An alias (`blender@latest`) is the command line's, refused in a head |
-| `@blender` | The version of Blender the text was written with, major and minor (`4.5`, `5.3`): what the values it leaves out are (below) |
+| `@written` | The language's: what wrote the text, `host@version`. `blender@<major.minor>` (`blender@4.5`, `blender@5.3`) is the version of Blender the text was written with: what the values it leaves out are (below) |
 | `@offer` | What the file offers, separated by commas: `library` (install it as a module), `groups` (build its graphs into the file), `example` (an object carrying a graph that makes its own geometry), `modifier` (a modifier graph on an object) |
 | `@example`, `@modifier` | The graph each uses, by its name as a string or as an identifier, when several could: `@modifier "the \"lift\""` names the graph `the "lift"` |
 | `@mesh` | The mesh `modifier` makes when no object takes it: `cube` (default), `plane`, `sphere`, `cylinder`, `grid` |
@@ -46,11 +46,11 @@ A value written in quotes is a string there too: a graph's name, a mesh.
 Without `@offer`, a file offers `library` when it has a `@module`, `groups` always, `example` when a geometry graph nobody calls has a `Geometry` output and no `Geometry` input, and `modifier` when a geometry graph nobody calls has `Geometry` as its first input and first output (as Blender decides `is_modifier`, unless the graph's settings write it). With several such graphs and no `@example` or `@modifier`, the last one is used. An unknown `@offer` or `@mesh` value, a choice offered that no graph allows, and an `@example` or `@modifier` naming no graph of the file, or one of the wrong shape, are errors at their line and column.
 
 **The version of Blender a text was written with.** A value a text leaves out, a setting or an input
-its call of a node does not write, is what a new node of the version `@blender` names holds, whatever
-Blender builds the text, as a .blend keeps its meaning in a newer Blender: Blender 4.5's Blackbody is
-1500 K, Blender 5.3's 6500 K, and `Blackbody()` in a text that says `// @blender 4.5` is 1500 K in
-both. `@blender` says which Blender wrote the text; `@target` where it promises to build: a text of
-4.5 that promises `blender` builds in 5.3 with the values of 4.5.
+its call of a node does not write, is what a new node of the version `@written blender@<x.y>` names
+holds, whatever Blender builds the text, as a .blend keeps its meaning in a newer Blender: Blender
+4.5's Blackbody is 1500 K, Blender 5.3's 6500 K, and `Blackbody()` in a text that says
+`// @written blender@4.5` is 1500 K in both. `@written` says what wrote the text; `@target` where it
+promises to build: a text of 4.5 that promises `blender` builds in 5.3 with the values of 4.5.
 
 - The checker reads the text with the settings of that version: a Switch nothing types is a Geometry
   one in Blender 4.5, a Float one since 5.0, and `Switch(switch: c)` in a text of 4.5 returns a
@@ -59,20 +59,23 @@ both. `@blender` says which Blender wrote the text; `@target` where it promises 
   where a new node of the Blender at hand holds another; an enum value that Blender no longer has (the
   Sky Texture's `NISHITA`) is left to Blender, as it does when it opens an older .blend. A version of
   which this version of Base Node has no defaults (`targets/defaults/`) builds in that very Blender
-  only: elsewhere it is the error `@blender 5.0: no catalog of Blender 5.0's defaults in this version
-  of Base Node (catalogs: 4.5, 5.2, 5.3)`.
-- *Tree → Text* writes `// @blender` with the version of the Blender at hand, before the
-  `// @target` line, and leaves out the values that are its defaults. A text of 4.5 built and written
-  back in 5.3 says `// @blender 5.3` and `Blackbody(temperature: 1500.0)`: the tree did not change.
+  only: elsewhere it is the error `@written blender@5.0: no catalog of Blender 5.0's defaults in this
+  version of Base Node (catalogs: 4.5, 5.2, 5.3)`.
+- *Tree → Text* writes `// @written blender@<x.y>` with the version of the Blender at hand, after the
+  `// @target` lines, and leaves out the values that are its defaults. A text of 4.5 built and written
+  back in 5.3 says `// @written blender@5.3` and `Blackbody(temperature: 1500.0)`: the tree did not
+  change.
 - `base-node migrate --blender 5.3 <files>` does the same without Blender: each value the text leaves
   out whose default differs between its version and 5.3 is written with the value of its version, in
-  its call, and `// @blender` says 5.3. Nothing written is removed or changed. `--from 4.5` is the
+  its call, and `// @written` says `blender@5.3`. Nothing written is removed or changed. `--from 4.5` is the
   version of a text that says none, which gets the line; `--check` writes nothing and fails when a file
   would change.
-- A text that says no version means the defaults of the Blender that builds it.
-- The value is the version major and minor: `4.5.17`, `4.5-lts` and `latest` are errors at their
-  column, which say what to write (`@blender '4.5.17': the version of Blender that wrote the text,
-  major and minor: '4.5'`). Any other version reads.
+- A text that says no version, or that another tool wrote (`// @written blade@0.105.0`), means the
+  defaults of the Blender that builds it; `base-node migrate` refuses the latter.
+- Blender's version is major and minor: `blender@4.5.17`, `blender@4.5-lts` and `blender@latest` are
+  errors at the version, which say what to write (`@written 'blender@4.5.17': the version of Blender
+  that wrote the text, major and minor: 'blender@4.5'`). Any other version reads. A `@written` that is
+  not `host@version` is the core's error.
 
 **The drop dialog.** A `.bn` file dropped on Blender from a file manager (or opened by *File > Import*) opens a dialog with its title, author and license, and the choices its head offers: *Install as Library* copies it as `<module>.bn` into the *Module Folder* of the preferences (never over another text of that name unless *Overwrite* is ticked), so that `use <module>` finds it in every .blend; *Import into the .blend* builds its graphs as *File > Import* does; *Instantiate the Example* adds an object whose Geometry Nodes modifier is the graph that makes its own geometry; *Add as Modifier* puts the modifier graph on the object the file fell on, else on the selected objects, else on a new mesh (`@mesh`). The dialog starts on the modifier when the file fell on an object, else on the example, else on the import. A head with an error changes nothing and the status bar gives its line.
 
@@ -462,7 +465,7 @@ an error. A destination other than Blender has its targets in its own library, w
 
 ## What the Text Does Not Carry
 
-The promise is that Tree → Text → Tree is exact within one version of Blender: a tree read as text and built back from that text, in the Blender that read it, holds every node, link, setting and value it held, bit for bit, but what this section lists. Across versions, a value the text leaves out is the default of the version its `// @blender` names, which Tree → Text always writes ([1.1](#11-file-head)): the tree a text describes holds the same values in every Blender that has that node. A text that says no version leaves them to the Blender that builds it, so a default that differs between two versions of Blender is then out of the promise. The add-on's tests compare each tree of the third-party libraries with the tree built back, on Blender's data, and fail on any difference but these, by decision:
+The promise is that Tree → Text → Tree is exact within one version of Blender: a tree read as text and built back from that text, in the Blender that read it, holds every node, link, setting and value it held, bit for bit, but what this section lists. Across versions, a value the text leaves out is the default of the version its `// @written blender@<x.y>` names, which Tree → Text always writes ([1.1](#11-file-head)): the tree a text describes holds the same values in every Blender that has that node. A text that says no version leaves them to the Blender that builds it, so a default that differs between two versions of Blender is then out of the promise. The add-on's tests compare each tree of the third-party libraries with the tree built back, on Blender's data, and fail on any difference but these, by decision:
 
 - **How the editor draws the tree**: the names of the nodes, their locations, sizes and colours (a colour a node holds without showing it too), their colour tags; the frames, their places and which nodes they hold, but for the blocks the text writes ([reference, 4](https://github.com/marcgardent/base-node-language/blob/main/spec/reference.md#4-statements)); reroutes, a link through them being one link; what is selected or active (the active item of a list, an interface item selected), a node's panels open or closed, its options or its texture shown, a String node's text box, the view's centre, the default width of a group's node; the label, colour and collapsed state of the nodes the text has no statement for, the Group Input nodes and the input nodes of zones. Of the other nodes, the label, colour, collapsed and muted state are written ([reference, 4.1](https://github.com/marcgardent/base-node-language/blob/main/spec/reference.md#41-node-presentation-)).
 - **A muted link**: it carries nothing, so it is dropped.

@@ -148,7 +148,7 @@ def new_material(name: str):
 
 def unstamp_export():
     """The texts these tests compare are those of one Blender, written by hand: Tree → Text writes
-    them back without the `// @blender` line it adds for the Blender at hand, which
+    them back without the `// @written` line it adds for the Blender at hand, which
     test_blender_version checks."""
     import base_node.host as host
     from base_node.host import reader
@@ -173,7 +173,7 @@ def unstamped(text):
 
 
 def test_blender_version():
-    """`// @blender`: a value a text leaves out is the default of the Blender that wrote it, and Tree →
+    """`// @written blender@<x.y>`: a value a text leaves out is the default of the Blender that wrote it, and Tree →
     Text says the Blender at hand, with the values that differ from its defaults."""
     from base_node.blender import BnError
     from base_node.blender.written import defaults
@@ -187,7 +187,7 @@ def test_blender_version():
     was = defaults(other)
     body = ("shader graph glow(t: Float) -> (c: Color, x: Float) {\n"
             "  return (c: Blackbody(), x: Mix(b: t))\n}\n")
-    tree = build_source(f"// @blender {other}\n\n{body}", filename="glow.bn")[0]
+    tree = build_source(f"// @written blender@{other}\n\n{body}", filename="glow.bn")[0]
     nodes = {n.bl_idname: n for n in tree.nodes}
     temperature = was["shader"]["Blackbody"]["inputs"]["temperature"]
     factor = was["shader"]["Mix"]["inputs"]["factor"]
@@ -196,8 +196,8 @@ def test_blender_version():
     assert abs(nodes["ShaderNodeMix"].inputs["Factor"].default_value - factor) < 1e-6
 
     text, _ = export_tree(tree)
-    assert text.startswith(f"// @blender {here}\n\n"), text
-    assert text.count("@blender") == 1, text
+    assert text.startswith(f"// @written blender@{here}\n\n"), text
+    assert text.count("@written") == 1, text
     assert f"temperature: {temperature}" in text and f"factor: {factor}" in text, text
     # The group is built again in place: its nodes are new ones
     again = {n.bl_idname: n for n in build_source(text, filename="glow.bn")[0].nodes}
@@ -206,21 +206,27 @@ def test_blender_version():
     # A Switch nothing types holds the type a new one of that version holds
     switch = "geometry graph s(g: Geometry) -> Geometry {\n  return Switch(switch: true)\n}\n"
     if was["geometry"]["Switch"]["settings"]["input_type"] == "GEOMETRY":
-        built = build_source(f"// @blender {other}\n\n{switch}", filename="s.bn")[0]
+        built = build_source(f"// @written blender@{other}\n\n{switch}", filename="s.bn")[0]
         assert next(n for n in built.nodes if n.bl_idname == "GeometryNodeSwitch").input_type == "GEOMETRY"
 
     # The text of the Blender at hand reads back as it is, its line once
-    own = f"// @blender {here}\n\n{body}"
+    own = f"// @written blender@{here}\n\n{body}"
     assert export_tree(build_source(own, filename="own.bn")[0])[0] == own
 
     # A version without defaults builds in that Blender only
     try:
-        build_source(f"// @blender 4.2\n\n{body}", filename="old.bn")
+        build_source(f"// @written blender@4.2\n\n{body}", filename="old.bn")
     except BnError as e:
-        assert "@blender 4.2: no catalog of Blender 4.2's defaults" in str(e), e
+        assert "@written blender@4.2: no catalog of Blender 4.2's defaults" in str(e), e
     else:
-        raise AssertionError("@blender 4.2 built")
-    print("   ✓ @blender: the values of its version, written back for the Blender at hand")
+        raise AssertionError("@written blender@4.2 built")
+
+    # Another tool wrote the text: the defaults of the Blender at hand, and Tree → Text says Blender
+    other_tool = build_source(f"// @written blade@0.105.0\n\n{body}", filename="blade.bn")[0]
+    written_back = export_tree(other_tool)[0]
+    assert written_back.startswith(f"// @written blender@{here}\n\n"), written_back
+    assert "blade" not in written_back, written_back
+    print("   ✓ @written blender@<x.y>: the values of its version, written back for the Blender at hand")
 
 
 def test_import_and_registration():

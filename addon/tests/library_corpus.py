@@ -29,16 +29,16 @@ MATERIAL = "material:"
 
 
 def text_hash(text):
-    """The hash of a text kept in a baseline (`text`), its `// @blender` line aside: that line says the
+    """The hash of a text kept in a baseline (`text`), its `// @written` line aside: that line says the
     Blender that read the library, which the baseline records apart (`blender`)."""
     return hashlib.sha256(unstamped(text).encode()).hexdigest()[:16]
 
 
 def unstamped(text):
-    """A text Tree → Text wrote, without its `// @blender` line, and the blank line after it when
+    """A text Tree → Text wrote, without its `// @written` line, and the blank line after it when
     nothing else stands above: what one Blender writes of a tree, the version aside."""
     lines = text.split("\n")
-    at = next((i for i, line in enumerate(lines) if line.startswith("// @blender ")), None)
+    at = next((i for i, line in enumerate(lines) if line.startswith("// @written ")), None)
     if at is None:
         return text
     alone = (at == 0 or not lines[at - 1]) and at + 1 < len(lines) and not lines[at + 1]

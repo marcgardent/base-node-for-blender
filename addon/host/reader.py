@@ -95,7 +95,7 @@ def export_tree(tree, portable=False, name=None, readers=None):
     notes = comments.notes_of(tree)
     # The targets the text promised, kept with its tree: the tree promises nothing of its own; then the
     # Blender the tree is of, whose defaults the values the text leaves out are
-    header = "".join(line + "\n" for line in notes.get("target", [])) + f"// @blender {running_version()}\n\n"
+    header = "".join(line + "\n" for line in notes.get("target", [])) + f"// @written blender@{running_version()}\n\n"
     head = "".join(line + "\n" for line in notes.get("head", []))
     uses = "".join(line + "\n" for line in notes.get("file", []))
     return (head + "\n" if head else "") + header + uses + comments.write(to_source(file), file, holders), warnings

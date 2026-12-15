@@ -1,4 +1,4 @@
-"""`// @blender 4.5`: a value a text leaves out is the default of the Blender that wrote it (written.py)."""
+"""`// @written blender@4.5`: a value a text leaves out is the default of the Blender that wrote it (written.py)."""
 
 import json
 from pathlib import Path
@@ -55,7 +55,7 @@ def test_a_migrated_text_builds_what_its_version_meant(case):
     schema = BackendSchema(case["to"])
     source = case["source"]
     if "from" in case:
-        source = f"// @blender {case['from']}\n" + source
+        source = f"// @written blender@{case['from']}\n" + source
     graphs = compile_source(source, schema, "t.bn")
     pin(graphs, schema, case["to"])
     assert built(compile_source(case["expected"], schema, "t.bn"), schema) == built(graphs, schema)
@@ -74,14 +74,14 @@ def test_a_text_of_blender_4_5_checks_as_it_did_there():
     schema = BackendSchema("5.3")
     assert errors_of(lambda: compile_source(source, schema, "t.bn")) == [
         "t.bn:2:10  output 'Geometry' expects Geometry, receives Float (Switch)"]
-    graphs = compile_source("// @blender 4.5\n" + source, schema, "t.bn")
+    graphs = compile_source("// @written blender@4.5\n" + source, schema, "t.bn")
     pin(graphs, schema, "5.3")
     switch = next(n for n in graphs[0].nodes if n.bl_idname == "GeometryNodeSwitch")
     assert switch.props == {"input_type": "GEOMETRY"}
 
 
 def test_the_values_left_out_are_those_of_the_version_the_text_says():
-    source = ("// @blender 4.5\nshader graph glow(t: Float) -> (c: Color, x: Float) {\n"
+    source = ("// @written blender@4.5\nshader graph glow(t: Float) -> (c: Color, x: Float) {\n"
               "  return (c: Blackbody(), x: Mix(b: t))\n}\n")
     schema = BackendSchema("5.3")
     graphs = compile_source(source, schema, "t.bn")
@@ -94,7 +94,7 @@ def test_the_values_left_out_are_those_of_the_version_the_text_says():
 
 def test_a_text_built_in_its_own_version_or_saying_none_is_left_as_it_is():
     source = "shader graph glow() -> Color {\n  return Blackbody()\n}\n"
-    for head, version in (("", "5.3"), ("// @blender 5.3\n", "5.3"), ("// @blender 4.5\n", "4.5")):
+    for head, version in (("", "5.3"), ("// @written blender@5.3\n", "5.3"), ("// @written blender@4.5\n", "4.5")):
         schema = BackendSchema(version)
         graphs = compile_source(head + source, schema, "t.bn")
         before = built(graphs, schema)
@@ -103,8 +103,8 @@ def test_a_text_built_in_its_own_version_or_saying_none_is_left_as_it_is():
 
 
 def test_a_module_keeps_the_version_of_its_own_text():
-    module = "// @blender 4.5\n// @module warm\nshader graph warm() -> Color {\n  return Blackbody()\n}\n"
-    text = "// @blender 5.3\nuse warm\nshader graph glow() -> (a: Color, b: Color) {\n  return (a: warm(), b: Blackbody())\n}\n"
+    module = "// @written blender@4.5\n// @module warm\nshader graph warm() -> Color {\n  return Blackbody()\n}\n"
+    text = "// @written blender@5.3\nuse warm\nshader graph glow() -> (a: Color, b: Color) {\n  return (a: warm(), b: Blackbody())\n}\n"
     schema = BackendSchema("5.3")
     graphs = compile_source(text, schema, "t.bn", lambda name, _source: (module, "warm.bn"))
     pin(graphs, schema, "5.3")
@@ -115,16 +115,24 @@ def test_a_module_keeps_the_version_of_its_own_text():
 
 
 def test_a_version_there_are_no_defaults_of_builds_only_in_that_blender():
-    source = "// @blender 5.0\nshader graph glow() -> Color {\n  return Blackbody()\n}\n"
+    source = "// @written blender@5.0\nshader graph glow() -> Color {\n  return Blackbody()\n}\n"
     check_version(source, "t.bn", "5.0")
     assert errors_of(lambda: check_version(source, "t.bn", "5.3")) == [
-        "t.bn:1:13  @blender 5.0: no catalog of Blender 5.0's defaults in this version of Base Node "
+        "t.bn:1:13  @written blender@5.0: no catalog of Blender 5.0's defaults in this version of Base Node "
         "(catalogs: 4.5, 5.2, 5.3)"]
 
 
+def test_a_text_another_tool_wrote_has_the_defaults_of_the_blender_that_builds_it():
+    source = "// @written blade@0.105.0\nshader graph glow() -> Color {\n  return Blackbody()\n}\n"
+    assert version_of(source, "t.bn") is None
+    graphs = compile_source(source, BackendSchema("5.3"), "t.bn")
+    assert graphs[0].blender is None
+
+
 def test_a_directive_that_is_no_version_stops_the_build():
-    source = "// @blender 4.5.17\nshader graph glow() -> Color {\n  return Blackbody()\n}\n"
+    source = "// @written blender@4.5.17\nshader graph glow() -> Color {\n  return Blackbody()\n}\n"
     assert errors_of(lambda: version_of(source, "t.bn")) == [
-        "t.bn:1:13  @blender '4.5.17': the version of Blender that wrote the text, major and minor: '4.5'"]
+        "t.bn:1:21  @written 'blender@4.5.17': the version of Blender that wrote the text, major and minor: "
+        "'blender@4.5'"]
     assert errors_of(lambda: compile_source(source, BackendSchema("5.3"), "t.bn")) == errors_of(
         lambda: version_of(source, "t.bn"))

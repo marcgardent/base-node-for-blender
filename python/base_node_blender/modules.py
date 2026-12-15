@@ -88,7 +88,7 @@ class Modules:
         self.fixes = None
         self.groups = {}  # id of an ast.Graph -> the node group it is built into, when not its name
         # (name, source) of a module, None for the text checked -> the version of Blender its text says
-        # it was written with (`// @blender 4.5`), None when it says none
+        # it was written with (`// @written blender@4.5`), None when it says none
         self.written = {}
         self.group_names = set()  # every node group name given so far
 

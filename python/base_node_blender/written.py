@@ -1,11 +1,12 @@
 """What a value a text leaves out means: the default of the Blender that wrote the text.
 
-    // @blender 4.5
+    // @written blender@4.5
 
-A text says which version of Blender it was written with, major and minor. A value it leaves out,
-a setting or an input of a node its call does not write, is then what a new node of that version
-holds, whatever Blender builds the text: as a .blend keeps its meaning in a newer Blender. A text
-that says nothing means the defaults of the Blender that builds it (spec/blender.md, 1.1).
+A text says what wrote it, with `@written`, a directive of the language (the core reads it); a text
+of Blender says the version, major and minor. A value it leaves out, a setting or an input of a node
+its call does not write, is then what a new node of that version holds, whatever Blender builds the
+text: as a .blend keeps its meaning in a newer Blender. A text that says nothing, or that another
+tool wrote, means the defaults of the Blender that builds it (spec/blender.md, 1.1).
 
 The defaults of each version are targets/defaults/blender-<x.y>.json, written from what Blender
 reports (targets.blender_defaults). The checker reads a text through `Written`, the schema of the
@@ -20,42 +21,58 @@ import json
 import re
 from functools import lru_cache
 
-from ._core import BnError, Diagnostic, read_head, unquoted
+from ._core import BnError, Diagnostic, read_head
 
-# A version as a text writes it: major and minor
+# The name of Blender after `@written`, and a version of it as a text writes it: major and minor
+HOST = "blender"
 VERSION = re.compile(r"\d+\.\d+")
 # How close two defaults are to be the same: the files round floats to 6 decimals
 TOLERANCE = 1e-6
 
 
 def refusal(value):
-    """Why `value` is no version for `@blender` (what follows `@blender '<value>': `), None when it is one."""
+    """Why `value` is no version of Blender in `@written blender@<value>` (what follows
+    `@written 'blender@<value>': `), None when it is one."""
     if VERSION.fullmatch(value):
         return None
     from .targets import blender
 
     m = VERSION.match(value)
     guess = m.group(0) if m else blender().versions[-1]
-    return f"the version of Blender that wrote the text, major and minor: '{guess}'"
+    return f"the version of Blender that wrote the text, major and minor: '{HOST}@{guess}'"
+
+
+def blender_of(head, get, filename):
+    """(version, diagnostics) of the `@written` of a head that read_head read: the version of Blender
+    that wrote the text, None when it says none or another tool wrote it; an error at the version
+    when Blender's is not major and minor."""
+    written = head.written
+    if written is None or written.host != HOST:
+        return None, []
+    why = refusal(written.version)
+    if why is None:
+        return written.version, []
+    value, line, col = get("written")
+    return None, [Diagnostic(filename, line, col + value.index("@") + 1,
+                             f"@written '{HOST}@{written.version}': {why}")]
 
 
 def directive(source, filename="<text>"):
-    """(version, line, col) of the `// @blender` of a source, version None when it writes none.
-    Raises BnError at the directive when it is not a version."""
-    _head, get, _diags = read_head(source, filename, (), ("blender",))
-    value, line, col = get("blender")
-    if value is None:
-        return None, line, col
-    value = unquoted(value)
-    why = refusal(value)
-    if why is not None:
-        raise BnError([Diagnostic(filename, line, col, f"@blender '{value}': {why}")])
-    return value, line, col
+    """(version, line, col) of the `// @written blender@<version>` of a source, version None when it
+    says none or another tool wrote it; line and col are where the directive's value is. Raises BnError
+    at the directive when it is not `host@version`, or Blender's version is not major and minor."""
+    head, get, diags = read_head(source, filename)
+    _value, line, col = get("written")
+    version, wrong = blender_of(head, get, filename)
+    wrong = [d for d in diags if d.message.startswith("@written")] + wrong
+    if wrong:
+        raise BnError(wrong)
+    return version, line, col
 
 
 def version_of(source, filename="<text>"):
-    """The version a source says it was written with (`// @blender 4.5`), None when it says none.
-    Raises BnError at the directive when it is not a version."""
+    """The version of Blender a source says it was written with (`// @written blender@4.5`), None
+    when it says none or another tool wrote it. Raises BnError at the directive when it is malformed."""
     return directive(source, filename)[0]
 
 
@@ -74,7 +91,7 @@ def versions():
 
 
 def no_catalog(version):
-    return (f"@blender {version}: no catalog of Blender {version}'s defaults in this version of Base Node "
+    return (f"@written {HOST}@{version}: no catalog of Blender {version}'s defaults in this version of Base Node "
             f"(catalogs: {', '.join(versions()) or 'none'})")
 
 
@@ -88,7 +105,7 @@ def defaults(version):
 
 
 def check_version(source, filename, running):
-    """Raise BnError at the `@blender` of a source the Blender `running` (`"5.3"`) cannot build as its
+    """Raise BnError at the `@written` of a source the Blender `running` (`"5.3"`) cannot build as its
     version means it: a version that is not `running` and that there are no defaults of."""
     version, line, col = directive(source, filename)
     if version is not None and version != running and version not in versions():
@@ -289,7 +306,7 @@ def literal(value, setting):
 
 def migrate(source, to, filename="<text>", was=None, load=None):
     """The source said in Blender `to` (`"5.3"`): each value it leaves out whose default differs
-    between its version and `to` written with the value of its version, and its `// @blender` saying
+    between its version and `to` written with the value of its version, and its `// @written` saying
     `to`. Nothing written is removed or changed. `was` is the version of a text that says none.
 
     `load` finds the modules of its `use` lines, as compile_source's. Raises BnError: the text does not
@@ -299,9 +316,13 @@ def migrate(source, to, filename="<text>", was=None, load=None):
     from .backend import BackendSchema
 
     said, line, col = directive(source, filename)
+    other = read_head(source, filename)[0].written
+    if said is None and other is not None:
+        raise BnError([Diagnostic(filename, line, col, f"@written {other.host}@{other.version}: another tool "
+                                                       "wrote the text; Blender's defaults are not its own")])
     version = said or was
     if version is None:
-        raise BnError([Diagnostic(filename, 1, 1, "@blender: the text says no version of Blender; "
+        raise BnError([Diagnostic(filename, 1, 1, "@written: the text says no version of Blender; "
                                                   "say the one it was written with (--from 4.5)")])
     for v, at in ((version, (line, col) if said else (1, 1)), (to, (1, 1))):
         if v not in versions():
@@ -369,12 +390,12 @@ def _closing(tokens, j, opening, closing):
 
 
 def _with_version(source, version, said, line):
-    """The source with its `// @blender` saying `version`: the line rewritten, else one added at the
-    top of its head."""
+    """The source with its `// @written` saying `version` of Blender: the line rewritten, else one added
+    at the top of its head."""
     lines = source.split("\n")
     if said:
         row = lines[line - 1]
-        at = row.index("@blender")
-        lines[line - 1] = row[:at] + f"@blender {version}"
+        at = row.index("@written")
+        lines[line - 1] = row[:at] + f"@written {HOST}@{version}"
         return "\n".join(lines)
-    return f"// @blender {version}\n" + source
+    return f"// @written {HOST}@{version}\n" + source

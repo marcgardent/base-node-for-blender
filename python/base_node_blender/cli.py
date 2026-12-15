@@ -39,7 +39,7 @@ def module_loader(folder: Path):
 
 
 def blender_version(content: str, filename: str) -> str | None:
-    """The version of Blender a text was written with (`@blender 5.2`), else the one it promises in its
+    """The version of Blender a text was written with (`@written blender@5.2`), else the one it promises in its
     `@target` (`blender@5.2-lts` is 5.2), else None."""
     h = header(content, filename)
     if h.blender is not None:
@@ -126,8 +126,8 @@ def core_checkout() -> Path:
 
 def cmd_migrate(args: argparse.Namespace) -> int:
     """Say each .bn file in Blender `--blender`: the values it leaves out whose default differs between
-    the version it says (`@blender`, else `--from`) and that one written with their value, and its
-    `// @blender` saying the new version. With --check, write nothing and fail when a file would change."""
+    the version it says (`@written blender@<x.y>`, else `--from`) and that one written with their value, and its
+    `// @written` saying the new version. With --check, write nothing and fail when a file would change."""
     from .written import migrate
 
     code = 0
@@ -190,7 +190,7 @@ def extend(subparsers, commands: dict) -> None:
                         "differs written with the value of its version (no Blender needed)")
     parser_migrate.add_argument("--blender", required=True, help="The version to say the files in, as '5.3'")
     parser_migrate.add_argument("--from", dest="was", default=None,
-                                help="The version a file that writes no // @blender was written with")
+                                help="The version a file that writes no // @written blender@<x.y> was written with")
     parser_migrate.add_argument("--check", action="store_true", help="Write nothing; fail when a file would change")
     parser_migrate.add_argument("files", nargs="+", help=".bn files to migrate")
     parser_migrate.set_defaults(func=cmd_migrate)

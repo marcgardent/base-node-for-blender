@@ -12,13 +12,14 @@ Versions below 1.0.0 are pre-releases: the text format can change between them.
 
 ### Add-on
 
-- Added: `// @blender 4.5`, the version of Blender a text was written with
-  ([spec/blender.md, 1.1](spec/blender.md#11-file-head)). A value the text leaves out is the
+- Added: `// @written blender@4.5`, the version of Blender a text was written with
+  ([spec/blender.md, 1.1](spec/blender.md#11-file-head)), through `@written`, a directive of the
+  language (base-node-language's reference, 1.1). A value the text leaves out is the
   default of that version, whatever Blender builds it, as a .blend keeps its meaning in a newer
   Blender: a `Blackbody()` of a 4.5 text is 1500 K in Blender 5.3 too. Tree → Text writes the
   version of the Blender at hand, and the values that differ from its defaults: a 4.5 text written
-  back from 5.3 says `// @blender 5.3` and `Blackbody(temperature: 1500.0)`. A text that says no
-  version means the defaults of the Blender that builds it, as before.
+  back from 5.3 says `// @written blender@5.3` and `Blackbody(temperature: 1500.0)`. A text that says
+  no version, or that another tool wrote, means the defaults of the Blender that builds it, as before.
 
 - Added: `.bnl`, the whole graph and its canvas in one text (spec/bnl.md of base-node-language).
   *Copy as .bnl* puts a tree on the clipboard with where each node, frame and reroute is; Paste and
@@ -38,14 +39,15 @@ Versions below 1.0.0 are pre-releases: the text format can change between them.
 
 ### Libraries
 
-- Added: `Header.blender`, the version `// @blender` says, checked in Python and in Rust with the
-  same messages (`@blender '4.5.17': the version of Blender that wrote the text, major and minor:
-  '4.5'`), and the checker reads a text with the settings of that version: a Switch nothing types is
+- Added: `Header.blender`, the version `// @written blender@<x.y>` says (`Header.written`, the
+  core's, keeps what any tool wrote), checked in Python and in Rust with the same messages
+  (`@written 'blender@4.5.17': the version of Blender that wrote the text, major and minor:
+  'blender@4.5'`), and the checker reads a text with the settings of that version: a Switch nothing types is
   a Geometry one in a 4.5 text. `targets/defaults/blender-<x.y>.json` holds what a new node holds in
   each version, written by `make backend` from what Blender reports.
 - Added: `base-node migrate --blender 5.3 <files>`, which says a text in another version without
   Blender: each value it leaves out whose default differs is written with the value of its version,
-  and its `// @blender` is rewritten (`--from` for a text that says none, `--check` for a CI).
+  and its `// @written` is rewritten (`--from` for a text that says none, `--check` for a CI).
   Cases in `conformance/blender-version.json`.
 
 - Changed: the core needed is base-node 1.2.0 (`.bny`, `record`, `enum`, `with` and `match`).

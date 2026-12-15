@@ -95,7 +95,7 @@ def build_source(source, filename="<text>", load=None, warnings=None, canvas_lin
 
 
 def running_version():
-    """The version of the Blender at hand, as a text's `// @blender` writes it: `5.3`."""
+    """The version of the Blender at hand, as a text's `// @written blender@5.3` writes it: `5.3`."""
     return f"{bpy.app.version[0]}.{bpy.app.version[1]}"
 
 
