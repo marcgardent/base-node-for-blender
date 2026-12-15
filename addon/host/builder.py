@@ -12,7 +12,7 @@ from contextlib import contextmanager
 import bpy
 
 from .. import blender
-from ..blender import ir
+from ..blender import ir, written
 from ..lang.errors import BnError, Diagnostic
 from ..blender.layout import layout
 from ..blender.schema import (ITEM_NODES, MATERIAL, SIGNATURE_NODES, TYPES, is_material, key, option_key,
@@ -74,8 +74,10 @@ def build_source(source, filename="<text>", load=None, warnings=None, canvas_lin
     written for this source, places what they name; the host arranges the rest.
     Returns the node groups of the source's own graphs, raises BnError.
     """
+    written.check_version(source, filename, running_version())
     with BlenderSchema() as schema:
         graphs = blender.compile_source(source, schema, filename, load or modules.load, warnings)
+        pin(graphs, schema, filename)
     if canvas_lines:
         canvas.order(canvas_lines, graphs)
     builder = Builder(filename, graphs, warnings)
@@ -90,6 +92,20 @@ def build_source(source, filename="<text>", load=None, warnings=None, canvas_lin
     if canvas_lines:
         canvas.apply(canvas_lines, graphs, builder.made, built)
     return [built[g.name] for g in graphs if g.module is None]
+
+
+def running_version():
+    """The version of the Blender at hand, as a text's `// @written blender@5.3` writes it: `5.3`."""
+    return f"{bpy.app.version[0]}.{bpy.app.version[1]}"
+
+
+def pin(graphs, schema, filename):
+    """Give checked graphs the values their texts leave out as the version of Blender each says it was
+    written with holds them (written.pin). Raises BnError for a version there are no defaults of."""
+    try:
+        written.pin(graphs, schema, running_version())
+    except LookupError as e:
+        raise BnError([Diagnostic(filename, 1, 1, str(e.args[0]))]) from None
 
 
 def check_in_scratch(builder, graphs):

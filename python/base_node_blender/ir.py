@@ -103,6 +103,9 @@ class Graph:
     # input key -> {"value", "min", "max", "implicit"}, each only when written
     defaults: dict = field(default_factory=dict)
     module: tuple | None = None  # (name, source) of the module that brought it, for a `use`
+    # The version of Blender its text says it was written with (`// @written blender@4.5`), None when it says
+    # none: what the values it leaves out are (written.py)
+    blender: str | None = None
     # ("INPUT" or "OUTPUT", socket key) -> {Blender property: value}: subtype, description…
     options: dict = field(default_factory=dict)
     description: str | None = None  # the group's tooltip

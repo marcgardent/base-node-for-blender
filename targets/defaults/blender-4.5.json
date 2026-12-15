@@ -1,0 +1,5244 @@
+{
+  "blender": "4.5.17 LTS",
+  "trees": {
+    "geometry": {
+      "AccumulateField": {
+        "settings": {
+          "data_type": "FLOAT",
+          "domain": "POINT"
+        },
+        "inputs": {
+          "value": 1.0,
+          "group_id": 0
+        }
+      },
+      "ActiveElement": {
+        "settings": {
+          "domain": "POINT"
+        }
+      },
+      "AlignEulerToVector": {
+        "settings": {
+          "axis": "X",
+          "pivot_axis": "AUTO"
+        },
+        "inputs": {
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factor": 1.0,
+          "vector": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "AlignRotationToVector": {
+        "settings": {
+          "axis": "Z",
+          "pivot_axis": "AUTO"
+        },
+        "inputs": {
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factor": 1.0,
+          "vector": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "Arc": {
+        "settings": {
+          "mode": "RADIUS"
+        },
+        "inputs": {
+          "resolution": 16,
+          "radius": 1.0,
+          "start_angle": 0.0,
+          "sweep_angle": 5.497787,
+          "connect_center": false,
+          "invert_arc": false
+        }
+      },
+      "AttributeStatistic": {
+        "settings": {
+          "data_type": "FLOAT",
+          "domain": "POINT"
+        },
+        "inputs": {
+          "selection": true,
+          "attribute": 0.0
+        }
+      },
+      "AxesToRotation": {
+        "settings": {
+          "primary_axis": "Z",
+          "secondary_axis": "X"
+        },
+        "inputs": {
+          "primary_axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "secondary_axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "AxisAngleToRotation": {
+        "inputs": {
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "angle": 0.0
+        }
+      },
+      "BezierSegment": {
+        "settings": {
+          "mode": "POSITION"
+        },
+        "inputs": {
+          "resolution": 16,
+          "start": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "start_handle": [
+            -0.5,
+            0.5,
+            0.0
+          ],
+          "end_handle": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "end": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "BitMath": {
+        "settings": {
+          "operation": "AND"
+        },
+        "inputs": {
+          "a": 0,
+          "b": 0
+        }
+      },
+      "Blackbody": {
+        "inputs": {
+          "temperature": 1500.0
+        }
+      },
+      "BlurAttribute": {
+        "settings": {
+          "data_type": "FLOAT"
+        },
+        "inputs": {
+          "value": 0.0,
+          "iterations": 1,
+          "weight": 1.0
+        }
+      },
+      "Boolean": {
+        "settings": {
+          "boolean": false
+        }
+      },
+      "BooleanMath": {
+        "settings": {
+          "operation": "AND"
+        },
+        "inputs": {
+          "Boolean": false,
+          "Boolean_001": false
+        }
+      },
+      "BoundingBox": {
+        "inputs": {
+          "use_radius": true
+        }
+      },
+      "BrickTexture": {
+        "settings": {
+          "offset_frequency": 2,
+          "squash_frequency": 2,
+          "offset": 0.5,
+          "squash": 1.0
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "color1": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "color2": [
+            0.2,
+            0.2,
+            0.2,
+            1.0
+          ],
+          "mortar": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": 5.0,
+          "mortar_size": 0.02,
+          "mortar_smooth": 0.1,
+          "bias": 0.0,
+          "brick_width": 0.5,
+          "row_height": 0.25
+        }
+      },
+      "CaptureAttribute": {
+        "settings": {
+          "domain": "POINT"
+        }
+      },
+      "CheckerTexture": {
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "color1": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "color2": [
+            0.2,
+            0.2,
+            0.2,
+            1.0
+          ],
+          "scale": 5.0
+        }
+      },
+      "Clamp": {
+        "settings": {
+          "clamp_type": "MINMAX"
+        },
+        "inputs": {
+          "value": 1.0,
+          "min": 0.0,
+          "max": 1.0
+        }
+      },
+      "CollectionInfo": {
+        "settings": {
+          "transform_space": "ORIGINAL"
+        },
+        "inputs": {
+          "separate_children": false,
+          "reset_children": false
+        }
+      },
+      "ColorRamp": {
+        "inputs": {
+          "fac": 0.5
+        }
+      },
+      "CombineColor": {
+        "settings": {
+          "mode": "RGB"
+        },
+        "inputs": {
+          "red": 0.0,
+          "green": 0.0,
+          "blue": 0.0,
+          "alpha": 1.0
+        }
+      },
+      "CombineMatrix": {
+        "inputs": {
+          "column_1_row_1": 1.0,
+          "column_1_row_2": 0.0,
+          "column_1_row_3": 0.0,
+          "column_1_row_4": 0.0,
+          "column_2_row_1": 0.0,
+          "column_2_row_2": 1.0,
+          "column_2_row_3": 0.0,
+          "column_2_row_4": 0.0,
+          "column_3_row_1": 0.0,
+          "column_3_row_2": 0.0,
+          "column_3_row_3": 1.0,
+          "column_3_row_4": 0.0,
+          "column_4_row_1": 0.0,
+          "column_4_row_2": 0.0,
+          "column_4_row_3": 0.0,
+          "column_4_row_4": 1.0
+        }
+      },
+      "CombineRGBLegacy": {
+        "inputs": {
+          "r": 0.0,
+          "g": 0.0,
+          "b": 0.0
+        }
+      },
+      "CombineTransform": {
+        "inputs": {
+          "translation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "CombineXYZ": {
+        "inputs": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      "Compare": {
+        "settings": {
+          "operation": "GREATER_THAN",
+          "data_type": "FLOAT",
+          "mode": "ELEMENT"
+        },
+        "inputs": {
+          "a": 0.0,
+          "b": 0.0
+        }
+      },
+      "Cone": {
+        "settings": {
+          "fill_type": "NGON"
+        },
+        "inputs": {
+          "vertices": 32,
+          "side_segments": 1,
+          "fill_segments": 1,
+          "radius_top": 0.0,
+          "radius_bottom": 1.0,
+          "depth": 2.0
+        }
+      },
+      "CornersOfEdge": {
+        "inputs": {
+          "edge_index": 0,
+          "weights": 0.0,
+          "sort_index": 0
+        }
+      },
+      "CornersOfFace": {
+        "inputs": {
+          "face_index": 0,
+          "weights": 0.0,
+          "sort_index": 0
+        }
+      },
+      "CornersOfVertex": {
+        "inputs": {
+          "vertex_index": 0,
+          "weights": 0.0,
+          "sort_index": 0
+        }
+      },
+      "Cube": {
+        "inputs": {
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "vertices_x": 2,
+          "vertices_y": 2,
+          "vertices_z": 2
+        }
+      },
+      "CurveCircle": {
+        "settings": {
+          "mode": "RADIUS"
+        },
+        "inputs": {
+          "resolution": 32,
+          "radius": 1.0
+        }
+      },
+      "CurveHandlePositions": {
+        "inputs": {
+          "relative": false
+        }
+      },
+      "CurveLine": {
+        "settings": {
+          "mode": "POINTS"
+        },
+        "inputs": {
+          "start": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "end": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "CurveOfPoint": {
+        "inputs": {
+          "point_index": 0
+        }
+      },
+      "CurveToMesh": {
+        "inputs": {
+          "scale": 1.0,
+          "fill_caps": false
+        }
+      },
+      "CurveToPoints": {
+        "settings": {
+          "mode": "COUNT"
+        },
+        "inputs": {
+          "count": 10
+        }
+      },
+      "CurvesToGreasePencil": {
+        "inputs": {
+          "selection": true,
+          "instances_as_layers": true
+        }
+      },
+      "Cylinder": {
+        "settings": {
+          "fill_type": "NGON"
+        },
+        "inputs": {
+          "vertices": 32,
+          "side_segments": 1,
+          "fill_segments": 1,
+          "radius": 1.0,
+          "depth": 2.0
+        }
+      },
+      "DeleteGeometry": {
+        "settings": {
+          "mode": "ALL",
+          "domain": "POINT"
+        },
+        "inputs": {
+          "selection": true
+        }
+      },
+      "DialGizmo": {
+        "settings": {
+          "color_id": "PRIMARY"
+        },
+        "inputs": {
+          "value": 0.0,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "up": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "screen_space": true,
+          "radius": 1.0
+        }
+      },
+      "DistributePointsInGrid": {
+        "settings": {
+          "mode": "DENSITY_RANDOM"
+        },
+        "inputs": {
+          "grid": 0.0,
+          "density": 1.0,
+          "seed": 0
+        }
+      },
+      "DistributePointsInVolume": {
+        "settings": {
+          "mode": "DENSITY_RANDOM"
+        },
+        "inputs": {
+          "density": 1.0,
+          "seed": 0
+        }
+      },
+      "DistributePointsOnFaces": {
+        "settings": {
+          "distribute_method": "RANDOM",
+          "use_legacy_normal": false
+        },
+        "inputs": {
+          "selection": true,
+          "density": 10.0,
+          "seed": 0
+        }
+      },
+      "DomainSize": {
+        "settings": {
+          "component": "MESH"
+        }
+      },
+      "DualMesh": {
+        "inputs": {
+          "keep_boundaries": false
+        }
+      },
+      "DuplicateElements": {
+        "settings": {
+          "domain": "POINT"
+        },
+        "inputs": {
+          "selection": true,
+          "amount": 1
+        }
+      },
+      "EdgePathsToCurves": {
+        "inputs": {
+          "start_vertices": true,
+          "next_vertex_index": -1
+        }
+      },
+      "EdgePathsToSelection": {
+        "inputs": {
+          "start_vertices": true,
+          "next_vertex_index": -1
+        }
+      },
+      "EdgesOfCorner": {
+        "inputs": {
+          "corner_index": 0
+        }
+      },
+      "EdgesOfVertex": {
+        "inputs": {
+          "vertex_index": 0,
+          "weights": 0.0,
+          "sort_index": 0
+        }
+      },
+      "EdgesToFaceGroups": {
+        "inputs": {
+          "boundary_edges": true
+        }
+      },
+      "EndpointSelection": {
+        "inputs": {
+          "start_size": 1,
+          "end_size": 1
+        }
+      },
+      "EulerToRotation": {
+        "inputs": {
+          "euler": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "EvaluateAtIndex": {
+        "settings": {
+          "domain": "POINT",
+          "data_type": "FLOAT"
+        },
+        "inputs": {
+          "value": 0.0,
+          "index": 0
+        }
+      },
+      "EvaluateOnDomain": {
+        "settings": {
+          "domain": "POINT",
+          "data_type": "FLOAT"
+        },
+        "inputs": {
+          "value": 0.0
+        }
+      },
+      "ExtrudeMesh": {
+        "settings": {
+          "mode": "FACES"
+        },
+        "inputs": {
+          "selection": true,
+          "offset": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "offset_scale": 1.0,
+          "individual": true
+        }
+      },
+      "FaceGroupBoundaries": {
+        "inputs": {
+          "face_group_id": 0
+        }
+      },
+      "FaceOfCorner": {
+        "inputs": {
+          "corner_index": 0
+        }
+      },
+      "FieldAverage": {
+        "settings": {
+          "data_type": "FLOAT",
+          "domain": "POINT"
+        },
+        "inputs": {
+          "value": 0.0,
+          "group_id": 0
+        }
+      },
+      "FieldMinAndMax": {
+        "settings": {
+          "data_type": "FLOAT",
+          "domain": "POINT"
+        },
+        "inputs": {
+          "value": 0.0,
+          "group_id": 0
+        }
+      },
+      "FieldVariance": {
+        "settings": {
+          "data_type": "FLOAT",
+          "domain": "POINT"
+        },
+        "inputs": {
+          "value": 0.0,
+          "group_id": 0
+        }
+      },
+      "FillCurve": {
+        "settings": {
+          "mode": "TRIANGLES"
+        },
+        "inputs": {
+          "group_id": 0
+        }
+      },
+      "FilletCurve": {
+        "settings": {
+          "mode": "BEZIER"
+        },
+        "inputs": {
+          "radius": 0.25,
+          "limit_radius": false
+        }
+      },
+      "FindInString": {
+        "inputs": {
+          "string": "",
+          "search": ""
+        }
+      },
+      "FlipFaces": {
+        "inputs": {
+          "selection": true
+        }
+      },
+      "FloatCurve": {
+        "inputs": {
+          "factor": 1.0,
+          "value": 1.0
+        }
+      },
+      "FloatToInteger": {
+        "settings": {
+          "rounding_mode": "ROUND"
+        },
+        "inputs": {
+          "float": 0.0
+        }
+      },
+      "FormatString": {
+        "inputs": {
+          "format": ""
+        }
+      },
+      "GaborTexture": {
+        "settings": {
+          "gabor_type": "2D"
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 5.0,
+          "frequency": 2.0,
+          "anisotropy": 1.0,
+          "orientation": 0.785398
+        }
+      },
+      "GeometryProximity": {
+        "settings": {
+          "target_element": "FACES"
+        },
+        "inputs": {
+          "group_id": 0,
+          "sample_position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sample_group_id": 0
+        }
+      },
+      "GetNamedGrid": {
+        "settings": {
+          "data_type": "FLOAT"
+        },
+        "inputs": {
+          "name": "",
+          "remove": true
+        }
+      },
+      "GradientTexture": {
+        "settings": {
+          "gradient_type": "LINEAR"
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "GreasePencilToCurves": {
+        "inputs": {
+          "selection": true,
+          "layers_as_instances": true
+        }
+      },
+      "Grid": {
+        "inputs": {
+          "size_x": 1.0,
+          "size_y": 1.0,
+          "vertices_x": 3,
+          "vertices_y": 3
+        }
+      },
+      "GridInfo": {
+        "settings": {
+          "data_type": "FLOAT"
+        },
+        "inputs": {
+          "grid": 0.0
+        }
+      },
+      "GridToMesh": {
+        "inputs": {
+          "grid": 0.0,
+          "threshold": 0.1,
+          "adaptivity": 0.0
+        }
+      },
+      "HandleTypeSelection": {
+        "settings": {
+          "handle_type": "AUTO",
+          "mode": [
+            "LEFT",
+            "RIGHT"
+          ]
+        }
+      },
+      "HashValue": {
+        "settings": {
+          "data_type": "INT"
+        },
+        "inputs": {
+          "value": 0,
+          "seed": 0
+        }
+      },
+      "IcoSphere": {
+        "inputs": {
+          "radius": 1.0,
+          "subdivisions": 1
+        }
+      },
+      "ImageInfo": {
+        "inputs": {
+          "frame": 0
+        }
+      },
+      "ImageTexture": {
+        "settings": {
+          "interpolation": "Linear",
+          "extension": "REPEAT"
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "frame": 0
+        }
+      },
+      "ImportCSV": {
+        "inputs": {
+          "path": "",
+          "delimiter": ","
+        }
+      },
+      "ImportOBJ": {
+        "inputs": {
+          "path": ""
+        }
+      },
+      "ImportPLY": {
+        "inputs": {
+          "path": ""
+        }
+      },
+      "ImportSTL": {
+        "inputs": {
+          "path": ""
+        }
+      },
+      "ImportText": {
+        "inputs": {
+          "path": ""
+        }
+      },
+      "ImportVDB": {
+        "inputs": {
+          "path": ""
+        }
+      },
+      "IndexOfNearest": {
+        "inputs": {
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "group_id": 0
+        }
+      },
+      "IndexSwitch": {
+        "settings": {
+          "data_type": "GEOMETRY"
+        },
+        "inputs": {
+          "index": 0
+        }
+      },
+      "InstanceBounds": {
+        "inputs": {
+          "use_radius": true
+        }
+      },
+      "InstanceOnPoints": {
+        "inputs": {
+          "selection": true,
+          "pick_instance": false,
+          "instance_index": 0,
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "InstancesToPoints": {
+        "inputs": {
+          "selection": true,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 0.05
+        }
+      },
+      "Integer": {
+        "settings": {
+          "integer": 0
+        }
+      },
+      "IntegerMath": {
+        "settings": {
+          "operation": "ADD"
+        },
+        "inputs": {
+          "Value": 0,
+          "Value_001": 0
+        }
+      },
+      "InterpolateCurves": {
+        "inputs": {
+          "guide_up": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "guide_group_id": 0,
+          "point_up": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "point_group_id": 0,
+          "max_neighbors": 4
+        }
+      },
+      "InvertRotation": {
+        "inputs": {
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "IsFacePlanar": {
+        "inputs": {
+          "threshold": 0.01
+        }
+      },
+      "JoinStrings": {
+        "inputs": {
+          "delimiter": "",
+          "strings": ""
+        }
+      },
+      "LinearGizmo": {
+        "settings": {
+          "color_id": "PRIMARY",
+          "draw_style": "ARROW"
+        },
+        "inputs": {
+          "value": 0.0,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "direction": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "MagicTexture": {
+        "settings": {
+          "turbulence_depth": 2
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 5.0,
+          "distortion": 1.0
+        }
+      },
+      "MapRange": {
+        "settings": {
+          "clamp": true,
+          "interpolation_type": "LINEAR",
+          "data_type": "FLOAT"
+        },
+        "inputs": {
+          "value": 1.0,
+          "from_min": 0.0,
+          "from_max": 1.0,
+          "to_min": 0.0,
+          "to_max": 1.0
+        }
+      },
+      "MatchString": {
+        "settings": {
+          "operation": "STARTS_WITH"
+        },
+        "inputs": {
+          "string": "",
+          "key": ""
+        }
+      },
+      "Math": {
+        "settings": {
+          "operation": "ADD",
+          "use_clamp": false
+        },
+        "inputs": {
+          "Value": 0.5,
+          "Value_001": 0.5
+        }
+      },
+      "MenuSwitch": {
+        "settings": {
+          "data_type": "GEOMETRY"
+        },
+        "inputs": {
+          "menu": "A"
+        }
+      },
+      "MergeByDistance": {
+        "settings": {
+          "mode": "ALL"
+        },
+        "inputs": {
+          "selection": true,
+          "distance": 0.001
+        }
+      },
+      "MergeLayers": {
+        "settings": {
+          "mode": "MERGE_BY_NAME"
+        },
+        "inputs": {
+          "selection": true
+        }
+      },
+      "MeshBoolean": {
+        "settings": {
+          "operation": "DIFFERENCE",
+          "solver": "FLOAT"
+        }
+      },
+      "MeshCircle": {
+        "settings": {
+          "fill_type": "NONE"
+        },
+        "inputs": {
+          "vertices": 32,
+          "radius": 1.0
+        }
+      },
+      "MeshLine": {
+        "settings": {
+          "mode": "OFFSET",
+          "count_mode": "TOTAL"
+        },
+        "inputs": {
+          "count": 10,
+          "start_location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "offset": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "MeshToCurve": {
+        "settings": {
+          "mode": "EDGES"
+        },
+        "inputs": {
+          "selection": true
+        }
+      },
+      "MeshToDensityGrid": {
+        "inputs": {
+          "density": 1.0,
+          "voxel_size": 0.3,
+          "gradient_width": 0.2
+        }
+      },
+      "MeshToPoints": {
+        "settings": {
+          "mode": "VERTICES"
+        },
+        "inputs": {
+          "selection": true,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 0.05
+        }
+      },
+      "MeshToSDFGrid": {
+        "inputs": {
+          "voxel_size": 0.3,
+          "band_width": 3
+        }
+      },
+      "MeshToVolume": {
+        "settings": {
+          "resolution_mode": "VOXEL_AMOUNT"
+        },
+        "inputs": {
+          "density": 1.0,
+          "voxel_amount": 64.0,
+          "interior_band_width": 0.2
+        }
+      },
+      "Mix": {
+        "settings": {
+          "data_type": "FLOAT",
+          "factor_mode": "UNIFORM",
+          "blend_type": "MIX",
+          "clamp_factor": true,
+          "clamp_result": false
+        },
+        "inputs": {
+          "factor": 0.5,
+          "a": 0.0,
+          "b": 0.0
+        }
+      },
+      "MixLegacy": {
+        "settings": {
+          "blend_type": "MIX",
+          "use_alpha": false,
+          "use_clamp": false
+        },
+        "inputs": {
+          "fac": 0.5,
+          "color1": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ],
+          "color2": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      },
+      "NamedAttribute": {
+        "settings": {
+          "data_type": "FLOAT"
+        },
+        "inputs": {
+          "name": ""
+        }
+      },
+      "NamedLayerSelection": {
+        "inputs": {
+          "name": ""
+        }
+      },
+      "NoiseTexture": {
+        "settings": {
+          "noise_dimensions": "3D",
+          "noise_type": "FBM",
+          "normalize": true
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 5.0,
+          "detail": 2.0,
+          "roughness": 0.5,
+          "lacunarity": 2.0,
+          "distortion": 0.0
+        }
+      },
+      "Normal": {
+        "settings": {
+          "legacy_corner_normals": false
+        }
+      },
+      "ObjectInfo": {
+        "settings": {
+          "transform_space": "ORIGINAL"
+        },
+        "inputs": {
+          "as_instance": false
+        }
+      },
+      "OffsetCornerInFace": {
+        "inputs": {
+          "corner_index": 0,
+          "offset": 0
+        }
+      },
+      "OffsetPointInCurve": {
+        "inputs": {
+          "point_index": 0,
+          "offset": 0
+        }
+      },
+      "PackUVIslands": {
+        "inputs": {
+          "uv": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "selection": true,
+          "margin": 0.001,
+          "rotate": true
+        }
+      },
+      "Points": {
+        "inputs": {
+          "count": 1,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 0.1
+        }
+      },
+      "PointsOfCurve": {
+        "inputs": {
+          "curve_index": 0,
+          "weights": 0.0,
+          "sort_index": 0
+        }
+      },
+      "PointsToCurves": {
+        "inputs": {
+          "curve_group_id": 0,
+          "weight": 0.0
+        }
+      },
+      "PointsToSDFGrid": {
+        "inputs": {
+          "radius": 0.5,
+          "voxel_size": 0.3
+        }
+      },
+      "PointsToVertices": {
+        "inputs": {
+          "selection": true
+        }
+      },
+      "PointsToVolume": {
+        "settings": {
+          "resolution_mode": "VOXEL_AMOUNT"
+        },
+        "inputs": {
+          "density": 1.0,
+          "voxel_amount": 64.0,
+          "radius": 0.5
+        }
+      },
+      "ProjectPoint": {
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "QuadraticBezier": {
+        "inputs": {
+          "resolution": 16,
+          "start": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "middle": [
+            0.0,
+            2.0,
+            0.0
+          ],
+          "end": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "Quadrilateral": {
+        "settings": {
+          "mode": "RECTANGLE"
+        },
+        "inputs": {
+          "width": 2.0,
+          "height": 2.0
+        }
+      },
+      "QuaternionToRotation": {
+        "inputs": {
+          "w": 1.0,
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      "RGBCurves": {
+        "inputs": {
+          "fac": 1.0,
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "RandomValue": {
+        "settings": {
+          "data_type": "FLOAT"
+        },
+        "inputs": {
+          "min": 0.0,
+          "max": 1.0,
+          "id": 0,
+          "seed": 0
+        }
+      },
+      "Raycast": {
+        "settings": {
+          "mapping": "INTERPOLATED",
+          "data_type": "FLOAT"
+        },
+        "inputs": {
+          "attribute": 0.0,
+          "source_position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ray_direction": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "ray_length": 100.0
+        }
+      },
+      "RealizeInstances": {
+        "inputs": {
+          "selection": true,
+          "realize_all": true,
+          "depth": 0
+        }
+      },
+      "RemoveNamedAttribute": {
+        "settings": {
+          "pattern_mode": "EXACT"
+        },
+        "inputs": {
+          "name": ""
+        }
+      },
+      "ReplaceString": {
+        "inputs": {
+          "string": "",
+          "find": "",
+          "replace": ""
+        }
+      },
+      "ResampleCurve": {
+        "settings": {
+          "mode": "COUNT",
+          "keep_last_segment": true
+        },
+        "inputs": {
+          "selection": true,
+          "count": 10
+        }
+      },
+      "ReverseCurve": {
+        "inputs": {
+          "selection": true
+        }
+      },
+      "RotateEuler": {
+        "settings": {
+          "rotation_type": "EULER",
+          "space": "OBJECT"
+        },
+        "inputs": {
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotate_by": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "RotateInstances": {
+        "inputs": {
+          "selection": true,
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "pivot_point": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "local_space": true
+        }
+      },
+      "RotateRotation": {
+        "settings": {
+          "rotation_space": "GLOBAL"
+        },
+        "inputs": {
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotate_by": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "RotateVector": {
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "RotationToAxisAngle": {
+        "inputs": {
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "RotationToEuler": {
+        "inputs": {
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "RotationToQuaternion": {
+        "inputs": {
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "SDFGridBoolean": {
+        "settings": {
+          "operation": "DIFFERENCE"
+        },
+        "inputs": {
+          "grid_1": 0.0,
+          "grid_2": 0.0
+        }
+      },
+      "SampleCurve": {
+        "settings": {
+          "mode": "FACTOR",
+          "use_all_curves": false,
+          "data_type": "FLOAT"
+        },
+        "inputs": {
+          "value": 0.0,
+          "factor": 0.0,
+          "curve_index": 0
+        }
+      },
+      "SampleGrid": {
+        "settings": {
+          "data_type": "FLOAT",
+          "interpolation_mode": "TRILINEAR"
+        },
+        "inputs": {
+          "grid": 0.0,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "SampleGridIndex": {
+        "settings": {
+          "data_type": "FLOAT"
+        },
+        "inputs": {
+          "grid": 0.0,
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "SampleIndex": {
+        "settings": {
+          "data_type": "FLOAT",
+          "domain": "POINT",
+          "clamp": false
+        },
+        "inputs": {
+          "value": 0.0,
+          "index": 0
+        }
+      },
+      "SampleNearest": {
+        "settings": {
+          "domain": "POINT"
+        },
+        "inputs": {
+          "sample_position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "SampleNearestSurface": {
+        "settings": {
+          "data_type": "FLOAT"
+        },
+        "inputs": {
+          "value": 0.0,
+          "group_id": 0,
+          "sample_position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sample_group_id": 0
+        }
+      },
+      "SampleUVSurface": {
+        "settings": {
+          "data_type": "FLOAT"
+        },
+        "inputs": {
+          "value": 0.0,
+          "uv_map": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sample_uv": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "ScaleElements": {
+        "settings": {
+          "domain": "FACE",
+          "scale_mode": "UNIFORM"
+        },
+        "inputs": {
+          "selection": true,
+          "scale": 1.0,
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "ScaleInstances": {
+        "inputs": {
+          "selection": true,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "local_space": true
+        }
+      },
+      "SeparateColor": {
+        "settings": {
+          "mode": "RGB"
+        },
+        "inputs": {
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "SeparateGeometry": {
+        "settings": {
+          "domain": "POINT"
+        },
+        "inputs": {
+          "selection": true
+        }
+      },
+      "SeparateRGBLegacy": {
+        "inputs": {
+          "image": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ]
+        }
+      },
+      "SeparateXYZ": {
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "SetCurveNormal": {
+        "settings": {
+          "mode": "MINIMUM_TWIST"
+        },
+        "inputs": {
+          "selection": true
+        }
+      },
+      "SetCurveRadius": {
+        "inputs": {
+          "selection": true,
+          "radius": 0.005
+        }
+      },
+      "SetCurveTilt": {
+        "inputs": {
+          "selection": true,
+          "tilt": 0.0
+        }
+      },
+      "SetFaceSet": {
+        "inputs": {
+          "selection": true,
+          "face_set": 0
+        }
+      },
+      "SetGeometryName": {
+        "inputs": {
+          "name": ""
+        }
+      },
+      "SetGreasePencilColor": {
+        "settings": {
+          "mode": "STROKE"
+        },
+        "inputs": {
+          "selection": true,
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "opacity": 1.0
+        }
+      },
+      "SetGreasePencilDepth": {
+        "settings": {
+          "depth_order": "2D"
+        }
+      },
+      "SetGreasePencilSoftness": {
+        "inputs": {
+          "selection": true,
+          "softness": 0.0
+        }
+      },
+      "SetHandlePositions": {
+        "settings": {
+          "mode": "LEFT"
+        },
+        "inputs": {
+          "selection": true,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "offset": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "SetHandleType": {
+        "settings": {
+          "handle_type": "AUTO",
+          "mode": [
+            "LEFT",
+            "RIGHT"
+          ]
+        },
+        "inputs": {
+          "selection": true
+        }
+      },
+      "SetID": {
+        "inputs": {
+          "selection": true,
+          "id": 0
+        }
+      },
+      "SetInstanceTransform": {
+        "inputs": {
+          "selection": true
+        }
+      },
+      "SetMaterial": {
+        "inputs": {
+          "selection": true
+        }
+      },
+      "SetMaterialIndex": {
+        "inputs": {
+          "selection": true,
+          "material_index": 0
+        }
+      },
+      "SetMeshNormal": {
+        "settings": {
+          "mode": "SHARPNESS",
+          "domain": "POINT"
+        },
+        "inputs": {
+          "remove_custom": true,
+          "edge_sharpness": false,
+          "face_sharpness": false
+        }
+      },
+      "SetPointRadius": {
+        "inputs": {
+          "selection": true,
+          "radius": 0.05
+        }
+      },
+      "SetPosition": {
+        "inputs": {
+          "selection": true,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "offset": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "SetSelection": {
+        "settings": {
+          "domain": "POINT",
+          "selection_type": "BOOLEAN"
+        },
+        "inputs": {
+          "selection": true
+        }
+      },
+      "SetShadeSmooth": {
+        "settings": {
+          "domain": "FACE"
+        },
+        "inputs": {
+          "selection": true,
+          "shade_smooth": true
+        }
+      },
+      "SetSplineCyclic": {
+        "inputs": {
+          "selection": true,
+          "cyclic": false
+        }
+      },
+      "SetSplineResolution": {
+        "inputs": {
+          "selection": true,
+          "resolution": 12
+        }
+      },
+      "SetSplineType": {
+        "settings": {
+          "spline_type": "POLY"
+        },
+        "inputs": {
+          "selection": true
+        }
+      },
+      "ShortestEdgePaths": {
+        "inputs": {
+          "end_vertex": false,
+          "edge_cost": 1.0
+        }
+      },
+      "SliceString": {
+        "inputs": {
+          "string": "",
+          "position": 0,
+          "length": 10
+        }
+      },
+      "SortElements": {
+        "settings": {
+          "domain": "POINT"
+        },
+        "inputs": {
+          "selection": true,
+          "group_id": 0,
+          "sort_weight": 0.0
+        }
+      },
+      "Spiral": {
+        "inputs": {
+          "resolution": 32,
+          "rotations": 2.0,
+          "start_radius": 1.0,
+          "end_radius": 2.0,
+          "height": 2.0,
+          "reverse": false
+        }
+      },
+      "SplitEdges": {
+        "inputs": {
+          "selection": true
+        }
+      },
+      "SplitToInstances": {
+        "settings": {
+          "domain": "POINT"
+        },
+        "inputs": {
+          "selection": true,
+          "group_id": 0
+        }
+      },
+      "Star": {
+        "inputs": {
+          "points": 8,
+          "inner_radius": 1.0,
+          "outer_radius": 2.0,
+          "twist": 0.0
+        }
+      },
+      "StoreNamedAttribute": {
+        "settings": {
+          "data_type": "FLOAT",
+          "domain": "POINT"
+        },
+        "inputs": {
+          "selection": true,
+          "name": "",
+          "value": 0.0
+        }
+      },
+      "StoreNamedGrid": {
+        "settings": {
+          "data_type": "FLOAT"
+        },
+        "inputs": {
+          "name": "",
+          "grid": 0.0
+        }
+      },
+      "String": {
+        "settings": {
+          "string": ""
+        }
+      },
+      "StringLength": {
+        "inputs": {
+          "string": ""
+        }
+      },
+      "StringToCurves": {
+        "settings": {
+          "font": "Bfont Regular",
+          "overflow": "OVERFLOW",
+          "align_x": "LEFT",
+          "align_y": "TOP_BASELINE",
+          "pivot_mode": "BOTTOM_LEFT"
+        },
+        "inputs": {
+          "string": "",
+          "size": 1.0,
+          "character_spacing": 1.0,
+          "word_spacing": 1.0,
+          "line_spacing": 1.0,
+          "text_box_width": 0.0
+        }
+      },
+      "SubdivideCurve": {
+        "inputs": {
+          "cuts": 1
+        }
+      },
+      "SubdivideMesh": {
+        "inputs": {
+          "level": 1
+        }
+      },
+      "SubdivisionSurface": {
+        "settings": {
+          "uv_smooth": "PRESERVE_BOUNDARIES",
+          "boundary_smooth": "ALL"
+        },
+        "inputs": {
+          "level": 1,
+          "edge_crease": 0.0,
+          "vertex_crease": 0.0,
+          "limit_surface": true
+        }
+      },
+      "Switch": {
+        "settings": {
+          "input_type": "GEOMETRY"
+        },
+        "inputs": {
+          "switch": false
+        }
+      },
+      "TransformDirection": {
+        "inputs": {
+          "direction": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "TransformGeometry": {
+        "settings": {
+          "mode": "COMPONENTS"
+        },
+        "inputs": {
+          "translation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "TransformGizmo": {
+        "settings": {
+          "use_translation_x": true,
+          "use_translation_y": true,
+          "use_translation_z": true,
+          "use_rotation_x": true,
+          "use_rotation_y": true,
+          "use_rotation_z": true,
+          "use_scale_x": true,
+          "use_scale_y": true,
+          "use_scale_z": true
+        },
+        "inputs": {
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "TransformPoint": {
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "TranslateInstances": {
+        "inputs": {
+          "selection": true,
+          "translation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "local_space": true
+        }
+      },
+      "Triangulate": {
+        "settings": {
+          "quad_method": "SHORTEST_DIAGONAL",
+          "ngon_method": "BEAUTY"
+        },
+        "inputs": {
+          "selection": true
+        }
+      },
+      "TrimCurve": {
+        "settings": {
+          "mode": "FACTOR"
+        },
+        "inputs": {
+          "selection": true,
+          "start": 0.0,
+          "end": 1.0
+        }
+      },
+      "UVSphere": {
+        "inputs": {
+          "segments": 32,
+          "rings": 16,
+          "radius": 1.0
+        }
+      },
+      "UVUnwrap": {
+        "settings": {
+          "method": "ANGLE_BASED"
+        },
+        "inputs": {
+          "selection": true,
+          "seam": false,
+          "margin": 0.001,
+          "fill_holes": true
+        }
+      },
+      "ValueToString": {
+        "settings": {
+          "data_type": "FLOAT"
+        },
+        "inputs": {
+          "value": 0.0,
+          "decimals": 0
+        }
+      },
+      "VectorCurves": {
+        "inputs": {
+          "fac": 1.0,
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "VectorMath": {
+        "settings": {
+          "operation": "ADD"
+        },
+        "inputs": {
+          "Vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Vector_001": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "VectorRotate": {
+        "settings": {
+          "rotation_type": "AXIS_ANGLE",
+          "invert": false
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "angle": 0.0
+        }
+      },
+      "VertexOfCorner": {
+        "inputs": {
+          "corner_index": 0
+        }
+      },
+      "Viewer": {
+        "settings": {
+          "data_type": "FLOAT",
+          "domain": "AUTO",
+          "ui_shortcut": 0
+        },
+        "inputs": {
+          "value": 0.0
+        }
+      },
+      "VolumeCube": {
+        "inputs": {
+          "density": 1.0,
+          "background": 0.0,
+          "min": [
+            -1.0,
+            -1.0,
+            -1.0
+          ],
+          "max": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "resolution_x": 32,
+          "resolution_y": 32,
+          "resolution_z": 32
+        }
+      },
+      "VolumeToMesh": {
+        "settings": {
+          "resolution_mode": "GRID"
+        },
+        "inputs": {
+          "threshold": 0.1,
+          "adaptivity": 0.0
+        }
+      },
+      "VoronoiTexture": {
+        "settings": {
+          "voronoi_dimensions": "3D",
+          "distance": "EUCLIDEAN",
+          "feature": "F1",
+          "normalize": false
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 5.0,
+          "detail": 0.0,
+          "roughness": 0.5,
+          "lacunarity": 2.0,
+          "randomness": 1.0
+        }
+      },
+      "Warning": {
+        "settings": {
+          "warning_type": "ERROR"
+        },
+        "inputs": {
+          "show": true,
+          "message": ""
+        }
+      },
+      "WaveTexture": {
+        "settings": {
+          "wave_type": "BANDS",
+          "bands_direction": "X",
+          "rings_direction": "X",
+          "wave_profile": "SIN"
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 5.0,
+          "distortion": 0.0,
+          "detail": 2.0,
+          "detail_scale": 1.0,
+          "detail_roughness": 0.5,
+          "phase_offset": 0.0
+        }
+      },
+      "WhiteNoiseTexture": {
+        "settings": {
+          "noise_dimensions": "3D"
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "shader": {
+      "AOVOutput": {
+        "settings": {
+          "aov_name": ""
+        },
+        "inputs": {
+          "color": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "value": 0.0
+        }
+      },
+      "AmbientOcclusion": {
+        "settings": {
+          "samples": 16,
+          "inside": false,
+          "only_local": false
+        },
+        "inputs": {
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "distance": 1.0,
+          "normal": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "Attribute": {
+        "settings": {
+          "attribute_type": "GEOMETRY",
+          "attribute_name": ""
+        }
+      },
+      "Background": {
+        "inputs": {
+          "color": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "strength": 1.0
+        }
+      },
+      "Bevel": {
+        "settings": {
+          "samples": 4
+        },
+        "inputs": {
+          "radius": 0.05,
+          "normal": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "Blackbody": {
+        "inputs": {
+          "temperature": 1500.0
+        }
+      },
+      "BrickTexture": {
+        "settings": {
+          "offset_frequency": 2,
+          "squash_frequency": 2,
+          "offset": 0.5,
+          "squash": 1.0
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "color1": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "color2": [
+            0.2,
+            0.2,
+            0.2,
+            1.0
+          ],
+          "mortar": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": 5.0,
+          "mortar_size": 0.02,
+          "mortar_smooth": 0.1,
+          "bias": 0.0,
+          "brick_width": 0.5,
+          "row_height": 0.25
+        }
+      },
+      "BrightnessContrast": {
+        "inputs": {
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "bright": 0.0,
+          "contrast": 0.0
+        }
+      },
+      "Bump": {
+        "settings": {
+          "invert": false
+        },
+        "inputs": {
+          "strength": 1.0,
+          "distance": 0.001,
+          "filter_width": 0.1,
+          "height": 1.0,
+          "normal": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "CheckerTexture": {
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "color1": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "color2": [
+            0.2,
+            0.2,
+            0.2,
+            1.0
+          ],
+          "scale": 5.0
+        }
+      },
+      "Clamp": {
+        "settings": {
+          "clamp_type": "MINMAX"
+        },
+        "inputs": {
+          "value": 1.0,
+          "min": 0.0,
+          "max": 1.0
+        }
+      },
+      "ColorAttribute": {
+        "settings": {
+          "layer_name": ""
+        }
+      },
+      "ColorRamp": {
+        "inputs": {
+          "fac": 0.5
+        }
+      },
+      "CombineColor": {
+        "settings": {
+          "mode": "RGB"
+        },
+        "inputs": {
+          "red": 0.0,
+          "green": 0.0,
+          "blue": 0.0
+        }
+      },
+      "CombineHSVLegacy": {
+        "inputs": {
+          "h": 0.0,
+          "s": 0.0,
+          "v": 0.0
+        }
+      },
+      "CombineRGBLegacy": {
+        "inputs": {
+          "r": 0.0,
+          "g": 0.0,
+          "b": 0.0
+        }
+      },
+      "CombineXYZ": {
+        "inputs": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      "DiffuseBSDF": {
+        "inputs": {
+          "color": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "roughness": 0.0,
+          "normal": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "Displacement": {
+        "settings": {
+          "space": "OBJECT"
+        },
+        "inputs": {
+          "height": 0.0,
+          "midlevel": 0.5,
+          "scale": 0.01,
+          "normal": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "Emission": {
+        "inputs": {
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "strength": 1.0
+        }
+      },
+      "EnvironmentTexture": {
+        "settings": {
+          "projection": "EQUIRECTANGULAR",
+          "interpolation": "Linear"
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "FloatCurve": {
+        "inputs": {
+          "factor": 1.0,
+          "value": 1.0
+        }
+      },
+      "Fresnel": {
+        "inputs": {
+          "ior": 1.5,
+          "normal": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "GaborTexture": {
+        "settings": {
+          "gabor_type": "2D"
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 5.0,
+          "frequency": 2.0,
+          "anisotropy": 1.0,
+          "orientation": 0.785398
+        }
+      },
+      "Gamma": {
+        "inputs": {
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "gamma": 1.0
+        }
+      },
+      "GlassBSDF": {
+        "settings": {
+          "distribution": "MULTI_GGX"
+        },
+        "inputs": {
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "roughness": 0.0,
+          "ior": 1.5,
+          "normal": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "GlossyBSDF": {
+        "settings": {
+          "distribution": "MULTI_GGX"
+        },
+        "inputs": {
+          "color": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "roughness": 0.5,
+          "anisotropy": 0.0,
+          "rotation": 0.0,
+          "normal": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "tangent": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "GradientTexture": {
+        "settings": {
+          "gradient_type": "LINEAR"
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "HairBSDF": {
+        "settings": {
+          "component": "Reflection"
+        },
+        "inputs": {
+          "color": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "offset": 0.0,
+          "roughnessu": 0.1,
+          "roughnessv": 1.0,
+          "tangent": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "HueSaturationValue": {
+        "inputs": {
+          "hue": 0.5,
+          "saturation": 1.0,
+          "value": 1.0,
+          "fac": 1.0,
+          "color": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ]
+        }
+      },
+      "IESTexture": {
+        "settings": {
+          "filepath": "",
+          "mode": "INTERNAL"
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "strength": 1.0
+        }
+      },
+      "ImageTexture": {
+        "settings": {
+          "projection": "FLAT",
+          "interpolation": "Linear",
+          "projection_blend": 0.0,
+          "extension": "REPEAT"
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "InvertColor": {
+        "inputs": {
+          "fac": 1.0,
+          "color": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "LayerWeight": {
+        "inputs": {
+          "blend": 0.5,
+          "normal": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "LightFalloff": {
+        "inputs": {
+          "strength": 100.0,
+          "smooth": 0.0
+        }
+      },
+      "LightOutput": {
+        "settings": {
+          "is_active_output": true,
+          "target": "ALL"
+        }
+      },
+      "LineStyleOutput": {
+        "settings": {
+          "is_active_output": true,
+          "blend_type": "MIX",
+          "use_alpha": false,
+          "use_clamp": false
+        },
+        "inputs": {
+          "color": [
+            1.0,
+            0.0,
+            1.0,
+            1.0
+          ],
+          "color_fac": 1.0,
+          "alpha": 1.0,
+          "alpha_fac": 1.0
+        }
+      },
+      "MagicTexture": {
+        "settings": {
+          "turbulence_depth": 2
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 5.0,
+          "distortion": 1.0
+        }
+      },
+      "MapRange": {
+        "settings": {
+          "clamp": true,
+          "interpolation_type": "LINEAR",
+          "data_type": "FLOAT"
+        },
+        "inputs": {
+          "value": 1.0,
+          "from_min": 0.0,
+          "from_max": 1.0,
+          "to_min": 0.0,
+          "to_max": 1.0
+        }
+      },
+      "Mapping": {
+        "settings": {
+          "vector_type": "POINT"
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "MaterialOutput": {
+        "settings": {
+          "is_active_output": true,
+          "target": "ALL"
+        },
+        "inputs": {
+          "displacement": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "thickness": 0.0
+        }
+      },
+      "Math": {
+        "settings": {
+          "operation": "ADD",
+          "use_clamp": false
+        },
+        "inputs": {
+          "Value": 0.5,
+          "Value_001": 0.5
+        }
+      },
+      "MetallicBSDF": {
+        "settings": {
+          "distribution": "MULTI_GGX",
+          "fresnel_type": "F82"
+        },
+        "inputs": {
+          "base_color": [
+            0.617,
+            0.577,
+            0.54,
+            1.0
+          ],
+          "edge_tint": [
+            0.695,
+            0.726,
+            0.77,
+            1.0
+          ],
+          "roughness": 0.5,
+          "anisotropy": 0.0,
+          "rotation": 0.0,
+          "normal": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "tangent": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "Mix": {
+        "settings": {
+          "data_type": "FLOAT",
+          "factor_mode": "UNIFORM",
+          "blend_type": "MIX",
+          "clamp_factor": true,
+          "clamp_result": false
+        },
+        "inputs": {
+          "factor": 0.5,
+          "a": 0.0,
+          "b": 0.0
+        }
+      },
+      "MixLegacy": {
+        "settings": {
+          "blend_type": "MIX",
+          "use_alpha": false,
+          "use_clamp": false
+        },
+        "inputs": {
+          "fac": 0.5,
+          "color1": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ],
+          "color2": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      },
+      "MixShader": {
+        "inputs": {
+          "fac": 0.5
+        }
+      },
+      "NoiseTexture": {
+        "settings": {
+          "noise_dimensions": "3D",
+          "noise_type": "FBM",
+          "normalize": true
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 5.0,
+          "detail": 2.0,
+          "roughness": 0.5,
+          "lacunarity": 2.0,
+          "distortion": 0.0
+        }
+      },
+      "Normal": {
+        "inputs": {
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "NormalMap": {
+        "settings": {
+          "space": "TANGENT",
+          "uv_map": ""
+        },
+        "inputs": {
+          "strength": 1.0,
+          "color": [
+            0.5,
+            0.5,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "PointDensity": {
+        "settings": {
+          "point_source": "PARTICLE_SYSTEM",
+          "resolution": 100,
+          "radius": 0.3,
+          "space": "OBJECT",
+          "interpolation": "Linear",
+          "particle_color_source": "PARTICLE_AGE",
+          "vertex_color_source": "VERTEX_COLOR",
+          "vertex_attribute_name": ""
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "PrincipledBSDF": {
+        "settings": {
+          "distribution": "MULTI_GGX",
+          "subsurface_method": "RANDOM_WALK"
+        },
+        "inputs": {
+          "base_color": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.5,
+          "ior": 1.5,
+          "alpha": 1.0,
+          "normal": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "diffuse_roughness": 0.0,
+          "subsurface_weight": 0.0,
+          "subsurface_radius": [
+            1.0,
+            0.2,
+            0.1
+          ],
+          "subsurface_scale": 0.05,
+          "subsurface_anisotropy": 0.0,
+          "specular_ior_level": 0.5,
+          "specular_tint": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "anisotropic": 0.0,
+          "anisotropic_rotation": 0.0,
+          "tangent": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "transmission_weight": 0.0,
+          "coat_weight": 0.0,
+          "coat_roughness": 0.03,
+          "coat_ior": 1.5,
+          "coat_tint": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "coat_normal": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sheen_weight": 0.0,
+          "sheen_roughness": 0.5,
+          "sheen_tint": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "emission_color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "emission_strength": 0.0,
+          "thin_film_thickness": 0.0,
+          "thin_film_ior": 1.33
+        }
+      },
+      "PrincipledHairBSDF": {
+        "settings": {
+          "model": "CHIANG",
+          "parametrization": "COLOR"
+        },
+        "inputs": {
+          "color": [
+            0.017513,
+            0.005763,
+            0.002059,
+            1.0
+          ],
+          "roughness": 0.3,
+          "radial_roughness": 0.3,
+          "coat": 0.0,
+          "ior": 1.55,
+          "offset": 0.034907,
+          "random_roughness": 0.0,
+          "random": 0.0
+        }
+      },
+      "PrincipledVolume": {
+        "inputs": {
+          "color": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ],
+          "color_attribute": "",
+          "density": 1.0,
+          "density_attribute": "density",
+          "anisotropy": 0.0,
+          "absorption_color": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "emission_strength": 0.0,
+          "emission_color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "blackbody_intensity": 0.0,
+          "blackbody_tint": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "temperature": 1000.0,
+          "temperature_attribute": "temperature"
+        }
+      },
+      "RGBCurves": {
+        "inputs": {
+          "fac": 1.0,
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "RGBToBW": {
+        "inputs": {
+          "color": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ]
+        }
+      },
+      "RayPortalBSDF": {
+        "inputs": {
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "direction": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "RefractionBSDF": {
+        "settings": {
+          "distribution": "BECKMANN"
+        },
+        "inputs": {
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "roughness": 0.0,
+          "ior": 1.45,
+          "normal": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "Script": {
+        "settings": {
+          "filepath": "",
+          "mode": "INTERNAL",
+          "use_auto_update": false,
+          "bytecode": "",
+          "bytecode_hash": ""
+        }
+      },
+      "SeparateColor": {
+        "settings": {
+          "mode": "RGB"
+        },
+        "inputs": {
+          "color": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ]
+        }
+      },
+      "SeparateHSVLegacy": {
+        "inputs": {
+          "color": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ]
+        }
+      },
+      "SeparateRGBLegacy": {
+        "inputs": {
+          "image": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ]
+        }
+      },
+      "SeparateXYZ": {
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "SheenBSDF": {
+        "settings": {
+          "distribution": "MICROFIBER"
+        },
+        "inputs": {
+          "color": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "roughness": 0.5,
+          "normal": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "SkyTexture": {
+        "settings": {
+          "sky_type": "NISHITA",
+          "turbidity": 2.2,
+          "ground_albedo": 0.3,
+          "sun_disc": true,
+          "sun_size": 0.009512,
+          "sun_intensity": 1.0,
+          "sun_elevation": 0.261799,
+          "sun_rotation": 0.0,
+          "altitude": 0.0,
+          "air_density": 1.0,
+          "dust_density": 1.0,
+          "ozone_density": 1.0
+        }
+      },
+      "SpecularBSDF": {
+        "inputs": {
+          "base_color": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "specular": [
+            0.03,
+            0.03,
+            0.03,
+            1.0
+          ],
+          "roughness": 0.2,
+          "emissive_color": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "transparency": 0.0,
+          "normal": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "clear_coat": 0.0,
+          "clear_coat_roughness": 0.0,
+          "clear_coat_normal": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "SqueezeValueLegacy": {
+        "inputs": {
+          "value": 0.0,
+          "width": 1.0,
+          "center": 0.0
+        }
+      },
+      "SubsurfaceScattering": {
+        "settings": {
+          "falloff": "RANDOM_WALK"
+        },
+        "inputs": {
+          "color": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "scale": 0.05,
+          "radius": [
+            1.0,
+            0.2,
+            0.1
+          ],
+          "ior": 1.4,
+          "roughness": 1.0,
+          "anisotropy": 0.0,
+          "normal": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "Tangent": {
+        "settings": {
+          "direction_type": "RADIAL",
+          "axis": "Z",
+          "uv_map": ""
+        }
+      },
+      "TextureCoordinate": {
+        "settings": {
+          "from_instancer": false
+        }
+      },
+      "ToonBSDF": {
+        "settings": {
+          "component": "DIFFUSE"
+        },
+        "inputs": {
+          "color": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "size": 0.5,
+          "smooth": 0.0,
+          "normal": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "TranslucentBSDF": {
+        "inputs": {
+          "color": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "normal": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "TransparentBSDF": {
+        "inputs": {
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "UVAlongStroke": {
+        "settings": {
+          "use_tips": false
+        }
+      },
+      "UVMap": {
+        "settings": {
+          "from_instancer": false,
+          "uv_map": ""
+        }
+      },
+      "VectorCurves": {
+        "inputs": {
+          "fac": 1.0,
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "VectorDisplacement": {
+        "settings": {
+          "space": "TANGENT"
+        },
+        "inputs": {
+          "vector": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "midlevel": 0.0,
+          "scale": 0.01
+        }
+      },
+      "VectorMath": {
+        "settings": {
+          "operation": "ADD"
+        },
+        "inputs": {
+          "Vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Vector_001": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "VectorRotate": {
+        "settings": {
+          "rotation_type": "AXIS_ANGLE",
+          "invert": false
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "angle": 0.0
+        }
+      },
+      "VectorTransform": {
+        "settings": {
+          "vector_type": "VECTOR",
+          "convert_from": "WORLD",
+          "convert_to": "OBJECT"
+        },
+        "inputs": {
+          "vector": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        }
+      },
+      "VolumeAbsorption": {
+        "inputs": {
+          "color": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "density": 1.0
+        }
+      },
+      "VolumeCoefficients": {
+        "settings": {
+          "phase": "HENYEY_GREENSTEIN"
+        },
+        "inputs": {
+          "absorption_coefficients": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "scatter_coefficients": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "anisotropy": 0.0,
+          "emission_coefficients": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "VolumeScatter": {
+        "settings": {
+          "phase": "HENYEY_GREENSTEIN"
+        },
+        "inputs": {
+          "color": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "density": 1.0,
+          "anisotropy": 0.0
+        }
+      },
+      "VoronoiTexture": {
+        "settings": {
+          "voronoi_dimensions": "3D",
+          "distance": "EUCLIDEAN",
+          "feature": "F1",
+          "normalize": false
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 5.0,
+          "detail": 0.0,
+          "roughness": 0.5,
+          "lacunarity": 2.0,
+          "randomness": 1.0
+        }
+      },
+      "WaveTexture": {
+        "settings": {
+          "wave_type": "BANDS",
+          "bands_direction": "X",
+          "rings_direction": "X",
+          "wave_profile": "SIN"
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 5.0,
+          "distortion": 0.0,
+          "detail": 2.0,
+          "detail_scale": 1.0,
+          "detail_roughness": 0.5,
+          "phase_offset": 0.0
+        }
+      },
+      "Wavelength": {
+        "inputs": {
+          "wavelength": 500.0
+        }
+      },
+      "WhiteNoiseTexture": {
+        "settings": {
+          "noise_dimensions": "3D"
+        },
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "Wireframe": {
+        "settings": {
+          "use_pixel_size": false
+        },
+        "inputs": {
+          "size": 0.01
+        }
+      },
+      "WorldOutput": {
+        "settings": {
+          "is_active_output": true,
+          "target": "ALL"
+        }
+      }
+    },
+    "compositor": {
+      "AlphaConvert": {
+        "settings": {
+          "mapping": "STRAIGHT_TO_PREMUL"
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "AlphaOver": {
+        "settings": {
+          "use_premultiply": false,
+          "premul": 0.0
+        },
+        "inputs": {
+          "fac": 1.0,
+          "Image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "Image_001": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "straight_alpha": false
+        }
+      },
+      "AntiAliasing": {
+        "settings": {
+          "threshold": 0.2,
+          "contrast_limit": 0.2,
+          "corner_rounding": 0.25
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "threshold": 0.2,
+          "contrast_limit": 2.0,
+          "corner_rounding": 0.25
+        }
+      },
+      "BilateralBlur": {
+        "settings": {
+          "iterations": 0,
+          "sigma_color": 0.3,
+          "sigma_space": 0.0
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "determinator": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "size": 0,
+          "threshold": 0.1
+        }
+      },
+      "Blur": {
+        "settings": {
+          "use_variable_size": false,
+          "use_extended_bounds": false,
+          "size_x": 0,
+          "size_y": 0,
+          "use_relative": false,
+          "aspect_correction": "NONE",
+          "factor": 0.0,
+          "factor_x": 0.0,
+          "factor_y": 0.0,
+          "filter_type": "GAUSS",
+          "use_bokeh": false,
+          "use_gamma_correction": false
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "size": [
+            0.0,
+            0.0
+          ],
+          "extend_bounds": false,
+          "separable": true
+        }
+      },
+      "BokehBlur": {
+        "settings": {
+          "use_variable_size": false,
+          "use_extended_bounds": false,
+          "blur_max": 0.0
+        },
+        "inputs": {
+          "image": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "bokeh": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "size": 1.0,
+          "bounding_box": 1.0,
+          "extend_bounds": false
+        }
+      },
+      "BokehImage": {
+        "settings": {
+          "angle": 0.0,
+          "flaps": 5,
+          "rounding": 0.0,
+          "catadioptric": 0.0,
+          "shift": 0.0
+        },
+        "inputs": {
+          "flaps": 5,
+          "angle": 0.0,
+          "roundness": 0.0,
+          "catadioptric_size": 0.0,
+          "color_shift": 0.0
+        }
+      },
+      "BoxMask": {
+        "settings": {
+          "mask_type": "ADD",
+          "x": 0.5,
+          "y": 0.5,
+          "mask_width": 0.2,
+          "mask_height": 0.1,
+          "rotation": 0.0
+        },
+        "inputs": {
+          "mask": 0.0,
+          "value": 1.0,
+          "position": [
+            0.5,
+            0.5
+          ],
+          "size": [
+            0.2,
+            0.1
+          ],
+          "rotation": 0.0
+        }
+      },
+      "BrightnessContrast": {
+        "settings": {
+          "use_premultiply": false
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "bright": 0.0,
+          "contrast": 0.0
+        }
+      },
+      "ChannelKey": {
+        "settings": {
+          "color_space": "RGB",
+          "matte_channel": "G",
+          "limit_method": "MAX",
+          "limit_channel": "R",
+          "limit_max": 1.0,
+          "limit_min": 0.0
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "minimum": 0.0,
+          "maximum": 1.0
+        }
+      },
+      "ChromaKey": {
+        "settings": {
+          "tolerance": 0.523599,
+          "threshold": 0.174533,
+          "lift": 0.0,
+          "gain": 1.0,
+          "shadow_adjust": 0.0
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "key_color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "minimum": 0.174533,
+          "maximum": 0.523599,
+          "falloff": 1.0
+        }
+      },
+      "ColorBalance": {
+        "settings": {
+          "correction_method": "LIFT_GAMMA_GAIN",
+          "offset_basis": 0.0,
+          "input_temperature": 6500.0,
+          "input_tint": 10.0,
+          "output_temperature": 6500.0,
+          "output_tint": 10.0
+        },
+        "inputs": {
+          "fac": 1.0,
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "Base Lift": 0.0,
+          "Color Lift": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "Base Gamma": 1.0,
+          "Color Gamma": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "Base Gain": 1.0,
+          "Color Gain": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "ColorCorrection": {
+        "settings": {
+          "red": true,
+          "green": true,
+          "blue": true,
+          "midtones_start": 0.2,
+          "midtones_end": 0.7,
+          "master_saturation": 1.0,
+          "master_contrast": 1.0,
+          "master_gamma": 1.0,
+          "master_gain": 1.0,
+          "master_lift": 0.0,
+          "shadows_saturation": 1.0,
+          "shadows_contrast": 1.0,
+          "shadows_gamma": 1.0,
+          "shadows_gain": 1.0,
+          "shadows_lift": 0.0,
+          "midtones_saturation": 1.0,
+          "midtones_contrast": 1.0,
+          "midtones_gamma": 1.0,
+          "midtones_gain": 1.0,
+          "midtones_lift": 0.0,
+          "highlights_saturation": 1.0,
+          "highlights_contrast": 1.0,
+          "highlights_gamma": 1.0,
+          "highlights_gain": 1.0,
+          "highlights_lift": 0.0
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "mask": 1.0,
+          "Master Saturation": 1.0,
+          "Master Contrast": 1.0,
+          "Master Gamma": 1.0,
+          "Master Gain": 1.0,
+          "Master Lift": 0.0,
+          "Highlights Saturation": 1.0,
+          "Highlights Contrast": 1.0,
+          "Highlights Gamma": 1.0,
+          "Highlights Gain": 1.0,
+          "Highlights Lift": 0.0,
+          "Midtones Saturation": 1.0,
+          "Midtones Contrast": 1.0,
+          "Midtones Gamma": 1.0,
+          "Midtones Gain": 1.0,
+          "Midtones Lift": 0.0,
+          "Shadows Saturation": 1.0,
+          "Shadows Contrast": 1.0,
+          "Shadows Gamma": 1.0,
+          "Shadows Gain": 1.0,
+          "Shadows Lift": 0.0,
+          "midtones_start": 0.2,
+          "midtones_end": 0.7,
+          "red": true,
+          "green": true,
+          "blue": true
+        }
+      },
+      "ColorKey": {
+        "settings": {
+          "color_hue": 0.01,
+          "color_saturation": 0.1,
+          "color_value": 0.1
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "key_color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "hue": 0.01,
+          "saturation": 0.1,
+          "value": 0.1
+        }
+      },
+      "ColorRamp": {
+        "inputs": {
+          "fac": 0.5
+        }
+      },
+      "ColorSpill": {
+        "settings": {
+          "channel": "G",
+          "limit_method": "SIMPLE",
+          "limit_channel": "R",
+          "ratio": 1.0,
+          "use_unspill": false,
+          "unspill_red": 0.0,
+          "unspill_green": 1.0,
+          "unspill_blue": 0.0
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "fac": 1.0,
+          "limit_strength": 1.0,
+          "use_spill_strength": false,
+          "strength": [
+            0.0,
+            1.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "CombineColor": {
+        "settings": {
+          "mode": "RGB",
+          "ycc_mode": "ITUBT709"
+        },
+        "inputs": {
+          "red": 0.0,
+          "green": 0.0,
+          "blue": 0.0,
+          "alpha": 1.0
+        }
+      },
+      "CombineHSVALegacy": {
+        "inputs": {
+          "h": 0.0,
+          "s": 0.0,
+          "v": 0.0,
+          "a": 1.0
+        }
+      },
+      "CombineRGBALegacy": {
+        "inputs": {
+          "r": 0.0,
+          "g": 0.0,
+          "b": 0.0,
+          "a": 1.0
+        }
+      },
+      "CombineXYZ": {
+        "inputs": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      "CombineYCbCrALegacy": {
+        "settings": {
+          "mode": "ITUBT709"
+        },
+        "inputs": {
+          "y": 0.0,
+          "cb": 0.5,
+          "cr": 0.5,
+          "a": 1.0
+        }
+      },
+      "CombineYUVALegacy": {
+        "inputs": {
+          "y": 0.0,
+          "u": 0.0,
+          "v": 0.0,
+          "a": 1.0
+        }
+      },
+      "Composite": {
+        "settings": {
+          "use_alpha": true
+        },
+        "inputs": {
+          "image": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "ConvertColorspace": {
+        "settings": {
+          "from_color_space": "Linear Rec.709",
+          "to_color_space": "Linear Rec.709"
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "CornerPin": {
+        "settings": {
+          "interpolation": "ANISOTROPIC"
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "upper_left": [
+            0.0,
+            1.0
+          ],
+          "upper_right": [
+            1.0,
+            1.0
+          ],
+          "lower_left": [
+            0.0,
+            0.0
+          ],
+          "lower_right": [
+            1.0,
+            0.0
+          ]
+        }
+      },
+      "Crop": {
+        "settings": {
+          "use_crop_size": true,
+          "relative": false,
+          "min_x": 0,
+          "max_x": 1920,
+          "min_y": 1080,
+          "max_y": 0,
+          "rel_min_x": 0.0,
+          "rel_max_x": 0.0,
+          "rel_min_y": 0.0,
+          "rel_max_y": 0.0
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080,
+          "alpha_crop": false
+        }
+      },
+      "CryptomatteLegacy": {
+        "settings": {
+          "matte_id": ""
+        },
+        "inputs": {
+          "image": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "crypto_00": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "crypto_01": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "crypto_02": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "Defocus": {
+        "settings": {
+          "bokeh": "CIRCLE",
+          "angle": 0.0,
+          "use_gamma_correction": false,
+          "f_stop": 128.0,
+          "blur_max": 16.0,
+          "threshold": 0.0,
+          "use_preview": false,
+          "use_zbuffer": false,
+          "z_scale": 1.0
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "z": 1.0
+        }
+      },
+      "Denoise": {
+        "settings": {
+          "use_hdr": true,
+          "prefilter": "ACCURATE",
+          "quality": "FOLLOW_SCENE"
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "normal": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "albedo": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "hdr": true
+        }
+      },
+      "Despeckle": {
+        "settings": {
+          "threshold": 0.5,
+          "threshold_neighbor": 0.5
+        },
+        "inputs": {
+          "fac": 1.0,
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "color_threshold": 0.5,
+          "neighbor_threshold": 0.5
+        }
+      },
+      "DifferenceKey": {
+        "settings": {
+          "tolerance": 0.1,
+          "falloff": 0.1
+        },
+        "inputs": {
+          "image_1": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "image_2": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "tolerance": 0.1,
+          "falloff": 0.1
+        }
+      },
+      "DilateErode": {
+        "settings": {
+          "mode": "STEP",
+          "distance": 0,
+          "edge": 0.0,
+          "falloff": "SMOOTH"
+        },
+        "inputs": {
+          "mask": 0.0,
+          "size": 0
+        }
+      },
+      "DirectionalBlur": {
+        "settings": {
+          "iterations": 1,
+          "center_x": 0.5,
+          "center_y": 0.5,
+          "distance": 0.0,
+          "angle": 0.0,
+          "spin": 0.0,
+          "zoom": 0.0
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "samples": 1,
+          "center": [
+            0.5,
+            0.5
+          ],
+          "rotation": 0.0,
+          "scale": 1.0,
+          "amount": 0.0,
+          "direction": 0.0
+        }
+      },
+      "Displace": {
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "vector": [
+            1.0,
+            1.0
+          ],
+          "x_scale": 0.0,
+          "y_scale": 0.0
+        }
+      },
+      "DistanceKey": {
+        "settings": {
+          "channel": "RGB",
+          "tolerance": 0.1,
+          "falloff": 0.1
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "key_color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "tolerance": 0.1,
+          "falloff": 0.1
+        }
+      },
+      "DoubleEdgeMask": {
+        "settings": {
+          "inner_mode": "ALL",
+          "edge_mode": "BLEED_OUT"
+        },
+        "inputs": {
+          "inner_mask": 0.8,
+          "outer_mask": 0.8
+        }
+      },
+      "EllipseMask": {
+        "settings": {
+          "mask_type": "ADD",
+          "x": 0.5,
+          "y": 0.5,
+          "mask_width": 0.2,
+          "mask_height": 0.1,
+          "rotation": 0.0
+        },
+        "inputs": {
+          "mask": 0.0,
+          "value": 1.0,
+          "position": [
+            0.5,
+            0.5
+          ],
+          "size": [
+            0.2,
+            0.1
+          ],
+          "rotation": 0.0
+        }
+      },
+      "Exposure": {
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "exposure": 0.0
+        }
+      },
+      "FileOutput": {
+        "settings": {
+          "base_path": "/tmp/",
+          "save_as_render": true
+        },
+        "inputs": {
+          "image": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "Filter": {
+        "settings": {
+          "filter_type": "SOFTEN"
+        },
+        "inputs": {
+          "fac": 1.0,
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "Flip": {
+        "settings": {
+          "axis": "X"
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "flip_x": false,
+          "flip_y": false
+        }
+      },
+      "Gamma": {
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "gamma": 1.0
+        }
+      },
+      "Glare": {
+        "settings": {
+          "glare_type": "STREAKS",
+          "quality": "MEDIUM",
+          "iterations": 3,
+          "color_modulation": 0.25,
+          "mix": 0.0,
+          "threshold": 0.0,
+          "streaks": 4,
+          "angle_offset": 0.0,
+          "fade": 0.9,
+          "use_rotate_45": true,
+          "size": 8
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "threshold": 1.0,
+          "smoothness": 0.1,
+          "clamp": false,
+          "maximum": 10.0,
+          "strength": 1.0,
+          "saturation": 1.0,
+          "tint": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "streaks": 4,
+          "streaks_angle": 0.0,
+          "iterations": 3,
+          "fade": 0.9,
+          "color_modulation": 0.25
+        }
+      },
+      "HueCorrect": {
+        "inputs": {
+          "fac": 1.0,
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "HueSaturationValue": {
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "hue": 0.5,
+          "saturation": 1.0,
+          "value": 1.0,
+          "fac": 1.0
+        }
+      },
+      "IDMask": {
+        "settings": {
+          "index": 0,
+          "use_antialiasing": false
+        },
+        "inputs": {
+          "id_value": 1.0,
+          "index": 0,
+          "anti_alias": false
+        }
+      },
+      "Image": {
+        "settings": {
+          "use_straight_alpha_output": false,
+          "frame_duration": 1,
+          "frame_start": 1,
+          "frame_offset": 0,
+          "use_cyclic": false,
+          "use_auto_refresh": true,
+          "layer": "",
+          "view": ""
+        }
+      },
+      "ImageCoordinates": {
+        "inputs": {
+          "image": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ]
+        }
+      },
+      "ImageInfo": {
+        "inputs": {
+          "image": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ]
+        }
+      },
+      "Inpaint": {
+        "settings": {
+          "distance": 0
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "size": 0
+        }
+      },
+      "InvertColor": {
+        "settings": {
+          "invert_rgb": true,
+          "invert_alpha": false
+        },
+        "inputs": {
+          "fac": 1.0,
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "invert_color": true,
+          "invert_alpha": false
+        }
+      },
+      "Keying": {
+        "settings": {
+          "screen_balance": 0.5,
+          "despill_factor": 1.0,
+          "despill_balance": 0.5,
+          "clip_black": 0.0,
+          "clip_white": 1.0,
+          "blur_pre": 0,
+          "blur_post": 0,
+          "dilate_distance": 0,
+          "edge_kernel_radius": 3,
+          "edge_kernel_tolerance": 0.1,
+          "feather_falloff": "SMOOTH",
+          "feather_distance": 0
+        },
+        "inputs": {
+          "image": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "key_color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "Preprocess Blur Size": 0,
+          "Key Balance": 0.5,
+          "black_level": 0.0,
+          "white_level": 1.0,
+          "size": 3,
+          "tolerance": 0.1,
+          "garbage_matte": 0.0,
+          "core_matte": 0.0,
+          "Postprocess Blur Size": 0,
+          "dilate_size": 0,
+          "feather_size": 0,
+          "strength": 1.0,
+          "Despill Balance": 0.5
+        }
+      },
+      "KeyingScreen": {
+        "settings": {
+          "tracking_object": "",
+          "smoothness": 0.0
+        },
+        "inputs": {
+          "smoothness": 0.0
+        }
+      },
+      "Kuwahara": {
+        "settings": {
+          "variation": "ANISOTROPIC",
+          "use_high_precision": false,
+          "uniformity": 4,
+          "sharpness": 1.0,
+          "eccentricity": 1.0
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "size": 6.0,
+          "uniformity": 4,
+          "sharpness": 1.0,
+          "eccentricity": 1.0
+        }
+      },
+      "LensDistortion": {
+        "settings": {
+          "distortion_type": "RADIAL",
+          "use_projector": false,
+          "use_jitter": false,
+          "use_fit": false
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "distortion": 0.0,
+          "dispersion": 0.0,
+          "jitter": false,
+          "fit": false
+        }
+      },
+      "Levels": {
+        "settings": {
+          "channel": "COMBINED_RGB"
+        },
+        "inputs": {
+          "image": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "LuminanceKey": {
+        "settings": {
+          "limit_max": 1.0,
+          "limit_min": 0.0
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "minimum": 0.0,
+          "maximum": 1.0
+        }
+      },
+      "MapRange": {
+        "settings": {
+          "use_clamp": false
+        },
+        "inputs": {
+          "value": 1.0,
+          "from_min": 0.0,
+          "from_max": 1.0,
+          "to_min": 0.0,
+          "to_max": 1.0
+        }
+      },
+      "MapUV": {
+        "settings": {
+          "alpha": 0,
+          "filter_type": "ANISOTROPIC"
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "uv": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "MapValue": {
+        "settings": {
+          "use_min": false,
+          "use_max": false
+        },
+        "inputs": {
+          "value": 1.0
+        }
+      },
+      "Mask": {
+        "settings": {
+          "use_feather": true,
+          "use_motion_blur": false,
+          "motion_blur_samples": 16,
+          "motion_blur_shutter": 0.5,
+          "size_source": "SCENE",
+          "size_x": 256,
+          "size_y": 256
+        },
+        "inputs": {
+          "feather": true,
+          "motion_blur": false,
+          "samples": 16,
+          "shutter": 0.5
+        }
+      },
+      "Math": {
+        "settings": {
+          "operation": "ADD",
+          "use_clamp": false
+        },
+        "inputs": {
+          "Value": 0.5,
+          "Value_001": 0.5
+        }
+      },
+      "Mix": {
+        "settings": {
+          "blend_type": "MIX",
+          "use_alpha": false,
+          "use_clamp": false
+        },
+        "inputs": {
+          "fac": 1.0,
+          "Image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "Image_001": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "MovieDistortion": {
+        "settings": {
+          "distortion_type": "UNDISTORT"
+        },
+        "inputs": {
+          "image": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ]
+        }
+      },
+      "Normal": {
+        "inputs": {
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "Normalize": {
+        "inputs": {
+          "value": 1.0
+        }
+      },
+      "Pixelate": {
+        "settings": {
+          "pixel_size": 1
+        },
+        "inputs": {
+          "color": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "size": 1
+        }
+      },
+      "PlaneTrackDeform": {
+        "settings": {
+          "tracking_object": "",
+          "plane_track_name": "",
+          "use_motion_blur": false,
+          "motion_blur_samples": 16,
+          "motion_blur_shutter": 0.5
+        },
+        "inputs": {
+          "image": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "motion_blur": false,
+          "samples": 16,
+          "shutter": 0.5
+        }
+      },
+      "Posterize": {
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "steps": 8.0
+        }
+      },
+      "RGBCurves": {
+        "inputs": {
+          "fac": 1.0,
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "black_level": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "white_level": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "RGBToBW": {
+        "inputs": {
+          "image": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ]
+        }
+      },
+      "RelativeToPixel": {
+        "settings": {
+          "data_type": "FLOAT",
+          "reference_dimension": "X"
+        },
+        "inputs": {
+          "value": 0.0,
+          "image": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ]
+        }
+      },
+      "Rotate": {
+        "settings": {
+          "filter_type": "BILINEAR"
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "degr": 0.0
+        }
+      },
+      "Scale": {
+        "settings": {
+          "space": "RELATIVE",
+          "frame_method": "STRETCH",
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "interpolation": "BILINEAR"
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "x": 1.0,
+          "y": 1.0
+        }
+      },
+      "SeparateColor": {
+        "settings": {
+          "mode": "RGB",
+          "ycc_mode": "ITUBT709"
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "SeparateHSVALegacy": {
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "SeparateRGBALegacy": {
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "SeparateXYZ": {
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "SeparateYCbCrALegacy": {
+        "settings": {
+          "mode": "ITUBT709"
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "SeparateYUVALegacy": {
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "SetAlpha": {
+        "settings": {
+          "mode": "APPLY"
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "alpha": 1.0
+        }
+      },
+      "Split": {
+        "settings": {
+          "axis": "X",
+          "factor": 50
+        },
+        "inputs": {
+          "factor": 0.5,
+          "Image": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "Image_001": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ]
+        }
+      },
+      "Stabilize2D": {
+        "settings": {
+          "filter_type": "BILINEAR",
+          "invert": false
+        },
+        "inputs": {
+          "image": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "invert": false
+        }
+      },
+      "SunBeams": {
+        "settings": {
+          "ray_length": 0.2
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "source": [
+            0.5,
+            0.5
+          ],
+          "length": 0.2
+        }
+      },
+      "Switch": {
+        "settings": {
+          "check": false
+        },
+        "inputs": {
+          "switch": false,
+          "off": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "on": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ]
+        }
+      },
+      "SwitchView": {
+        "inputs": {
+          "left": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "right": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "Texture": {
+        "settings": {
+          "node_output": 0
+        },
+        "inputs": {
+          "offset": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "TimeCurve": {
+        "settings": {
+          "frame_start": 1,
+          "frame_end": 250
+        },
+        "inputs": {
+          "start_frame": 1,
+          "end_frame": 250
+        }
+      },
+      "Tonemap": {
+        "settings": {
+          "tonemap_type": "RD_PHOTORECEPTOR",
+          "key": 0.18,
+          "offset": 1.0,
+          "gamma": 1.0,
+          "intensity": 0.0,
+          "contrast": 0.0,
+          "adaptation": 0.0,
+          "correction": 0.0
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "intensity": 0.0,
+          "contrast": 0.0,
+          "light_adaptation": 0.0,
+          "chromatic_adaptation": 0.0
+        }
+      },
+      "TrackPosition": {
+        "settings": {
+          "position": "ABSOLUTE",
+          "frame_relative": 0,
+          "tracking_object": "",
+          "track_name": ""
+        }
+      },
+      "Transform": {
+        "settings": {
+          "filter_type": "NEAREST"
+        },
+        "inputs": {
+          "image": [
+            0.8,
+            0.8,
+            0.8,
+            1.0
+          ],
+          "x": 0.0,
+          "y": 0.0,
+          "angle": 0.0,
+          "scale": 1.0
+        }
+      },
+      "Translate": {
+        "settings": {
+          "interpolation": "NEAREST",
+          "use_relative": false,
+          "wrap_axis": "NONE"
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "x": 0.0,
+          "y": 0.0
+        }
+      },
+      "VectorBlur": {
+        "settings": {
+          "samples": 32,
+          "speed_min": 0,
+          "speed_max": 0,
+          "factor": 0.25,
+          "use_curved": false
+        },
+        "inputs": {
+          "image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "z": 0.0,
+          "speed": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "samples": 32,
+          "shutter": 0.5
+        }
+      },
+      "VectorCurves": {
+        "inputs": {
+          "vector": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "Viewer": {
+        "settings": {
+          "use_alpha": true,
+          "ui_shortcut": 0
+        },
+        "inputs": {
+          "image": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "ZCombine": {
+        "settings": {
+          "use_alpha": false,
+          "use_antialias_z": true
+        },
+        "inputs": {
+          "Image": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "Z": 1.0,
+          "Image_001": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "Z_001": 1.0,
+          "use_alpha": false,
+          "anti_alias": true
+        }
+      }
+    }
+  }
+}

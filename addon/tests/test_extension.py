@@ -26,6 +26,9 @@ _spec.loader.exec_module(base_node)
 
 import bpy
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import library_corpus  # noqa: E402
+
 # The Blender that runs, as a catalog names it: targets/blender/<x.y>.json
 BLENDER_VERSION = ".".join(str(v) for v in bpy.app.version[:2])
 
@@ -141,6 +144,89 @@ def new_material(name: str):
     from base_node.host import outputs
 
     return outputs.new_material(name)
+
+
+def unstamp_export():
+    """The texts these tests compare are those of one Blender, written by hand: Tree → Text writes
+    them back without the `// @written` line it adds for the Blender at hand, which
+    test_blender_version checks."""
+    import base_node.host as host
+    from base_node.host import reader
+    from base_node.ui import actions
+
+    real = REAL_EXPORT.setdefault("export_tree", reader.export_tree)
+
+    def export_tree(*args, **kwargs):
+        text, warnings = real(*args, **kwargs)
+        return unstamped(text), warnings
+
+    for module in (reader, host, actions):
+        module.export_tree = export_tree
+
+
+# Tree → Text as the add-on has it, before unstamp_export
+REAL_EXPORT = {}
+
+
+def unstamped(text):
+    return library_corpus.unstamped(text)
+
+
+def test_blender_version():
+    """`// @written blender@<x.y>`: a value a text leaves out is the default of the Blender that wrote it, and Tree →
+    Text says the Blender at hand, with the values that differ from its defaults."""
+    from base_node.blender import BnError
+    from base_node.blender.written import defaults
+    from base_node.host.builder import build_source, running_version
+    from base_node.host import reader
+
+    export_tree = REAL_EXPORT.get("export_tree", reader.export_tree)
+
+    here = running_version()
+    other = "4.5" if here != "4.5" else "5.3"
+    was = defaults(other)
+    body = ("shader graph glow(t: Float) -> (c: Color, x: Float) {\n"
+            "  return (c: Blackbody(), x: Mix(b: t))\n}\n")
+    tree = build_source(f"// @written blender@{other}\n\n{body}", filename="glow.bn")[0]
+    nodes = {n.bl_idname: n for n in tree.nodes}
+    temperature = was["shader"]["Blackbody"]["inputs"]["temperature"]
+    factor = was["shader"]["Mix"]["inputs"]["factor"]
+    kelvin = nodes["ShaderNodeBlackbody"].inputs["Temperature"].default_value
+    assert abs(kelvin - temperature) < 1e-3
+    assert abs(nodes["ShaderNodeMix"].inputs["Factor"].default_value - factor) < 1e-6
+
+    text, _ = export_tree(tree)
+    assert text.startswith(f"// @written blender@{here}\n\n"), text
+    assert text.count("@written") == 1, text
+    assert f"temperature: {temperature}" in text and f"factor: {factor}" in text, text
+    # The group is built again in place: its nodes are new ones
+    again = {n.bl_idname: n for n in build_source(text, filename="glow.bn")[0].nodes}
+    assert again["ShaderNodeBlackbody"].inputs["Temperature"].default_value == kelvin
+
+    # A Switch nothing types holds the type a new one of that version holds
+    switch = "geometry graph s(g: Geometry) -> Geometry {\n  return Switch(switch: true)\n}\n"
+    if was["geometry"]["Switch"]["settings"]["input_type"] == "GEOMETRY":
+        built = build_source(f"// @written blender@{other}\n\n{switch}", filename="s.bn")[0]
+        assert next(n for n in built.nodes if n.bl_idname == "GeometryNodeSwitch").input_type == "GEOMETRY"
+
+    # The text of the Blender at hand reads back as it is, its line once
+    own = f"// @written blender@{here}\n\n{body}"
+    assert export_tree(build_source(own, filename="own.bn")[0])[0] == own
+
+    # A version without defaults builds in that Blender only
+    try:
+        build_source(f"// @written blender@4.2\n\n{body}", filename="old.bn")
+    except BnError as e:
+        assert "@written blender@4.2: no catalog of Blender 4.2's defaults" in str(e), e
+    else:
+        raise AssertionError("@written blender@4.2 built")
+
+    # Another tool wrote the text: the defaults of the Blender at hand, and Tree → Text says Blender
+    other_tool = build_source(f"// @written blade@0.105.0\n\n{body}", filename="blade.bn")[0]
+    written_back = export_tree(other_tool)[0]
+    assert written_back.startswith(f"// @written blender@{here}\n\n"), written_back
+    assert "blade" not in written_back, written_back
+    print("   ✓ @written blender@<x.y>: the values of its version, written back for the Blender at hand")
 
 
 def test_import_and_registration():
@@ -3334,7 +3420,7 @@ def test_copy_paste():
     build_source(LIFTED, "lifted.bn")
     lifted = bpy.data.node_groups["lifted"]
     result, reports, copied = copy_operator(lifted)
-    assert copied == LIFTED, copied
+    assert unstamped(copied) == LIFTED, copied
     assert result == {"FINISHED"} and reports == [({"INFO"}, "'lifted' copied as .bn (11 lines)")], reports
     result, reports, with_layout = copy_operator(lifted, format="BNL")
     assert result == {"FINISHED"} and reports[0][1].startswith("'lifted' copied as .bnl ("), reports
@@ -3389,7 +3475,7 @@ def test_copy_paste():
     # A material's own tree, its Material Output the return
     build_source(CLAY, "clay.bn")
     result, reports, copied = copy_operator(bpy.data.materials["Clay"].node_tree)
-    assert result == {"FINISHED"} and copied == CLAY, (reports, copied)
+    assert result == {"FINISHED"} and unstamped(copied) == CLAY, (reports, copied)
     forget({"Clay"})
     result, reports, space = paste_operator(copied)
     assert result == {"FINISHED"} and reports == [({"INFO"}, "'Clay' pasted")], reports
@@ -3404,7 +3490,7 @@ def test_copy_paste():
     effects = scene_compositors(scene)
     build_source(LOOK, "look.bn")
     copied = copy_operator(bpy.data.node_groups["look"])[2]
-    assert copied == LOOK, copied
+    assert unstamped(copied) == LOOK, copied
     forget({"look"})
     space = paste_operator(copied, SimpleNamespace(type="NODE_EDITOR", tree_type="CompositorNodeTree",
                                                    node_tree=None))[2]
@@ -3426,7 +3512,7 @@ def test_copy_paste():
     result, reports, copied = copy_operator(tree, selected=True)
     assert result == {"FINISHED"} and reports[0][1].startswith("selected nodes copied"), reports
     # The links to the nodes left out go: the Set Position reads no geometry, the Transform is not there
-    assert copied == ('geometry(is_modifier: true) graph "picked selection"() -> () {\n'
+    assert unstamped(copied) == ('geometry(is_modifier: true) graph "picked selection"() -> () {\n'
                       "  offset = CombineXYZ(z: 2.0)\n"
                       "  set_position = SetPosition(offset: offset)\n"
                       "}\n"), copied
@@ -5446,9 +5532,12 @@ def main():
         test_records_and_enums_build,
         test_tick_records_read_back,
         test_records_read_back,
+        test_blender_version,
     ]
     tests += pack_tests()
     from base_node.blender import BnError
+
+    unstamp_export()
 
     failed, skipped = 0, []
     for fn in tests:

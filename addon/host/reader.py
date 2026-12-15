@@ -29,7 +29,7 @@ from ..blender.schema import (CLOSURE_TO_LIST, COMBINE_BUNDLE, DATABLOCKS, EVALU
                            SIGNATURE_NODES, by_position, enum_settings, input_key, key, snake)
 from . import comments, modules, shapes, outputs as material_outputs
 from .modules import graph_name, module_of, template_of
-from .builder import LITERAL
+from .builder import LITERAL, running_version
 from .framing import Framer, frame_name, frame_path, shared
 from .literals import bare_name, enum_literal, number, option_literal, same
 from .signature import Signature
@@ -93,8 +93,9 @@ def export_tree(tree, portable=False, name=None, readers=None):
     if name is not None:
         file.graphs[-1].name = name  # callees first: the tree's own graph is the last one
     notes = comments.notes_of(tree)
-    # The targets the text promised, kept with its tree: the tree promises nothing of its own
-    header = "".join(line + "\n" for line in notes.get("target", [])) + ("\n" if notes.get("target") else "")
+    # The targets the text promised, kept with its tree: the tree promises nothing of its own; then the
+    # Blender the tree is of, whose defaults the values the text leaves out are
+    header = "".join(line + "\n" for line in notes.get("target", [])) + f"// @written blender@{running_version()}\n\n"
     head = "".join(line + "\n" for line in notes.get("head", []))
     uses = "".join(line + "\n" for line in notes.get("file", []))
     return (head + "\n" if head else "") + header + uses + comments.write(to_source(file), file, holders), warnings
@@ -209,7 +210,7 @@ def as_built(group, module, schema, checked):
     not found, is not: the text then writes the group as it is."""
     if group in checked:
         return checked[group]
-    from .builder import Builder, mark
+    from .builder import Builder, mark, pin
 
     checked[group] = False
     # The stdlib's module is read where it is bundled, whatever path File > Import kept
@@ -227,6 +228,7 @@ def as_built(group, module, schema, checked):
     probe = f"{use}\n\n{kind} graph probe({params}) -> () {{\n  x = {call}{types}({args})\n}}\n"
     try:
         graphs = compile_source(probe, schema, "probe.bn", modules.load, [])
+        pin(graphs, schema, "probe.bn")
     except Exception:
         return False
     if not any(g.module is not None and g.name == group.name for g in graphs):

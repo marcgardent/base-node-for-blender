@@ -1,0 +1,165 @@
+{
+ "description": "The `// @written blender@<x.y>` of a text: its heads as the Python and Rust libraries read them (header), and how base-node migrate says a text in another version (Python).",
+ "heads": [
+  {
+   "source": "// @written blender@4.5\ngeometry graph g(geometry: Geometry) -> Geometry {\n  return geometry\n}\n",
+   "blender": "4.5"
+  },
+  {
+   "source": "// @written blender@5.3\ngeometry graph g(geometry: Geometry) -> Geometry {\n  return geometry\n}\n",
+   "blender": "5.3"
+  },
+  {
+   "source": "// @written blender@5.0\ngeometry graph g(geometry: Geometry) -> Geometry {\n  return geometry\n}\n",
+   "blender": "5.0"
+  },
+  {
+   "source": "// @written \"blender@5.2\"\ngeometry graph g(geometry: Geometry) -> Geometry {\n  return geometry\n}\n",
+   "blender": "5.2"
+  },
+  {
+   "source": "// @written blender@4.5.17\ngeometry graph g(geometry: Geometry) -> Geometry {\n  return geometry\n}\n",
+   "errors": [
+    "t.bn:1:21  @written 'blender@4.5.17': the version of Blender that wrote the text, major and minor: 'blender@4.5'"
+   ]
+  },
+  {
+   "source": "// @written blender@4.5-lts\ngeometry graph g(geometry: Geometry) -> Geometry {\n  return geometry\n}\n",
+   "errors": [
+    "t.bn:1:21  @written 'blender@4.5-lts': the version of Blender that wrote the text, major and minor: 'blender@4.5'"
+   ]
+  },
+  {
+   "source": "// @written blender@latest\ngeometry graph g(geometry: Geometry) -> Geometry {\n  return geometry\n}\n",
+   "errors": [
+    "t.bn:1:21  @written 'blender@latest': the version of Blender that wrote the text, major and minor: 'blender@5.3'"
+   ]
+  },
+  {
+   "source": "// @written blender@5\ngeometry graph g(geometry: Geometry) -> Geometry {\n  return geometry\n}\n",
+   "errors": [
+    "t.bn:1:21  @written 'blender@5': the version of Blender that wrote the text, major and minor: 'blender@5.3'"
+   ]
+  },
+  {
+   "source": "// @written blade@0.105.0\ngeometry graph g(geometry: Geometry) -> Geometry {\n  return geometry\n}\n",
+   "blender": null
+  },
+  {
+   "source": "// @written blender\ngeometry graph g(geometry: Geometry) -> Geometry {\n  return geometry\n}\n",
+   "errors": [
+    "t.bn:1:13  @written 'blender': the tool that wrote the text and its version, written host@version (an identifier, @, a version without spaces)"
+   ]
+  },
+  {
+   "source": "// @written 4.5\ngeometry graph g(geometry: Geometry) -> Geometry {\n  return geometry\n}\n",
+   "errors": [
+    "t.bn:1:13  @written '4.5': the tool that wrote the text and its version, written host@version (an identifier, @, a version without spaces)"
+   ]
+  },
+  {
+   "source": "geometry graph g(geometry: Geometry) -> Geometry {\n  return geometry\n}\n",
+   "blender": null
+  },
+  {
+   "source": "// @written blender@4.5\n// @written blender@5.3\ngeometry graph g(geometry: Geometry) -> Geometry {\n  return geometry\n}\n",
+   "errors": [
+    "t.bn:2:13  @written is already set on line 1"
+   ]
+  }
+ ],
+ "migrations": [
+  {
+   "name": "Blackbody, its 1500 K of Blender 4.5",
+   "source": "// @written blender@4.5\nshader graph glow() -> Shader {\n  return Emission(color: Blackbody())\n}\n",
+   "to": "5.3",
+   "expected": "// @written blender@5.3\nshader graph glow() -> Shader {\n  return Emission(color: Blackbody(temperature: 1500.0))\n}\n"
+  },
+  {
+   "name": "Mix, a factor of 0.5 in Blender 4.5, after what the call writes",
+   "source": "// @written blender@4.5\nshader graph m(t: Float) -> Color {\n  return Mix[RGBA](a: (1.0, 0.0, 0.0, 1.0), b: (0.0, 0.0, 1.0, 1.0))\n}\n",
+   "to": "5.3",
+   "expected": "// @written blender@5.3\nshader graph m(t: Float) -> Color {\n  return Mix[RGBA](a: (1.0, 0.0, 0.0, 1.0), b: (0.0, 0.0, 1.0, 1.0), factor: 0.5)\n}\n"
+  },
+  {
+   "name": "a setting in brackets, after those written",
+   "source": "// @written blender@4.5\nshader graph sky() -> Color {\n  return SkyTexture[PREETHAM]()\n}\n",
+   "to": "5.3",
+   "expected": "// @written blender@5.3\nshader graph sky() -> Color {\n  return SkyTexture[PREETHAM, altitude: 0.0]()\n}\n"
+  },
+  {
+   "name": "NISHITA is no Sky Texture of Blender 5.3: its altitude only",
+   "source": "// @written blender@4.5\nshader graph sky() -> Color {\n  return SkyTexture()\n}\n",
+   "to": "5.3",
+   "expected": "// @written blender@5.3\nshader graph sky() -> Color {\n  return SkyTexture[altitude: 0.0]()\n}\n"
+  },
+  {
+   "name": "a Switch that nothing types keeps Blender 4.5's Geometry",
+   "source": "// @written blender@4.5\ngeometry graph s(g: Geometry) -> Geometry {\n  return Switch(switch: true)\n}\n",
+   "to": "5.3",
+   "expected": "// @written blender@5.3\ngeometry graph s(g: Geometry) -> Geometry {\n  return Switch[input_type: GEOMETRY](switch: true)\n}\n"
+  },
+  {
+   "name": "a Switch its values type is left as it is",
+   "source": "// @written blender@4.5\ngeometry graph s(g: Geometry) -> Float {\n  return Switch(switch: true, false_: 1.0, true_: 2.0)\n}\n",
+   "to": "5.3",
+   "expected": "// @written blender@5.3\ngeometry graph s(g: Geometry) -> Float {\n  return Switch(switch: true, false_: 1.0, true_: 2.0)\n}\n"
+  },
+  {
+   "name": "what the call writes is kept",
+   "source": "// @written blender@4.5\nshader graph glow() -> Shader {\n  return Emission(color: Blackbody(temperature: 6500.0))\n}\n",
+   "to": "5.3",
+   "expected": "// @written blender@5.3\nshader graph glow() -> Shader {\n  return Emission(color: Blackbody(temperature: 6500.0))\n}\n"
+  },
+  {
+   "name": "a text without @written, written in Blender 4.5",
+   "source": "// @module glow\nshader graph glow() -> Shader {\n  return Emission(color: Blackbody())\n}\n",
+   "to": "5.3",
+   "from": "4.5",
+   "expected": "// @written blender@5.3\n// @module glow\nshader graph glow() -> Shader {\n  return Emission(color: Blackbody(temperature: 1500.0))\n}\n"
+  },
+  {
+   "name": "from Blender 5.2 to 5.3: the compositor's Switch",
+   "source": "// @written blender@5.2\ncompositor graph c(image: Color) -> Color {\n  return Switch(switch: false)\n}\n",
+   "to": "5.3",
+   "expected": "// @written blender@5.3\ncompositor graph c(image: Color) -> Color {\n  return Switch[input_type: FLOAT](switch: false)\n}\n"
+  },
+  {
+   "name": "back to Blender 4.5",
+   "source": "// @written blender@5.3\nshader graph glow() -> Shader {\n  return Emission(color: Blackbody())\n}\n",
+   "to": "4.5",
+   "expected": "// @written blender@4.5\nshader graph glow() -> Shader {\n  return Emission(color: Blackbody(temperature: 6500.0))\n}\n"
+  },
+  {
+   "name": "the same version changes the head line only",
+   "source": "// @written blender@5.2\nshader graph glow() -> Shader {\n  return Emission(color: Blackbody())\n}\n",
+   "to": "5.3",
+   "expected": "// @written blender@5.3\nshader graph glow() -> Shader {\n  return Emission(color: Blackbody())\n}\n"
+  },
+  {
+   "name": "a text that says no version, and no --from",
+   "source": "shader graph glow() -> Shader {\n  return Emission(color: Blackbody())\n}\n",
+   "to": "5.3",
+   "errors": [
+    "t.bn:1:1  @written: the text says no version of Blender; say the one it was written with (--from 4.5)"
+   ]
+  },
+  {
+   "name": "a text another tool wrote",
+   "source": "// @written blade@0.105.0\nshader graph glow() -> Shader {\n  return Emission(color: Blackbody())\n}\n",
+   "to": "5.3",
+   "from": "4.5",
+   "errors": [
+    "t.bn:1:13  @written blade@0.105.0: another tool wrote the text; Blender's defaults are not its own"
+   ]
+  },
+  {
+   "name": "a version there are no defaults of",
+   "source": "// @written blender@5.0\nshader graph glow() -> Shader {\n  return Emission(color: Blackbody())\n}\n",
+   "to": "5.3",
+   "errors": [
+    "t.bn:1:13  @written blender@5.0: no catalog of Blender 5.0's defaults in this version of Base Node (catalogs: 4.5, 5.2, 5.3)"
+   ]
+  }
+ ]
+}

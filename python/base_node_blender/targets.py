@@ -54,6 +54,8 @@ LOGIC = {"and", "or", "xor"}
 # The target of Blender, and the kinds of tree it has. A graph called from a graph of another kind
 # is built in the caller's tree (a compositor graph of math in a geometry tree)
 BLENDER = "blender"
+# The folder of the defaults of each version of Blender, under targets/
+DEFAULTS = "defaults"
 BLENDER_KINDS = ["geometry", "shader", "compositor"]
 # The names a command line gives a version it does not write: refused in the `@target` of a text
 ALIASES = ("latest", "lts")
@@ -2034,23 +2036,46 @@ def blender_catalog(backend):
     return {"blender": backend["blender"], "trees": trees}
 
 
+def blender_defaults(backend):
+    """What a new node holds in one version of Blender, targets/defaults/blender-<x.y>.json: for each
+    kind of tree and each node, its settings and its inputs (by the key a text gives them), each with
+    its value. A text that says it was written in that version (`// @written blender@4.5`) means them for the
+    values it leaves out (written.py)."""
+    trees = {}
+    for kind in BLENDER_KINDS:
+        nodes = {}
+        for n in sorted(backend["kinds"][kind], key=lambda n: n["name"]):
+            entry = {}
+            settings = {s["name"]: s["default"] for s in n.get("settings", []) if s.get("default") is not None}
+            inputs = {i["key"]: i["default"] for i in n["inputs"] if i.get("default") is not None}
+            if settings:
+                entry["settings"] = settings
+            if inputs:
+                entry["inputs"] = inputs
+            if entry:
+                nodes[n["name"]] = entry
+        trees[kind] = nodes
+    return {"blender": backend["blender"], "trees": trees}
+
+
 def dump(data):
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
 def sync(root):
     """Rewrite the catalogs of `blender` in `root`/targets/blender from its backends, one per
-    version of Blender. Returns the paths written."""
+    version of Blender, and the defaults of each (targets/defaults). Returns the paths written."""
     written = []
     for path in _backends(root):
         backend = json.loads(path.read_text(encoding="utf-8"))
         version = ".".join(backend["blender"].split(".")[:2])
-        p = root / "targets" / BLENDER / f"{version}.json"
-        new = dump(blender_catalog(backend))
-        if not p.is_file() or p.read_text(encoding="utf-8") != new:
-            p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text(new, encoding="utf-8")
-            written.append(p)
+        for p, data in ((root / "targets" / BLENDER / f"{version}.json", blender_catalog(backend)),
+                        (root / "targets" / DEFAULTS / f"{BLENDER}-{version}.json", blender_defaults(backend))):
+            new = dump(data)
+            if not p.is_file() or p.read_text(encoding="utf-8") != new:
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(new, encoding="utf-8")
+                written.append(p)
     return written
 
 

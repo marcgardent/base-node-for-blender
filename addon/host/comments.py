@@ -50,6 +50,12 @@ def is_target(text):
     return text.lstrip("/").strip().startswith("@target")
 
 
+def is_written(text):
+    """`// @written blender@4.5`: what wrote the text. The tree is of the Blender that built it, which
+    Tree → Text writes: the line is not kept."""
+    return text.lstrip("/").strip().split(" ")[0] == "@written"
+
+
 # Text -> tree
 
 
@@ -96,7 +102,9 @@ def collect(source, filename="<text>"):
     file = parse(source, filename)
     rows = source.split("\n")
     places = events(file)
-    found = [c for c in tokenize(source, filename, strict=False) if c.kind == "COMMENT"]
+    first = places[0].line if places else len(rows) + 1
+    found = [c for c in tokenize(source, filename, strict=False)
+             if c.kind == "COMMENT" and not (c.line < first and is_written(c.text))]
     promise = next((c for c in found if is_target(c.text)), None)
     if promise is not None and all(e.line > promise.line for e in places):
         places.insert(0, Event(promise.line, "target", None))

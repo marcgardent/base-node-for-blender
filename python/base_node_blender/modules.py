@@ -12,16 +12,20 @@ from .hints import short_list
 from .lints import deprecated_calls, member_names, precision_warnings, unreturned_warnings
 from .schema import TYPES, is_material, key
 from .typecheck import GraphChecker, function_name, shown
+from .written import version_of, written_schema
 
 
-def check(file, schema, filename="<text>", load=None, warnings=None):
+def check(file, schema, filename="<text>", load=None, warnings=None, blender=None):
     """Checked graphs, callees before callers, those of the modules first. Raises BnError.
 
     `load(name, source)` gives a module's (text, filename) for a `use`, or raises
     LookupError with the reason; without it, a `use` is an error. `warnings` is a list the
     warnings of a valid text are added to (see `deprecated_calls`): they stop nothing.
+    `blender` is the version of Blender the text says it was written with (written.version_of): each
+    graph keeps the one of its own text, a module's that of the module.
     """
     modules = Modules(schema, load)
+    modules.written[None] = blender
     order = modules.check(file, filename).order
     if warnings is not None:
         warnings.extend(modules.warnings)
@@ -83,7 +87,15 @@ class Modules:
         # where a name is written (GraphChecker.by_name): what names.name_inputs writes. None: not kept
         self.fixes = None
         self.groups = {}  # id of an ast.Graph -> the node group it is built into, when not its name
+        # (name, source) of a module, None for the text checked -> the version of Blender its text says
+        # it was written with (`// @written blender@4.5`), None when it says none
+        self.written = {}
         self.group_names = set()  # every node group name given so far
+
+    def schema_of(self, ident):
+        """The schema the graphs of a text are checked with, the text's (`ident` None) or a module's: its
+        new nodes hold the settings of the version of Blender the text says it was written in."""
+        return written_schema(self.schema, self.written.get(ident))
 
     def group_name(self, g):
         """The node group a graph is built into: its name, unless another graph took it first."""
@@ -134,12 +146,12 @@ class Modules:
         try:
             # A template is built for the types its calls give: checked here for each of its types
             graphs = [g for g in file.graphs if not g.type_params]
-            own = check_graphs(graphs, by_name, callable_, self.schema, filename, diags, unsure, self)
+            own = check_graphs(graphs, by_name, callable_, self.schema_of(ident), filename, diags, unsure, self)
         finally:
             self.collecting.pop()
         for g in file.graphs:
             if g.type_params:
-                self.check_template(g, callable_, filename, diags, unsure)
+                self.check_template(g, callable_, filename, diags, unsure, self.schema_of(ident))
         if diags:
             raise BnError(diags)
         if ident is None:
@@ -148,6 +160,7 @@ class Modules:
                                     key=lambda d: (d.line, d.col))
         for g in own:
             g.module = ident
+            g.blender = self.written.get(ident)
         order = self.needed(file.uses, own + variants)
         seen = set()
         return Unit(by_name, [g for g in order + variants + own if not (g.name in seen or seen.add(g.name))],
@@ -168,7 +181,7 @@ class Modules:
                 self.groups[id(g)] = self.groups.pop(id(old))
         return new
 
-    def check_template(self, g, callable_, filename, diags, unsure):
+    def check_template(self, g, callable_, filename, diags, unsure, schema):
         """A template checked once for each of its types: an error of every type is written once,
         one of some types after the template and its types (`attribute_or<Matrix>: …`)."""
         ok = True
@@ -197,7 +210,7 @@ class Modules:
         for types in itertools.product(*(list(dict.fromkeys(t.types)) for t in g.type_params)):
             mapping = dict(zip((t.name for t in g.type_params), types))
             local = []
-            checker = GraphChecker(specialize(g, mapping), callable_, self.schema, filename, local,
+            checker = GraphChecker(specialize(g, mapping), callable_, schema, filename, local,
                                    unsure=unsure, modules=self, type_args=mapping)
             # The groups its calls build while it is checked are not the text's: no caller needs them
             self.collecting.append([])
@@ -241,7 +254,7 @@ class Modules:
             g = specialize(callee, mapping)
             g.kind = kind
             diags = []
-            checker = GraphChecker(g, callable_, self.schema, filename, diags, unsure=unsure, modules=self,
+            checker = GraphChecker(g, callable_, self.schema_of(ident), filename, diags, unsure=unsure, modules=self,
                                    type_args=mapping, variant=kind != callee.kind)
             made = checker.run()
             if made is None or diags:
@@ -253,6 +266,7 @@ class Modules:
                     made.name = variant_name(made.name, kind)
                 made.called_as = callee.name
                 made.module = ident
+                made.blender = self.written.get(ident)
                 if types:
                     made.types = list(types)
                     made.type_inputs = [[i for i, p in enumerate(callee.params) if p.type == t.name]
@@ -330,6 +344,7 @@ class Modules:
             error(f"module '{u.name}': {e.args[0] if e.args else e}")
             return None
         try:
+            self.written[ident] = version_of(text, filename)
             unit = self.check(parse(text, filename), filename, ident, stack + (ident,))
         except BnError as e:
             first, n = e.diagnostics[0], len(e.diagnostics)

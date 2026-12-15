@@ -10,7 +10,7 @@ import pytest
 from base_node_blender import (BnError, check_target, check_targets, header, infer, load_target, parse, promise_names,
                                target_names, translate, variant_names)
 from base_node.printer import to_source
-from base_node_blender.targets import (IMPLICIT, Blender, _bridge, _over, _literal, accepted, blender, blender_catalog, catalog,
+from base_node_blender.targets import (IMPLICIT, Blender, _bridge, _over, _literal, accepted, blender, blender_catalog, blender_defaults, catalog,
                                        graph_issues, inferred_names, promise_refusal, setting_of, stdlib_path, sync)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,6 +33,8 @@ def test_the_catalogs_of_blender_are_what_blender_reports():
         assert path.stem == f"blender-{version}"
         written = json.loads((ROOT / "targets" / "blender" / f"{version}.json").read_text(encoding="utf-8"))
         assert written == blender_catalog(backend), f"{version}: run python -m base_node_blender.targets"
+        defaults = json.loads((ROOT / "targets" / "defaults" / f"blender-{version}.json").read_text(encoding="utf-8"))
+        assert defaults == blender_defaults(backend), f"{version}: run python -m base_node_blender.targets"
     # A catalog per backend, and no other
     assert blender().versions == sorted(p.stem.removeprefix("blender-") for p in backends)
 
@@ -121,7 +123,7 @@ def test_adding_a_catalog_and_one_line_adds_a_promised_lts(tmp_path):
     older["kinds"]["compositor"] = [n for n in older["kinds"]["compositor"] if n["name"] != "Kuwahara"]
     (root / "backends" / "blender-5.2.json").write_text(json.dumps(older))
     (root / "backends" / "blender-5.3.json").write_text((ROOT / "targets" / "backends" / "blender-5.3.json").read_text())
-    assert sorted(p.name for p in sync(tmp_path)) == ["5.2.json", "5.3.json"]
+    assert sorted(p.name for p in sync(tmp_path)) == ["5.2.json", "5.3.json", "blender-5.2.json", "blender-5.3.json"]
     declared = json.loads((ROOT / "targets" / "blender.json").read_text(encoding="utf-8"))
     assert declared["lts"] == ["4.5", "5.2"]
     declared["promised"] = ["5.2", "5.3"]
