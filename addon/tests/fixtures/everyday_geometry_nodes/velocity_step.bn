@@ -14,12 +14,12 @@ geometry graph "Velocity Step"(
     Damp: Float(subtype: FACTOR) in 0.0..1.0,
     "Set Velocity": Bool
 ) -> (">": Geometry) {
-  math = pow(1.0 - Damp, delta_time) @ hide
-  vector_math_3 = Forces * delta_time @ hide
-  vector_math_2 = NamedAttribute[FLOAT_VECTOR](name: __string).attribute + vector_math_3 @ hide
-  switch = set_velocity ? Forces : vector_math_2 @ hide
-  vector_math = switch * math @ hide
-  vector_math_4 = NamedAttribute[FLOAT_VECTOR](name: __string).attribute * delta_time @ hide
+  math = pow(1.0 - Damp, delta_time) @look hide
+  vector_math_3 = Forces * delta_time @look hide
+  vector_math_2 = NamedAttribute[FLOAT_VECTOR](name: __string).attribute + vector_math_3 @look hide
+  switch = set_velocity ? Forces : vector_math_2 @look hide
+  vector_math = switch * math @look hide
+  vector_math_4 = NamedAttribute[FLOAT_VECTOR](name: __string).attribute * delta_time @look hide
   return (
     ">": _
       |> StoreNamedAttribute[FLOAT_VECTOR](selection: Selection, name: __string, value: vector_math)

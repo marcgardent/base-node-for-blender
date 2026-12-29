@@ -4,13 +4,13 @@ geometry graph relief(
     i: Int
 ) -> (Geometry: Geometry, v: Float, lisse: Bool) {
   c = CaptureAttribute[FACE](geometry, hauteur: Position().z, "Rest Position": Position())
-  "Choix" #steelblue {
+  {
     s = IndexSwitch(i, 0.5, c.hauteur, 2.0)
     m = MenuSwitch(
       menu: mode,
       Lisse: c.geometry,
       Rugueux: SetPosition(c.geometry, offset: c.rest_position))
-  }
+  } @frame title: "Choix", color: steelblue
   return (Geometry: m.output, v: s, lisse: m.lisse)
 }
 

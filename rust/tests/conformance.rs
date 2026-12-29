@@ -638,7 +638,7 @@ fn test_a_call_on_a_closure_is_evaluate_closure() {
         .collect();
     assert_eq!(
         issues,
-        [374, 401].map(|line| format!(
+        [369, 396].map(|line| format!(
             "Graph 'Bevel Mesh Basic': node 'MeshBevel' outside target 'blender@4.5-lts' (line {line})"
         )),
     );

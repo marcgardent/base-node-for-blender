@@ -4,11 +4,11 @@ enum Command(Spawn(object: String, at: Vector), Sound(name: String), Quit)
 
 geometry graph g(player: Bundle, geometry: Geometry) -> Float {
   player fields = SeparateBundle(player) -> (position: Vector, lives: Int, speed: Float)
-  "Read" {
+  {
     q = StoreBundleItem[FLOAT](bundle: player, path: "speed", item: 1.0)
     q fields = SeparateBundle(q) -> (position: Vector, lives: Int, speed: Float)
     a = q fields.speed + player fields.lives
-  }
+  } @frame title: "Read"
   s = repeat(2, t: Float = a) -> {
     return (t: t + q fields.lives + player fields.speed)
   }

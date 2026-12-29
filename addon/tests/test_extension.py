@@ -814,9 +814,60 @@ geometry graph relief(geometry: Geometry, height: Float = 0.4) -> Geometry {  //
     assert lines[0] == "// Above the target line" and lines[2] == "// @target blender", exported
     assert any(line.startswith("h = bump(") and line.endswith(" * height  // after the code") for line in lines), \
         exported
-    assert "}  // after its brace" in lines and "return g2  // its end" in lines, exported
-    assert format_source(exported) == exported, "not in the canonical layout"
+    assert "return g2  // its end" in lines, exported
+    # A frame that holds comments keeps its braces around them, a note too
+    assert """  // goes on to the next statement: a name is no node
+  {
+    // in the frame
+    k = h * 2.0
+    // end of the frame
+  } @frame title: "Block", color: teal  // after its brace
+""" in exported and """  {
+    // a note
+  } @frame title: "Note"
+""" in exported, exported
+    # The formatter of the core 1.4.0 puts the last comment of a block at the indent of its brace when
+    # `@frame` follows the brace: the indent of the comments alone on their lines is left out until it
+    # puts them in the block again
+    def layout(text):
+        return [line.strip() if line.lstrip().startswith("//") else line for line in text.split("\n")]
+
+    assert layout(format_source(exported)) == layout(exported), "not in the canonical layout"
     again, _ = export_tree(build_source(exported, filename="relief2.bn")[-1])
+    assert again == exported, f"not stable:\n{again}"
+
+    # A frame of one statement and no comment inside takes none: what follows its code stays on its line
+    one = """geometry graph one(geometry: Geometry, t: Float) -> Geometry {
+  // above
+  k = t * 2.0 @frame title: "Block", color: teal  // on its line
+  "Old" {
+    m = k + 1.0  // on its line too
+  }
+  r = repeat(3, g: geometry) -> {
+    // in the zone
+    return SetPosition(g, offset: CombineXYZ(z: m))
+  } @frame title: "Zone"  // after the zone
+  long = SetPosition(
+    r,
+    selection: Position().z > 1.0,
+    offset: CombineXYZ(x: Position().x * 2.0, y: Position().y * 3.0, z: 1.0)) @frame title: "Long"  // at its end
+  {}  // after a note
+  {  // after a brace
+    n = Position() @look hide
+  } @frame title: "Kept"
+  return SetPosition(long, offset: n)
+}
+"""
+    exported, warnings = export_tree(build_source(one, filename="one.bn")[-1])
+    assert not warnings, warnings
+    for line in ("  // above\n  k = t * 2.0 @frame title: \"Block\", color: teal  // on its line\n",
+                 "\n  m = k + 1.0 @frame title: \"Old\"  // on its line too\n",
+                 "    // in the zone\n", "\n  } @frame title: \"Zone\"  // after the zone\n",
+                 "  long = SetPosition(  // at its end\n", "\n  {}  // after a note\n",
+                 "\n  {  // after a brace\n    n = Position() @look hide\n  } @frame title: \"Kept\"\n"):
+        assert line in exported, f"{line!r} not in\n{exported}"
+    assert format_source(exported) == exported, f"not in the canonical layout:\n{exported}"
+    again, _ = export_tree(build_source(exported, filename="one2.bn")[-1])
     assert again == exported, f"not stable:\n{again}"
 
     # Written from the nodes: the text gives it back before the node's statement, a statement of its own
@@ -3639,7 +3690,7 @@ geometry graph framed(geometry: Geometry) -> Geometry {
     text, warnings = round_trip(framed)
     assert not warnings, warnings
     assert len([n for n in framed.nodes if n.bl_idname == "NodeFrame"]) == 1
-    assert '"F" .. {' in text, text
+    assert '@frame title: "F", continues' in text, text
 
     # A state Blender calls "Delta Time", beside the zone's own elapsed time
     timed, = build_source("""

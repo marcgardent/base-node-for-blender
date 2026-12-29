@@ -1,4 +1,4 @@
-"""Statements nothing reads, and `@ …` after a statement: how its node is shown."""
+"""Statements nothing reads, and `@look …` (`@ …` before 1.4.0) after a statement: how its node is shown."""
 
 import pytest
 
@@ -20,17 +20,31 @@ LOOKS = """geometry graph g(geometry: Geometry, t: Float) -> Geometry {
 """
 
 
+# As the printer writes it
+LOOKS_PRINTED = """geometry graph g(geometry: Geometry, t: Float) -> Geometry {
+  p = Position() @look mute
+  vue = SetPosition(geometry, offset: p) @look label: "Vue", color: #e07030, hide
+  c = CombineXYZ(z: t) @look color: teal @frame title: "Bloc"
+  h = geometry
+    |> SetPosition(offset: p)
+    |> SubdivideMesh(level: 2) @look mute
+  return h @look mute
+}
+"""
+
+
 def compile_one(source, schema):
     return compile_source(source, schema, "t.bn")[-1]
 
 
-def test_a_look_prints_back_unchanged():
-    assert to_source(parse(LOOKS)) == LOOKS
-    assert format_source(LOOKS) == LOOKS
+def test_a_look_prints_with_its_annotation():
+    assert to_source(parse(LOOKS)) == format_source(LOOKS) == LOOKS_PRINTED
+    assert to_source(parse(LOOKS_PRINTED)) == format_source(LOOKS_PRINTED) == LOOKS_PRINTED
 
 
-def test_a_look_goes_on_the_node_its_statement_makes(schema):
-    g = compile_one(LOOKS, schema)
+@pytest.mark.parametrize("source", [LOOKS, LOOKS_PRINTED])
+def test_a_look_goes_on_the_node_its_statement_makes(schema, source):
+    g = compile_one(source, schema)
     by_name = {n.name: n for n in g.nodes if n.name}
     assert by_name["p"].look == {"mute": True}
     # On a pipe, the node of the last stage, which the name binds
@@ -88,9 +102,14 @@ ZONES = """geometry graph z(geometry: Geometry, t: Float, b: Bundle) -> (Geometr
 """
 
 
-def test_a_zone_shows_its_look_on_the_return_of_its_body(schema):
-    assert to_source(parse(ZONES)) == ZONES
-    g = compile_one(ZONES, schema)
+ZONES_PRINTED = (ZONES.replace("@ hide", "@look hide").replace('@ "Pas" mute', '@look label: "Pas", mute')
+                 .replace("@ #teal", "@look color: teal"))
+
+
+@pytest.mark.parametrize("source", [ZONES, ZONES_PRINTED])
+def test_a_zone_shows_its_look_on_the_return_of_its_body(schema, source):
+    assert to_source(parse(source)) == ZONES_PRINTED
+    g = compile_one(source, schema)
     sim = next(n for n in g.nodes if n.bl_idname == "GeometryNodeSimulationOutput")
     each = next(n for n in g.nodes if n.bl_idname == "GeometryNodeForeachGeometryElementOutput")
     assert sim.look == {"label": "Pas", "mute": True} and each.look == {"hide": True}
