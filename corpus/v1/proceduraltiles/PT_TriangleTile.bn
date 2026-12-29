@@ -7,7 +7,7 @@ shader graph PT_TriangleTile(
   vector_math_3 = CombineXYZ(x: 0.8660254, y: 1.0) * 1.1547005
   vector_math = Vector * Scale * vector_math_3
   vector_math_8 = floor(vector_math)
-  combine_xyz = CombineXYZ(x: vector_math_8.y * 0.5, y: vector_math_8.y) @ hide
+  combine_xyz = CombineXYZ(x: vector_math_8.y * 0.5, y: vector_math_8.y) @look hide
   vector_math_11 = combine_xyz * Shift
   vector_math_9 = vector_math - vector_math_11
   vector_math_2 = fract(vector_math_9)
@@ -16,13 +16,13 @@ shader graph PT_TriangleTile(
   math_2 = math > 0.5
   vector_math_5 = vector_math_2 - (0.5, 0.28867513, 0.0)
   math_3 = vector_math_2.x > 0.5
-  mix_2 = math_3 ? (0.5, 0.0, 0.0) : (-0.5, 0.0, 0.0) @ hide
+  mix_2 = math_3 ? (0.5, 0.0, 0.0) : (-0.5, 0.0, 0.0) @look hide
   vector_math_10 = floor(vector_math_9) + vector_math_11
   mix = math_2
     ? vector_math_10 + (0.5, 0.711325, 0.0) + mix_2
     : vector_math_10 + (0.5, 0.28867513, 0.0)
   vector_math_6 = mix / Scale / vector_math_3
-  vector_math_7 = mix + (1000.0, 1000.0, 0.0) @ hide
+  vector_math_7 = mix + (1000.0, 1000.0, 0.0) @look hide
   return (
     Position: vector_math_6,
     UV: uv_oriented

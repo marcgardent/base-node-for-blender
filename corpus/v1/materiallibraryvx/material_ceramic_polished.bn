@@ -1,8 +1,6 @@
 shader(material: true) graph "Ceramic Polished"() -> (surface: Shader) {
   fresnel = Fresnel(ior: 1.45)
-  "Change to Facing" #4f4f4f {
-    layer_weight = LayerWeight(blend: 0.10000001)
-  }
+  layer_weight = LayerWeight(blend: 0.10000001) @frame title: "Change to Facing", color: #4f4f4f
   return (
     surface: MixShader(
       factor: layer_weight.fresnel,

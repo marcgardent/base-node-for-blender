@@ -8,33 +8,29 @@ geometry(is_tool: true) graph "Align To Spline"(
     "Preview Curve": Bool(description: "Preview Spline in Viewport") = true,
     Strength: Vector(description: "Per Axis Strength") = (1.0, 1.0, 1.0) in 0.0..1.0
 ) -> Geometry {
-  "Sampling Curves" {
-    sample_curve = Curve
-      |> ResampleCurve[keep_last_segment: false](mode: Evaluated)
-      |> SampleCurve[use_all_curves: true](factor: Factor)
-  }
-  "Axis Rotation" {
+  sample_curve = Curve
+    |> ResampleCurve[keep_last_segment: false](mode: Evaluated)
+    |> SampleCurve[use_all_curves: true](factor: Factor) @frame title: "Sampling Curves"
+  {
     align_rotation_to_vector = AlignRotationToVector[axis: X](
       rotation: AlignRotationToVector[axis: X](vector: sample_curve.normal),
       vector: sample_curve.tangent)
     align_rotation_to_vector_2 = AlignRotationToVector[axis: X](
       rotation: AlignRotationToVector[axis: X](vector: sample_curve.normal * 1.25),
       vector: sample_curve.tangent * 1.25)
-  }
-  "Position Offset" {
-    set_position = SetPosition(
-      Geometry,
-      position: VectorRotate[EULER_XYZ](
-          vector: Position(),
-          rotation: Strength
-            * (VectorMath[ADD](
-                Vector: align_rotation_to_vector,
-                Vector_001: align_rotation_to_vector_2)
-              * 0.5))
-        + sample_curve.position)
-  }
-  "Preview Curve" {
-    switch = preview_curve and IsViewport() ? Curve + set_position : set_position
-  }
+  } @frame title: "Axis Rotation"
+  set_position = SetPosition(
+    Geometry,
+    position: VectorRotate[EULER_XYZ](
+        vector: Position(),
+        rotation: Strength
+          * (VectorMath[ADD](
+              Vector: align_rotation_to_vector,
+              Vector_001: align_rotation_to_vector_2)
+            * 0.5))
+      + sample_curve.position) @frame title: "Position Offset"
+  switch = preview_curve and IsViewport()
+    ? Curve + set_position
+    : set_position @frame title: "Preview Curve"
   return switch
 }

@@ -232,7 +232,7 @@ geometry graph ".Sample Nucleic Base Values"(
     base_position: Vector,
     "Base Color": Color
 ) {
-  "Sample relevant base positions for orientations" {
+  {
     group = residue_mask(atom_name: 61)
     group_2 = Color(index: residue_mask(atom_name: 67).index)
     mix = Mix[VECTOR](
@@ -244,7 +244,7 @@ geometry graph ".Sample Nucleic Base Values"(
     boolean_math = group.is_valid and group_4.is_valid and group_5.is_valid
     vector_math = group_5.position - group.position
     vector_math_2 = group_4.position - group_5.position
-  }
+  } @frame title: "Sample relevant base positions for orientations"
   return (
     base_valid: boolean_math,
     "base_pivot'": group.position,

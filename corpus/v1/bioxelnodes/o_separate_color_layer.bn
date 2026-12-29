@@ -9,11 +9,11 @@ geometry graph "O Separate Color Layer"(
     Shape: Vector(structure_type: SINGLE),
     ID: Int(structure_type: SINGLE))
   string = "X"
-  math = separate_bundle.id + -1000.0 @ hide
+  math = separate_bundle.id + -1000.0 @look hide
   string_2 = "Y"
   string_3 = "Z"
-  math_2 = separate_bundle.id + -2000.0 @ hide
-  math_3 = separate_bundle.id + -3000.0 @ hide
+  math_2 = separate_bundle.id + -2000.0 @look hide
+  math_3 = separate_bundle.id + -3000.0 @look hide
   return (
     "X Scalar": CombineBundle[define_signature: true](
       Data(structure_type: GRID): separate_bundle.data.x,

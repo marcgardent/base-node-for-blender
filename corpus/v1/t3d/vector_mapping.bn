@@ -5,11 +5,9 @@ geometry graph "Vector Mapping"(
     Rotation: Rotation,
     Scale: Vector(subtype: XYZ) = (1.0, 1.0, 1.0)
 ) -> Vector {
-  "Mapping" {
-    switch = Invert
-      ? RotateVector(vector: Vector - Translation, rotation: InvertRotation(rotation: Rotation))
-        / Scale
-      : RotateVector(vector: Vector + Translation, rotation: Rotation) * Scale
-  }
+  switch = Invert
+    ? RotateVector(vector: Vector - Translation, rotation: InvertRotation(rotation: Rotation))
+      / Scale
+    : RotateVector(vector: Vector + Translation, rotation: Rotation) * Scale @frame title: "Mapping"
   return switch
 }

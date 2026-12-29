@@ -198,51 +198,49 @@ geometry(show_modifier_manage_panel: false) graph Array(
           description: "Distance below which points will be merged") = 0.001 in 0.0..
     }
 ) -> (Geometry: Geometry(description: "Resulting Geometry")) {
-  "Line Gismoz" {
+  {
     integer_math = IntegerMath[SUBTRACT](Value: Count, Value_001: 1)
     math = 1.0 / integer_math
-  }
-  "Circle Instances" {
+  } @frame title: "Line Gismoz"
+  {
     index = Index()
-    menu_switch = MenuSwitch(menu: central_axis, X: 0, Y: 1, Z: 2) @ hide
+    menu_switch = MenuSwitch(menu: central_axis, X: 0, Y: 1, Z: 2) @look hide
     index_switch = IndexSwitch[ROTATION](
       menu_switch.output,
       (1.5707964, 0.0, 1.5707964),
       (1.5707964, 0.0, 0.0),
-      (0.0, 0.0, 0.0)) @ hide
-    compare_2 = Compare[EQUAL](a: angular_distance, epsilon: 0.0) @ hide
-  }
-  "Line Instances" {
-    "Position" {
-      points = Points(count: Count) @ hide
-    }
-    "Scale" {
+      (0.0, 0.0, 0.0)) @look hide
+    compare_2 = Compare[EQUAL](a: angular_distance, epsilon: 0.0) @look hide
+  } @frame title: "Circle Instances"
+  {
+    points = Points(count: Count) @look hide @frame title: "Position"
+    {
       integer_math_2 = IntegerMath[SUBTRACT](Value: Count, Value_001: 1)
       mix_2 = Mix[VECTOR, clamp_factor: false](factor: integer_math_2, a: (1.0, 1.0, 1.0), b: Scale)
-    }
-    "Rotation" {
-      mix_3 = Mix[ROTATION, clamp_factor: false](factor: math, b: Rotation) @ hide
-    }
-  }
+    } @frame title: "Scale"
+    mix_3 = Mix[ROTATION, clamp_factor: false](
+      factor: math,
+      b: Rotation) @look hide @frame title: "Rotation"
+  } @frame title: "Line Instances"
   menu_switch_2 = MenuSwitch(menu: offset_method, Relative: 0, Offset: 1, Endpoint: 2)
-  "Line Instances" .. {
-    "Rotation" .. {
-      index_switch_3 = IndexSwitch(menu_switch_2.output, Rotation, Rotation, mix_3) @ hide
+  {
+    {
+      index_switch_3 = IndexSwitch(menu_switch_2.output, Rotation, Rotation, mix_3) @look hide
       mix_4 = Mix[ROTATION, clamp_factor: false](factor: Index(), b: index_switch_3)
-    }
-    "Scale" .. {
-      index_switch_5 = IndexSwitch(menu_switch_2.output, mix_2, mix_2, Scale) @ hide
+    } @frame title: "Rotation", continues
+    {
+      index_switch_5 = IndexSwitch(menu_switch_2.output, mix_2, mix_2, Scale) @look hide
       mix = Mix[VECTOR, clamp_factor: false](
         factor: Index() / integer_math_2,
         a: (1.0, 1.0, 1.0),
         b: index_switch_5)
-    }
-  }
+    } @frame title: "Scale", continues
+  } @frame title: "Line Instances", continues
   bounding_box = Geometry
     |> RealizeInstances[realize_to_point_domain: true]()
     |> BoundingBox()
   vector_math_2 = Offset * (bounding_box.max - bounding_box.min)
-  "Line Gismoz" .. {
+  {
     compare = menu_switch_2.output != 0
     switch_3 = compare ? Translation : vector_math_2
     vector_math = switch_3 * integer_math
@@ -259,24 +257,28 @@ geometry(show_modifier_manage_panel: false) graph Array(
         CombineTransform(translation: vector_math_2, rotation: Rotation, scale: Scale),
         position: switch_3,
         rotation: Rotation)
-  }
+  } @frame title: "Line Gismoz", continues
   join_geometry = linear_gizmo + switch
-  "Line Instances" .. {
-    "Position" .. {
-      index_switch_2 = IndexSwitch(menu_switch_2.output, switch_3, switch_3, switch_3 * math) @ hide
+  {
+    {
+      index_switch_2 = IndexSwitch(
+        menu_switch_2.output,
+        switch_3,
+        switch_3,
+        switch_3 * math) @look hide
       set_position = SetPosition(points, position: index_switch_2 * Index())
-    }
+    } @frame title: "Position", continues
     instance_on_points = InstanceOnPoints(
       set_position,
       instance: Geometry,
       rotation: mix_4,
       scale: mix)
-  }
-  "Randomization" {
+  } @frame title: "Line Instances", continues
+  {
     index_2 = Index()
     switch_4 = exclude_first ? index_2 != 0 : true
-  }
-  "Transform Instances" {
+  } @frame title: "Randomization"
+  {
     combine_transform = CombineTransform(translation: Translation, rotation: Rotation, scale: Scale)
     menu_switch_3 = MenuSwitch(menu: transform_reference, Inputs: 0, Object: 1)
     index_switch_6 = IndexSwitch(
@@ -308,35 +310,35 @@ geometry(show_modifier_manage_panel: false) graph Array(
                 scale: separate_transform.scale))),
         position: separate_transform.translation,
         direction: separate_transform.translation)
-  }
-  "Curve Instances" {
+  } @frame title: "Transform Instances"
+  {
     switch_5 = relative_space
       ? ObjectInfo[RELATIVE](object: curve_object).geometry
       : ObjectInfo(object: curve_object).geometry
-    "Distance Method" {
+    {
       index_3 = Index()
       boolean_math = not IsSplineCyclic()
-      index_5 = Index() @ hide
-      index_6 = Index() @ hide
-      hash_value_4 = HashValue(value: index_6, seed: Seed) @ hide
-      compare_3 = Compare[EQUAL](a: Distance, epsilon: 0.0) @ hide
-      points_5 = Points() @ hide
-    }
-    "Count Method" {
+      index_5 = Index() @look hide
+      index_6 = Index() @look hide
+      hash_value_4 = HashValue(value: index_6, seed: Seed) @look hide
+      compare_3 = Compare[EQUAL](a: Distance, epsilon: 0.0) @look hide
+      points_5 = Points() @look hide
+    } @frame title: "Distance Method"
+    {
       index_4 = Index()
       integer_math_6 = IntegerMath[DIVIDE](Value: index_4, Value_001: Count)
-      integer_math_4 = IntegerMath[MULTIPLY](Value: integer_math_6, Value_001: Count) @ hide
-      integer_math_5 = IntegerMath[SUBTRACT](Value: index_4, Value_001: integer_math_4) @ hide
-      hash_value = HashValue(value: integer_math_6, seed: integer_math_5) @ hide
-      hash_value_2 = HashValue(value: Index(), seed: Seed) @ hide
-      hash_value_3 = HashValue(value: hash_value, seed: Seed) @ hide
-    }
+      integer_math_4 = IntegerMath[MULTIPLY](Value: integer_math_6, Value_001: Count) @look hide
+      integer_math_5 = IntegerMath[SUBTRACT](Value: index_4, Value_001: integer_math_4) @look hide
+      hash_value = HashValue(value: integer_math_6, seed: integer_math_5) @look hide
+      hash_value_2 = HashValue(value: Index(), seed: Seed) @look hide
+      hash_value_3 = HashValue(value: hash_value, seed: Seed) @look hide
+    } @frame title: "Count Method"
     switch_17 = Switch[GEOMETRY](
       switch: Warning(
         show: DomainSize[CURVE](switch_5).spline_count == 0,
         message: "No Curve Selected"),
       false_: switch_5)
-    "Distance Method" .. {
+    {
       capture_attribute = CaptureAttribute[CURVE](
         switch_17,
         Value: IntegerMath[ADD](
@@ -346,7 +348,7 @@ geometry(show_modifier_manage_panel: false) graph Array(
       points_3 = Points(
         count: SampleIndex[INT, CURVE](
           capture_attribute.geometry,
-          value: AccumulateField[INT, CURVE](value: capture_attribute.value).total)) @ hide
+          value: AccumulateField[INT, CURVE](value: capture_attribute.value).total)) @look hide
       resample_curve = ResampleCurve(
         capture_attribute.geometry,
         count: capture_attribute.value,
@@ -354,64 +356,69 @@ geometry(show_modifier_manage_panel: false) graph Array(
       sample_index = SampleIndex[INT](
         resample_curve,
         value: capture_attribute.index,
-        index: index_3) @ hide
+        index: index_3) @look hide
       sample_index_2 = SampleIndex[INT](
         resample_curve,
         value: SplineParameter().index,
-        index: index_3) @ hide
+        index: index_3) @look hide
       capture_attribute_2 = CaptureAttribute(
         points_3,
         "Curve Index": sample_index,
         "Index in Curve": sample_index_2)
-      math_2 = capture_attribute_2.index_in_curve * Distance @ hide
+      math_2 = capture_attribute_2.index_in_curve * Distance @look hide
       sample_curve = SampleCurve[LENGTH](
         switch_17,
         length: math_2,
-        curve_index: capture_attribute_2.curve_index) @ hide
+        curve_index: capture_attribute_2.curve_index) @look hide
       curve_length = CurveLength(switch_17)
       math_8 = index_5
         / IntegerMath[ADD](
           Value: FloatToInteger[FLOOR](float: curve_length / Distance),
-          Value_001: 1) @ hide
-      math_7 = math_8 * curve_length @ hide
-      sample_curve_4 = SampleCurve[LENGTH, use_all_curves: true](switch_17, length: math_7) @ hide
+          Value_001: 1) @look hide
+      math_7 = math_8 * curve_length @look hide
+      sample_curve_4 = SampleCurve[LENGTH, use_all_curves: true](
+        switch_17,
+        length: math_7) @look hide
       hash_value_6 = HashValue(
         value: capture_attribute_2.curve_index,
-        seed: capture_attribute_2.index_in_curve) @ hide
-      hash_value_5 = HashValue(value: hash_value_6, seed: Seed) @ hide
-    }
-    "Count Method" .. {
+        seed: capture_attribute_2.index_in_curve) @look hide
+      hash_value_5 = HashValue(value: hash_value_6, seed: Seed) @look hide
+    } @frame title: "Distance Method", continues
+    {
       integer_math_3 = IntegerMath[SUBTRACT](
         Value: Count,
         Value_001: SampleIndex[INT, CURVE](
           switch_17,
           value: boolean_math,
-          index: integer_math_6)) @ hide
-      math_3 = integer_math_5 / integer_math_3 @ hide
-      sample_curve_2 = SampleCurve(switch_17, factor: math_3, curve_index: integer_math_6) @ hide
+          index: integer_math_6)) @look hide
+      math_3 = integer_math_5 / integer_math_3 @look hide
+      sample_curve_2 = SampleCurve(
+        switch_17,
+        factor: math_3,
+        curve_index: integer_math_6) @look hide
       sample_curve_3 = SampleCurve[use_all_curves: true](
         switch_17,
-        factor: index_4 / IntegerMath[SUBTRACT](Value: Count, Value_001: 1)) @ hide
-    }
-    "Single Curve Fallback" {
-      switch_18 = DomainSize[CURVE](switch_5).spline_count == 1 ? true : per_curve
-    }
-    "Count Method" .. {
+        factor: index_4 / IntegerMath[SUBTRACT](Value: Count, Value_001: 1)) @look hide
+    } @frame title: "Count Method", continues
+    switch_18 = DomainSize[CURVE](switch_5).spline_count == 1
+      ? true
+      : per_curve @frame title: "Single Curve Fallback"
+    {
       points_4 = Points(
         count: switch_18
           ? IntegerMath[MULTIPLY](
             Value: Count,
             Value_001: DomainSize[CURVE](switch_17).spline_count)
-          : Count) @ hide
-      switch_7 = switch_18 ? sample_curve_2.tangent : sample_curve_3.tangent @ hide
-      switch_8 = switch_18 ? sample_curve_2.normal : sample_curve_3.normal @ hide
-      switch_9 = switch_18 ? sample_curve_2.position : sample_curve_3.position @ hide
+          : Count) @look hide
+      switch_7 = switch_18 ? sample_curve_2.tangent : sample_curve_3.tangent @look hide
+      switch_8 = switch_18 ? sample_curve_2.normal : sample_curve_3.normal @look hide
+      switch_9 = switch_18 ? sample_curve_2.position : sample_curve_3.position @look hide
       capture_attribute_4 = CaptureAttribute(
         points_4,
         Position: switch_9,
         Tangent: switch_7,
         Normal: switch_8)
-      switch_10 = switch_18 ? hash_value_3 : hash_value_2 @ hide
+      switch_10 = switch_18 ? hash_value_3 : hash_value_2 @look hide
       instance_on_points_4 = capture_attribute_4.geometry
         |> SetID(id: switch_10)
         |> SetPosition(position: capture_attribute_4.position)
@@ -424,17 +431,17 @@ geometry(show_modifier_manage_panel: false) graph Array(
                 primary_axis: capture_attribute_4.tangent,
                 secondary_axis: capture_attribute_4.normal),
               rotate_by: local_rotation)))
-    }
-    "Distance Method" .. {
-      switch_12 = switch_18 ? sample_curve.position : sample_curve_4.position @ hide
-      switch_13 = switch_18 ? sample_curve.tangent : sample_curve_4.tangent @ hide
-      switch_14 = switch_18 ? sample_curve.normal : sample_curve_4.normal @ hide
+    } @frame title: "Count Method", continues
+    {
+      switch_12 = switch_18 ? sample_curve.position : sample_curve_4.position @look hide
+      switch_13 = switch_18 ? sample_curve.tangent : sample_curve_4.tangent @look hide
+      switch_14 = switch_18 ? sample_curve.normal : sample_curve_4.normal @look hide
       capture_attribute_3 = CaptureAttribute(
         switch_18 ? capture_attribute_2.geometry : points_3,
         Position: switch_12,
         Tangent: switch_13,
         Normal: switch_14)
-      switch_15 = switch_18 ? hash_value_5 : hash_value_4 @ hide
+      switch_15 = switch_18 ? hash_value_5 : hash_value_4 @look hide
       instance_on_points_3 = InstanceOnPoints(
         Warning(show: compare_3, message: "Invalid Distance")
           ? points_5
@@ -449,24 +456,22 @@ geometry(show_modifier_manage_panel: false) graph Array(
               primary_axis: capture_attribute_3.tangent,
               secondary_axis: capture_attribute_3.normal),
             rotate_by: local_rotation)))
-    }
-  }
+    } @frame title: "Distance Method", continues
+  } @frame title: "Curve Instances"
   menu_switch_4 = MenuSwitch(menu: circle_segment, Full: 0, Arc: 1)
   menu_switch_5 = MenuSwitch(menu: count_method, Count: 0, Distance: 1)
-  "Circle Gizmos" {
-    join_geometry_2 = Switch[GEOMETRY](
-        switch: menu_switch_4.output == 1,
-        true_: DialGizmo[SECONDARY](sweep_angle))
-      + LinearGizmo[BOX](Radius, position: (0.0, 1.0, 0.0) * Radius, direction: (0.0, 1.0, 0.0))
-      + (menu_switch_5.output
-        ? DialGizmo(angular_distance, radius: 0.8)
-        : LinearGizmo[CROSS](Count, direction: (0.0, 1.0, 0.0)))
-  }
-  "Circle Instances" .. {
+  join_geometry_2 = Switch[GEOMETRY](
+      switch: menu_switch_4.output == 1,
+      true_: DialGizmo[SECONDARY](sweep_angle))
+    + LinearGizmo[BOX](Radius, position: (0.0, 1.0, 0.0) * Radius, direction: (0.0, 1.0, 0.0))
+    + (menu_switch_5.output
+      ? DialGizmo(angular_distance, radius: 0.8)
+      : LinearGizmo[CROSS](Count, direction: (0.0, 1.0, 0.0))) @frame title: "Circle Gizmos"
+  {
     transform_geometry = TransformGeometry(join_geometry_2, mode: Matrix, transform: index_switch)
-    math_4 = IndexSwitch(menu_switch_4.output, 6.2831855, sweep_angle) / angular_distance @ hide
-    math_5 = abs(math_4) @ hide
-    math_6 = max(math_5, 1.0) @ hide
+    math_4 = IndexSwitch(menu_switch_4.output, 6.2831855, sweep_angle) / angular_distance @look hide
+    math_5 = abs(math_4) @look hide
+    math_6 = max(math_5, 1.0) @look hide
     switch_11 = menu_switch_5.output
       ? (Warning(show: compare_2, message: "Invalid Distance")
         ? 1
@@ -474,7 +479,7 @@ geometry(show_modifier_manage_panel: false) graph Array(
           Value: FloatToInteger[FLOOR](float: math_6),
           Value_001: menu_switch_4.output))
       : Count
-    points_2 = Points(count: switch_11) @ hide
+    points_2 = Points(count: switch_11) @look hide
     index_switch_7 = IndexSwitch(
       menu_switch_4.output,
       index / switch_11 * 6.2831855,
@@ -483,7 +488,7 @@ geometry(show_modifier_manage_panel: false) graph Array(
       menu_switch.output,
       CombineXYZ(x: index_switch_7),
       CombineXYZ(y: -index_switch_7),
-      CombineXYZ(z: index_switch_7)) @ hide
+      CombineXYZ(z: index_switch_7)) @look hide
     instance_on_points_2 = points_2
       |> SetPosition(
         position: RotateVector(
@@ -498,12 +503,12 @@ geometry(show_modifier_manage_panel: false) graph Array(
             0,
             RotateRotation[LOCAL](rotation: index_switch_8, rotate_by: local_rotation),
             (1.5707964, 0.0, 0.0))))
-  }
-  "Curve Instances" .. {
-    switch_6 = menu_switch_5.output ? instance_on_points_3 : instance_on_points_4
-  }
+  } @frame title: "Circle Instances", continues
+  switch_6 = menu_switch_5.output
+    ? instance_on_points_3
+    : instance_on_points_4 @frame title: "Curve Instances", continues
   hash_value_7 = HashValue(value: Seed, seed: 1000)
-  "Curve Gizmos" {
+  {
     sample_curve_5 = SampleCurve(switch_5)
     linear_gizmo_2 = LinearGizmo[CROSS](
       Count,
@@ -514,14 +519,14 @@ geometry(show_modifier_manage_panel: false) graph Array(
       Distance,
       position: sample_curve_6.position,
       direction: sample_curve_6.tangent)
-  }
+  } @frame title: "Curve Gizmos"
   index_switch_4 = IndexSwitch(
     MenuSwitch(menu: Shape, Line: 0, Circle: 1, Curve: 2, Transform: 3).output,
     instance_on_points + join_geometry,
     instance_on_points_2 + transform_geometry,
     switch_6 + (menu_switch_5.output ? linear_gizmo_3 : linear_gizmo_2),
     set_instance_transform + join_geometry_3)
-  "Store Info" {
+  {
     capture_attribute_5 = CaptureAttribute[INSTANCE](
       index_switch_4,
       random: RandomValue[FLOAT_VECTOR](seed: hash_value_7),
@@ -533,28 +538,26 @@ geometry(show_modifier_manage_panel: false) graph Array(
       |> StoreNamedAttribute[INT, INSTANCE](
         name: "instance_index",
         value: capture_attribute_5.instance_index)
-  }
-  "Randomization" .. {
-    switch_2 = Randomize
-      ? randomize_transforms(
-        store_named_attribute,
-        selection: exclude_last
-          ? switch_4
-            and index_2
-              != IntegerMath[SUBTRACT](
-                Value: DomainSize[INSTANCES](store_named_attribute),
-                Value_001: 1)
-          : switch_4,
-        offset: randomize_offset,
-        rotation: randomize_rotation,
-        scale_axes: randomize_scale_axes,
-        Scale: randomize_scale,
-        scale_float: randomize_scale_float,
-        flipping: randomize_flipping,
-        seed: Seed)
-      : store_named_attribute
-  }
-  "Merge Instances" {
+  } @frame title: "Store Info"
+  switch_2 = Randomize
+    ? randomize_transforms(
+      store_named_attribute,
+      selection: exclude_last
+        ? switch_4
+          and index_2
+            != IntegerMath[SUBTRACT](
+              Value: DomainSize[INSTANCES](store_named_attribute),
+              Value_001: 1)
+        : switch_4,
+      offset: randomize_offset,
+      rotation: randomize_rotation,
+      scale_axes: randomize_scale_axes,
+      Scale: randomize_scale,
+      scale_float: randomize_scale_float,
+      flipping: randomize_flipping,
+      seed: Seed)
+    : store_named_attribute @frame title: "Randomization", continues
+  {
     realize_instances_2 = RealizeInstances[realize_to_point_domain: true](
       switch_2,
       preserve_normals: true)
@@ -563,6 +566,6 @@ geometry(show_modifier_manage_panel: false) graph Array(
         ? MergeByDistance(realize_instances_2, distance: merge_distance)
         : realize_instances_2)
       : switch_2
-  }
+  } @frame title: "Merge Instances"
   return (Geometry: switch_16)
 }

@@ -1,6 +1,4 @@
 geometry graph "Face Sides Selection"(Sides: Int = 3 in 3..) -> (Selection: Bool) {
-  "Face Sides" {
-    compare = FaceNeighbors().vertex_count == Sides
-  }
+  compare = FaceNeighbors().vertex_count == Sides @frame title: "Face Sides"
   return (Selection: compare)
 }

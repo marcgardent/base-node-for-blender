@@ -6,7 +6,7 @@ geometry graph "O Resample Layer"(
     "New Shape": Vector(hide_value: true) = (100.0, 100.0, 100.0) in 1.0..512.0
 ) -> (Topology: Float) {
   grid_info = GridInfo(grid: Grid)
-  separate_xyz = SeparateXYZ(vector: new_shape) @ hide
+  separate_xyz = SeparateXYZ(vector: new_shape) @look hide
   return (
     Topology: VoxelizeGrid(
       grid: VolumeCube(

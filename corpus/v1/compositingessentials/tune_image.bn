@@ -13,11 +13,9 @@ compositor graph "Tune Image"(
       description: "Avoid color clipping by working in logarithmic space") = true
 ) -> (Image: Color) {
   relative_to_pixel = RelativeToPixel(value: 0.1, image: Image)
-  "prevent colors from exploding by working in Log" {
-    math_2 = color_boost + 1.0
-  }
+  math_2 = color_boost + 1.0 @frame title: "prevent colors from exploding by working in Log"
   separate_color = SeparateColor[HSV](Image)
-  math_3 = Contrast * 5.0 @ "x 5" hide
+  math_3 = Contrast * 5.0 @look label: "x 5", hide
   math = math_3 * 0.25
   switch = Switch(
     switch: preserve_colors,
@@ -27,18 +25,18 @@ compositor graph "Tune Image"(
       green: separate_color.green,
       blue: BrightnessContrast(separate_color.blue, brightness: math, contrast: math_3),
       alpha: separate_color.alpha))
-  "prevent colors from exploding by working in Log" .. {
-    convert_colorspace = switch
-      |> ConvertColorspace[
-        from_color_space: "Linear Rec.709",
-        to_color_space: "Filmic Log",
-        to_interop_id: "blender:filmiclog_rec709_scene"]()
-      |> HueSaturationValue(saturation: math_2)
-      |> ConvertColorspace[
-        from_color_space: "Filmic Log",
-        from_interop_id: "blender:filmiclog_rec709_scene",
-        to_color_space: "Linear Rec.709"]()
-  }
+  convert_colorspace = switch
+    |> ConvertColorspace[
+      from_color_space: "Linear Rec.709",
+      to_color_space: "Filmic Log",
+      to_interop_id: "blender:filmiclog_rec709_scene"]()
+    |> HueSaturationValue(saturation: math_2)
+    |> ConvertColorspace[
+      from_color_space: "Filmic Log",
+      from_interop_id: "blender:filmiclog_rec709_scene",
+      to_color_space: "Linear Rec.709"]() @frame(
+    title: "prevent colors from exploding by working in Log",
+    continues)
   convert_colorspace_2 = Switch(
       switch: preserve_colors,
       false_: HueSaturationValue(switch, saturation: math_2),

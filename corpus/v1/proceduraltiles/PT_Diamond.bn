@@ -7,22 +7,22 @@ shader graph PT_Diamond(
   vector_math_3 = Vector * Scale
   vector_math = fract(vector_math_3) - (0.5, 0.5, 0.0)
   vector_math_2 = abs(vector_math * 2.0)
-  map_range = MapRange(value: vector_math_2.x, to_min: 1.0, to_max: 0.0) @ hide
-  map_range_2 = MapRange(value: vector_math_2.y, to_min: 1.0, to_max: 0.0) @ hide
+  map_range = MapRange(value: vector_math_2.x, to_min: 1.0, to_max: 0.0) @look hide
+  map_range_2 = MapRange(value: vector_math_2.y, to_min: 1.0, to_max: 0.0) @look hide
   math = map_range - border_thickness
   math_2 = map_range_2 - border_thickness
-  "exclude" {
-    math_4 = -math @ hide
-    math_5 = min(math_4, math_2) @ hide
-    math_6 = -math_2 @ hide
-    math_7 = min(math_6, math) @ hide
-    math_8 = max(math_5, math_7) @ hide
-    math_9 = -math_8 @ hide
-  }
+  {
+    math_4 = -math @look hide
+    math_5 = min(math_4, math_2) @look hide
+    math_6 = -math_2 @look hide
+    math_7 = min(math_6, math) @look hide
+    math_8 = max(math_5, math_7) @look hide
+    math_9 = -math_8 @look hide
+  } @frame title: "exclude"
   math_12 = math_9 > 0.0
   map_range_3 = MapRange(value: diamond_size, to_max: (1.0 - border_thickness) * 0.70710677)
   math_3 = (vector_math_2.x + vector_math_2.y) * 0.70710677 - map_range_3
-  math_10 = map_range_3 * 1.4142135 @ hide
+  math_10 = map_range_3 * 1.4142135 @look hide
   math_11 = math_3 > 0.0
   math_13 = (0.125 - pow(map_range_3, 3.0) / 3.0)
     * 2.0
@@ -35,10 +35,10 @@ shader graph PT_Diamond(
     : CombineXYZ(x: 1.0, y: (1.0 - border_thickness) / 2.0)
   vector_math_5 = (vector_math_2.x - vector_math_2.y < 0.0 ? CombineXYZ(x: mix.y, y: mix.x) : mix)
     * ((ceil(vector_math) - (0.5, 0.5, 0.0)) * 2.0)
-    * 0.5 @ hide
-  vector_math_4 = vector_math_5 + (0.5, 0.5, 0.0) @ hide
+    * 0.5 @look hide
+  vector_math_4 = vector_math_5 + (0.5, 0.5, 0.0) @look hide
   vector_math_7 = vector_math_4 + floor(vector_math_3)
-  vector_math_6 = vector_math_7 / Scale @ hide
+  vector_math_6 = vector_math_7 / Scale @look hide
   return (
     Position: vector_math_6,
     UV: Vector - vector_math_6,

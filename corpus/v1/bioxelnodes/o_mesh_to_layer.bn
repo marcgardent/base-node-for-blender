@@ -8,14 +8,14 @@ geometry graph "O Mesh to Layer"(
     }
 ) -> (Label: Bundle) {
   bounding_box = BoundingBox(Mesh)
-  vector_math = bounding_box.max - bounding_box.min @ hide
+  vector_math = bounding_box.max - bounding_box.min @look hide
   group = Group()
   math_2 = bioxel_size * 0.01
-  math = 1.0 / math_2 @ hide
-  vector_math_2 = vector_math * math @ hide
+  math = 1.0 / math_2 @look hide
+  vector_math_2 = vector_math * math @look hide
   vector_math_3 = ceil(vector_math_2)
-  vector_math_4 = vector_math_3 * math_2 @ hide
-  vector_math_5 = bounding_box.min + vector_math_4 @ hide
+  vector_math_4 = vector_math_3 * math_2 @look hide
+  vector_math_5 = bounding_box.min + vector_math_4 @look hide
   return (
     Label: CombineBundle[define_signature: true](
       Name: Name,

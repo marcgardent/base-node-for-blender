@@ -38,23 +38,17 @@ geometry(show_modifier_manage_panel: false) graph "Shrinkwrap Hair Curves"(
       description: "Amount of steps of smoothing applied after shrinkwrap") in 0..,
     "Lock Roots": Bool(description: "Lock the position of root points") = true
 ) -> Geometry {
-  "Blending" {
-    position = Position()
-  }
+  position = Position() @frame title: "Blending"
+  boolean_math = not curve_root().root_selection or not lock_roots @frame
   {
-    boolean_math = not curve_root().root_selection or not lock_roots
+    compare_2 = Compare[EQUAL](a: offset_distance, epsilon: 0.0) @look hide
+    compare_3 = Compare[EQUAL](a: above_surface, epsilon: 0.0) @look hide
+    math_5 = max(offset_distance, 1e-10) @look hide
   }
-  {
-    compare_2 = Compare[EQUAL](a: offset_distance, epsilon: 0.0) @ hide
-    compare_3 = Compare[EQUAL](a: above_surface, epsilon: 0.0) @ hide
-    math_5 = max(offset_distance, 1e-10) @ hide
-  }
-  "Surface Geometry" {
-    menu_switch = MenuSwitch(
-      menu: surface_input_type,
-      Object: ObjectInfo[RELATIVE](object: Surface).geometry,
-      Geometry: surface_geometry)
-  }
+  menu_switch = MenuSwitch(
+    menu: surface_input_type,
+    Object: ObjectInfo[RELATIVE](object: Surface).geometry,
+    Geometry: surface_geometry) @frame title: "Surface Geometry"
   capture_attribute = CaptureAttribute(
     menu_switch.output,
     Value: Normal[legacy_corner_normals: true]().normal)
@@ -63,19 +57,19 @@ geometry(show_modifier_manage_panel: false) graph "Shrinkwrap Hair Curves"(
     capture_attribute.geometry,
     value: capture_attribute.value)
   {
-    vector_math_2 = geometry_proximity.position - Position() @ hide
-    vector_math_3 = vector_math_2 ⋅ sample_nearest_surface.value @ hide
+    vector_math_2 = geometry_proximity.position - Position() @look hide
+    vector_math_3 = vector_math_2 ⋅ sample_nearest_surface.value @look hide
     compare = vector_math_3 > 0.0
     boolean_math_2 = compare and boolean_math
   }
-  "Smoothing" {
-    math_2 = BlurAttribute(value: boolean_math_2, iterations: smoothing_steps) - 0.5 @ hide
-    math = abs(math_2) @ hide
-    math_3 = 0.5 - math @ hide
-    math_4 = math_3 * 2.0 @ hide
-  }
   {
-    math_6 = -geometry_proximity.distance @ hide
+    math_2 = BlurAttribute(value: boolean_math_2, iterations: smoothing_steps) - 0.5 @look hide
+    math = abs(math_2) @look hide
+    math_3 = 0.5 - math @look hide
+    math_4 = math_3 * 2.0 @look hide
+  } @frame title: "Smoothing"
+  {
+    math_6 = -geometry_proximity.distance @look hide
     switch_2 = compare_2 and compare_3
       ? boolean_math_2
       : MapRange(
@@ -91,32 +85,28 @@ geometry(show_modifier_manage_panel: false) graph "Shrinkwrap Hair Curves"(
     b: Position()
       + VectorMath[PROJECT](Vector: vector_math_2, Vector_001: sample_nearest_surface.value)
       + sample_nearest_surface.value * offset_distance)
-  "Smoothing" .. {
-    blur_attribute = BlurAttribute[FLOAT_VECTOR](
-      value: mix,
-      iterations: smoothing_steps,
-      weight: math_4)
-  }
-  "Blending" .. {
-    vector_math = position + (blur_attribute - position) * Factor
-  }
+  blur_attribute = BlurAttribute[FLOAT_VECTOR](
+    value: mix,
+    iterations: smoothing_steps,
+    weight: math_4) @frame title: "Smoothing", continues
+  vector_math = position + (blur_attribute - position) * Factor @frame title: "Blending", continues
   get_geometry_component = GetGeometryComponent(Geometry, type: Curve)
-  "Optimization" {
+  {
     capture_attribute_2 = CaptureAttribute[CURVE](
       get_geometry_component.component,
       Value: SplineResolution())
     set_spline_type = SetSplineType(capture_attribute_2.geometry)
-  }
+  } @frame title: "Optimization"
   set_position = SetPosition(set_spline_type, selection: boolean_math, position: vector_math)
-  "Optimization" {
-    set_spline_resolution = set_position
-      |> SetSplineType[CATMULL_ROM]()
-      |> SetSplineResolution(
-        resolution: capture_attribute_2.value == 0 ? 12 : capture_attribute_2.value)
-  }
+  set_spline_resolution = set_position
+    |> SetSplineType[CATMULL_ROM]()
+    |> SetSplineResolution(
+      resolution: capture_attribute_2.value == 0
+        ? 12
+        : capture_attribute_2.value) @frame title: "Optimization"
   join_geometry = get_geometry_component.geometry + set_spline_resolution
-  "Optimization" {
-    switch = DomainSize(menu_switch.output).point_count == 0 ? Geometry : join_geometry
-  }
+  switch = DomainSize(menu_switch.output).point_count == 0
+    ? Geometry
+    : join_geometry @frame title: "Optimization"
   return switch
 }

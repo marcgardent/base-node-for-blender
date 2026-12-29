@@ -43,24 +43,26 @@ geometry graph "O Project Geometry"(
     }
 ) -> Geometry {
   normal = Normal()
-  sample_nearest_surface = SampleNearestSurface[FLOAT_VECTOR](Source, value: normal.normal) @ hide
-  vector_math = -normal.normal @ hide
+  sample_nearest_surface = SampleNearestSurface[FLOAT_VECTOR](
+    Source,
+    value: normal.normal) @look hide
+  vector_math = -normal.normal @look hide
   math = sqrt(FaceArea()) * max_distance
   raycast = Raycast(Source, ray_direction: normal.normal, ray_length: math)
   raycast_2 = Raycast(Source, ray_direction: vector_math, ray_length: math)
-  normal_2 = Normal() @ hide
-  vector_math_2 = raycast_2.hit_normal ⋅ normal_2.normal @ hide
-  compare = vector_math_2 > 0.0 @ hide
-  boolean_math = raycast_2.is_hit and compare @ hide
-  normal_3 = Normal() @ hide
-  vector_math_3 = raycast.hit_normal ⋅ normal_3.normal @ hide
-  compare_2 = vector_math_3 > 0.0 @ hide
-  boolean_math_2 = raycast.is_hit and compare_2 @ hide
+  normal_2 = Normal() @look hide
+  vector_math_2 = raycast_2.hit_normal ⋅ normal_2.normal @look hide
+  compare = vector_math_2 > 0.0 @look hide
+  boolean_math = raycast_2.is_hit and compare @look hide
+  normal_3 = Normal() @look hide
+  vector_math_3 = raycast.hit_normal ⋅ normal_3.normal @look hide
+  compare_2 = vector_math_3 > 0.0 @look hide
+  boolean_math_2 = raycast.is_hit and compare_2 @look hide
   position = Position()
-  math_2 = boolean_math * negative_weight @ hide
-  mix = Mix[VECTOR](factor: math_2, a: position, b: raycast_2.hit_position) @ hide
-  math_3 = boolean_math_2 * positive_weight @ hide
-  mix_2 = Mix[VECTOR](factor: math_3, a: position, b: raycast.hit_position) @ hide
+  math_2 = boolean_math * negative_weight @look hide
+  mix = Mix[VECTOR](factor: math_2, a: position, b: raycast_2.hit_position) @look hide
+  math_3 = boolean_math_2 * positive_weight @look hide
+  mix_2 = Mix[VECTOR](factor: math_3, a: position, b: raycast.hit_position) @look hide
   set_position = SetPosition(
     Geometry,
     selection: Selection,
@@ -70,7 +72,7 @@ geometry graph "O Project Geometry"(
       b: MenuSwitch(
         menu: Menu,
         "Minimum Distance": GeometryProximity(Source).position,
-        Project: raycast.is_hit ? mix_2 : mix).output)) @ hide
+        Project: raycast.is_hit ? mix_2 : mix).output)) @look hide
   return set_position
 }
 
@@ -103,27 +105,30 @@ geometry(is_modifier: true) graph "O Smooth Geometry"(
           hide_value: true)
     }
 ) -> Geometry {
-  position = Position() @ hide
-  blur_attribute = BlurAttribute[FLOAT_VECTOR](value: position) @ hide
-  position_2 = Position() @ hide
-  blur_attribute_2 = BlurAttribute[FLOAT_VECTOR](value: position_2, weight: 0.5) @ hide
-  normal = Normal() @ hide
+  position = Position() @look hide
+  blur_attribute = BlurAttribute[FLOAT_VECTOR](value: position) @look hide
+  position_2 = Position() @look hide
+  blur_attribute_2 = BlurAttribute[FLOAT_VECTOR](value: position_2, weight: 0.5) @look hide
+  normal = Normal() @look hide
   menu_switch = MenuSwitch(menu: Source, Original: 0, Custom: 1)
-  index_switch = IndexSwitch(menu_switch.output, Geometry, source_geometry) @ hide
-  index_switch_2 = IndexSwitch(menu_switch.output, MeshIsland().island_index, mesh_island) @ hide
+  index_switch = IndexSwitch(menu_switch.output, Geometry, source_geometry) @look hide
+  index_switch_2 = IndexSwitch(
+    menu_switch.output,
+    MeshIsland().island_index,
+    mesh_island) @look hide
   repeat_output = repeat(Iterations, Geometry: Geometry) -> {
     separate_geometry = SeparateGeometry(
       Geometry,
-      selection: EvaluateOnDomain[BOOLEAN](value: o_is_edge_boundary())) @ hide
-    sample_nearest = SampleNearest(separate_geometry.selection) @ hide
+      selection: EvaluateOnDomain[BOOLEAN](value: o_is_edge_boundary())) @look hide
+    sample_nearest = SampleNearest(separate_geometry.selection) @look hide
     sample_index = SampleIndex[FLOAT_VECTOR](
       separate_geometry.selection,
       value: blur_attribute_2,
-      index: sample_nearest) @ hide
+      index: sample_nearest) @look hide
     mix = Mix[VECTOR](
       factor: pin_boundary,
       a: blur_attribute,
-      b: o_is_edge_boundary() ? sample_index : blur_attribute) @ hide
+      b: o_is_edge_boundary() ? sample_index : blur_attribute) @look hide
     set_position = SetPosition(
       Geometry,
       selection: Selection,
@@ -134,14 +139,14 @@ geometry(is_modifier: true) graph "O Smooth Geometry"(
               BlurAttribute[FLOAT_VECTOR](value: normal.normal, iterations: 10, weight: pin_sharp))
             : 1.0),
         a: Position(),
-        b: pin_boundary ? mix : blur_attribute)) @ hide
+        b: pin_boundary ? mix : blur_attribute)) @look hide
     split_to_instances = SplitToInstances(set_position, group_id: MeshIsland().island_index)
     foreach_output = foreach[INSTANCE](
       split_to_instances.instances,
       "Group ID": split_to_instances.group_id) -> {
       separate_geometry_2 = SeparateGeometry(
         index_switch,
-        selection: group_id == index_switch_2) @ hide
+        selection: group_id == index_switch_2) @look hide
       return (
         Geometry: element
           |> RealizeInstances[realize_to_point_domain: true]()
@@ -180,13 +185,13 @@ geometry graph "O Realize Structure"(
     Bump: Float(structure_type: GRID),
     Name: String(structure_type: SINGLE),
     ID: Int(structure_type: DYNAMIC))
-  sample_grid = SampleGrid[BOOLEAN](grid: separate_bundle.solid) @ hide
-  math = separate_bundle.opacity * sample_grid @ hide
-  sample_grid_2 = SampleGrid(grid: separate_bundle.roughness) @ hide
-  math_2 = -random_offset @ hide
-  sample_grid_3 = SampleGrid(grid: separate_bundle.bump) @ hide
-  math_3 = bump_scale * 0.01 @ hide
-  math_4 = sample_grid_3 - 0.5 @ hide
+  sample_grid = SampleGrid[BOOLEAN](grid: separate_bundle.solid) @look hide
+  math = separate_bundle.opacity * sample_grid @look hide
+  sample_grid_2 = SampleGrid(grid: separate_bundle.roughness) @look hide
+  math_2 = -random_offset @look hide
+  sample_grid_3 = SampleGrid(grid: separate_bundle.bump) @look hide
+  math_3 = bump_scale * 0.01 @look hide
+  math_4 = sample_grid_3 - 0.5 @look hide
   capture_attribute = GridToMesh(grid: separate_bundle.solid)
     |> CaptureAttribute(Value: math_4)
   math_5 = capture_attribute.value * math_3

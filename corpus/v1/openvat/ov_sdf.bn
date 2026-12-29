@@ -10,7 +10,7 @@ geometry graph ov_sdf(
     min_distance: Float(default_attribute_name: "min_dist"),
     max_distance: Float(default_attribute_name: "max_dist")
 ) {
-  position = Position() @ hide
+  position = Position() @look hide
   store_named_attribute = StoreNamedAttribute[BOOLEAN](Geometry, name: "pointgrid", value: true)
   realize_instances = CollectionInfo(collection: Collection)
     |> RealizeInstances[realize_to_point_domain: true]()
@@ -30,7 +30,7 @@ geometry graph ov_sdf(
     Position(),
     SampleIndex[FLOAT_VECTOR](realize_instances, value: position, index: sample_nearest))
   attribute_statistic = AttributeStatistic(separate_geometry.selection, attribute: vector_math)
-  position_2 = Position() @ hide
+  position_2 = Position() @look hide
   raycast = Raycast(
     realize_instances,
     source_position: position_2,

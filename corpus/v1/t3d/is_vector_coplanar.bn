@@ -4,9 +4,9 @@ geometry graph "Is Vector Coplanar"(
     "Vector 3": Vector in -10000.0..10000.0
 ) -> (Coplanar: Bool) {
   {
-    separate_xyz = SeparateXYZ(vector: vector_1) @ hide
-    separate_xyz_2 = SeparateXYZ(vector: vector_2) @ hide
-    separate_xyz_3 = SeparateXYZ(vector: vector_3) @ hide
+    separate_xyz = SeparateXYZ(vector: vector_1) @look hide
+    separate_xyz_2 = SeparateXYZ(vector: vector_2) @look hide
+    separate_xyz_3 = SeparateXYZ(vector: vector_3) @look hide
     compare = Compare[EQUAL](
       a: MatrixDeterminant(
         matrix: CombineMatrix(

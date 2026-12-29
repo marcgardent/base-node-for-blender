@@ -28,7 +28,7 @@ geometry graph ".MN_utils_aa_atom_pos"(
     float: NamedAttribute(name: "b_factor").attribute,
     vector: Position(),
     integer: EdgesOfVertex(vertex_index: Index()).total)
-  "If atom_name is 0, return midpoint of backbone N and C" {
+  {
     position = Position()
     switch = atom_name != 0
       ? group.vector
@@ -42,7 +42,7 @@ geometry graph ".MN_utils_aa_atom_pos"(
           selection: named_attribute.attribute == 3,
           group_index: accumulate_field.leading,
           vector: position).vector)
-  }
+  } @frame title: "If atom_name is 0, return midpoint of backbone N and C"
   return (
     Position: switch,
     "Group Index": accumulate_field.leading,

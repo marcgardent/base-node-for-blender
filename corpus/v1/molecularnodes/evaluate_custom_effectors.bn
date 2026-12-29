@@ -38,7 +38,7 @@ geometry graph "Evaluate Custom Effectors"(
     Stage: String(force_non_field: true, optional_label: true, structure_type: SINGLE),
     "To World Transform": Matrix(force_non_field: true, structure_type: SINGLE)
 ) -> (World: Bundle) {
-  "Evaluate Geometry Effectors" {
+  {
     get_nested_bundle_paths = GetNestedBundlePaths(
       bundle: World,
       mode: "Bundle Type",
@@ -70,8 +70,8 @@ geometry graph "Evaluate Custom Effectors"(
         ? for_each_sim_geometry(world: World, closure: closure_output)
         : World
     }
-  }
-  "Evaluate World Effectors" {
+  } @frame title: "Evaluate Geometry Effectors"
+  {
     get_nested_bundle_paths_2 = GetNestedBundlePaths(
       bundle: repeat_output,
       mode: "Bundle Type",
@@ -92,6 +92,6 @@ geometry graph "Evaluate Custom Effectors"(
           "To World Transform": to_world_transform) -> (World: Bundle(structure_type: SINGLE))
         : World
     }
-  }
+  } @frame title: "Evaluate World Effectors"
   return (World: repeat_output_2)
 }

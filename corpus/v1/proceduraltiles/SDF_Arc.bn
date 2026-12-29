@@ -11,9 +11,9 @@ shader graph SDF_Arc(
     from_max: 0.0,
     to_min: -1.5707964,
     to_max: 1.5707964)
-  combine_xyz = CombineXYZ(x: cos(map_range), y: sin(map_range)) @ "sc"
+  combine_xyz = CombineXYZ(x: cos(map_range), y: sin(map_range)) @look label: "sc"
   vector_rotate = VectorRotate(vector: Vector, angle: Orientation)
-  math = abs(vector_rotate.x) @ hide
+  math = abs(vector_rotate.x) @look hide
   combine_xyz_2 = CombineXYZ(x: math, y: vector_rotate.y, z: vector_rotate.z)
   return (
     Value: Mix[clamp_factor: false](

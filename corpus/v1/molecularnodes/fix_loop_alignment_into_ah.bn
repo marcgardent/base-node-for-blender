@@ -160,24 +160,19 @@ geometry(is_modifier: false) graph ".Fix Loop Alignment into AH"(
     Tangent: Vector(hide_value: true)
 ) -> Geometry {
   capture_attribute = CaptureAttribute(Curve, Selection as selection_2: is_helix().selection)
-  "Subdivide the first and last segments going into AH" {
-    subdivide_curve = SubdivideCurve(
-      capture_attribute.geometry,
-      cuts: expand_boolean(boolean: capture_attribute.selection_2, expand: 1)
-          and (nimply(
-              EndpointSelection(start_size: 0, end_size: 2),
-              EndpointSelection(start_size: 0))
-            or EndpointSelection(end_size: 0))
-        ? 1
-        : 0)
-  }
-  "Selection for second point and second last point" {
-    boolean_math = (nimply(
-          EndpointSelection(start_size: 0, end_size: 2),
-          EndpointSelection(start_size: 0))
-        or nimply(EndpointSelection(start_size: 2, end_size: 0), EndpointSelection(end_size: 0)))
-      and capture_attribute.selection_2
-  }
+  subdivide_curve = SubdivideCurve(
+    capture_attribute.geometry,
+    cuts: expand_boolean(boolean: capture_attribute.selection_2, expand: 1)
+        and (nimply(EndpointSelection(start_size: 0, end_size: 2), EndpointSelection(start_size: 0))
+          or EndpointSelection(end_size: 0))
+      ? 1
+      : 0) @frame title: "Subdivide the first and last segments going into AH"
+  boolean_math = (nimply(
+        EndpointSelection(start_size: 0, end_size: 2),
+        EndpointSelection(start_size: 0))
+      or nimply(EndpointSelection(start_size: 2, end_size: 0), EndpointSelection(end_size: 0)))
+    and capture_attribute.selection_2 @frame(
+    title: "Selection for second point and second last point")
   capture_attribute_2 = CaptureAttribute(
     subdivide_curve,
     Value: curve_endpoint_values(start_size: 2, start_value: -1, end_size: 2, end_value: 1).value)
@@ -189,14 +184,13 @@ geometry(is_modifier: false) graph ".Fix Loop Alignment into AH"(
       vector: offset_vector(vector: Tangent, offset: capture_attribute_2.value),
       normalize: false,
       angstrom: capture_attribute_2.value * -0.5))
-  "Move loop ends slightly inside of SS" {
-    set_position_2 = SetPosition(
-      set_position,
-      selection: EndpointSelection(),
-      offset: vector_in_angstroms(
-        vector: Tangent,
-        normalize: false,
-        angstrom: capture_attribute_2.value * 0.3))
-  }
+  set_position_2 = SetPosition(
+    set_position,
+    selection: EndpointSelection(),
+    offset: vector_in_angstroms(
+      vector: Tangent,
+      normalize: false,
+      angstrom: capture_attribute_2.value
+        * 0.3)) @frame title: "Move loop ends slightly inside of SS"
   return set_position_2
 }

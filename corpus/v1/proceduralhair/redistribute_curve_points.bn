@@ -51,11 +51,11 @@ geometry graph "Curve Info"() -> (
       description: "Attachment surface UV coordinates of each curve",
       attribute_domain: CURVE)
 ) {
-  evaluate_on_domain = EvaluateOnDomain[CURVE, INT](value: Index()) @ hide
-  "ID per Curve" {
-    evaluate_on_domain_2 = EvaluateOnDomain[CURVE, INT](
-      value: EvaluateAtIndex[INT](value: ID(), index: curve_root().root_index))
-  }
+  evaluate_on_domain = EvaluateOnDomain[CURVE, INT](value: Index()) @look hide
+  evaluate_on_domain_2 = EvaluateOnDomain[CURVE, INT](
+    value: EvaluateAtIndex[INT](
+      value: ID(),
+      index: curve_root().root_index)) @frame title: "ID per Curve"
   return (
     "Curve Index": evaluate_on_domain,
     "Curve ID": evaluate_on_domain_2,
@@ -78,12 +78,12 @@ geometry graph "Curve Segment"() -> (
   evaluate_on_domain_2 = EvaluateOnDomain[CURVE, BOOLEAN](value: boolean)
   offset_point_in_curve = OffsetPointInCurve(offset: -1)
   switch_4 = offset_point_in_curve.is_valid_offset ? offset_point_in_curve.point_index : Index()
-  switch_3 = evaluate_on_domain_2 ? EvaluateOnDomain[INT](value: switch_4) : 0 @ hide
+  switch_3 = evaluate_on_domain_2 ? EvaluateOnDomain[INT](value: switch_4) : 0 @look hide
   position = Position()
   evaluate_on_domain = EvaluateOnDomain[FLOAT_VECTOR](
     value: position - EvaluateAtIndex[FLOAT_VECTOR](value: position, index: switch_4))
-  switch = evaluate_on_domain_2 ? normalize(evaluate_on_domain) : (0.0, 0.0, 0.0) @ hide
-  switch_2 = evaluate_on_domain_2 ? length(evaluate_on_domain) : 0.0 @ hide
+  switch = evaluate_on_domain_2 ? normalize(evaluate_on_domain) : (0.0, 0.0, 0.0) @look hide
+  switch_2 = evaluate_on_domain_2 ? length(evaluate_on_domain) : 0.0 @look hide
   return ("Segment Length": switch_2, "Segment Direction": switch, "Neighbor Index": switch_3)
 }
 
@@ -93,34 +93,27 @@ geometry(show_modifier_manage_panel: false) graph "Redistribute Curve Points"(
     "Feature Awareness": Bool(
       description: "Use simple feature awareness to keep feature definition")
 ) -> (Curves: Geometry) {
+  blur_attribute = BlurAttribute(
+    value: SplineParameter().factor,
+    iterations: 10,
+    weight: (not EndpointSelection())
+      * MapRange[SMOOTHSTEP](value: abs(CurveTangent() ⋅ curve_segment().segment_direction))) @frame
   {
-    blur_attribute = BlurAttribute(
-      value: SplineParameter().factor,
-      iterations: 10,
-      weight: (not EndpointSelection())
-        * MapRange[SMOOTHSTEP](value: abs(CurveTangent() ⋅ curve_segment().segment_direction)))
-  }
-  "Equidistant Distribution" {
-    math = PointsOfCurve(curve_index: curve_info().curve_index).total - 1.0 @ hide
+    math = PointsOfCurve(curve_index: curve_info().curve_index).total - 1.0 @look hide
     math_2 = SplineParameter().index / math
-  }
-  {
-    mix = Mix(
-      factor: Factor,
-      a: SplineParameter().factor,
-      b: feature_awareness ? blur_attribute : math_2)
-  }
-  "Mask Selection" {
-    boolean_math = not EndpointSelection() and Factor > 0.0
-  }
-  "Resample Position Along Curves" {
-    set_position = SetPosition(
+  } @frame title: "Equidistant Distribution"
+  mix = Mix(
+    factor: Factor,
+    a: SplineParameter().factor,
+    b: feature_awareness ? blur_attribute : math_2) @frame
+  boolean_math = not EndpointSelection() and Factor > 0.0 @frame title: "Mask Selection"
+  set_position = SetPosition(
+    Curves,
+    selection: boolean_math,
+    position: SampleCurve[FLOAT_VECTOR](
       Curves,
-      selection: boolean_math,
-      position: SampleCurve[FLOAT_VECTOR](
-        Curves,
-        factor: mix,
-        curve_index: curve_info().curve_index).position)
-  }
+      factor: mix,
+      curve_index: curve_info().curve_index).position) @frame(
+    title: "Resample Position Along Curves")
   return (Curves: set_position)
 }

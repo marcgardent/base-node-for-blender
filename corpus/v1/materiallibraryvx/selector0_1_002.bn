@@ -31,20 +31,18 @@ shader graph "Selector.002"(
   group_9 = output_1_if_input_is_equal_value_002(value: 0.9000001, input: Input)
   group_10 = output_1_if_input_is_equal_value_002(value: 0.6, input: Input)
   group_11 = output_1_if_input_is_equal_value_002(value: 0.0, input: Input)
-  "bwide.wordpress.com" {
-    return (
-      "0": group_11,
-      "0.1": group_6,
-      "0.2": group_3,
-      "0.3": group_7,
-      "0.4": group_5,
-      "0.5": group_2,
-      "0.6": group_10,
-      "0.7": group_8,
-      "0.8": group,
-      "0.9": group_9,
-      "1": group_4)
-  }
+  return (
+    "0": group_11,
+    "0.1": group_6,
+    "0.2": group_3,
+    "0.3": group_7,
+    "0.4": group_5,
+    "0.5": group_2,
+    "0.6": group_10,
+    "0.7": group_8,
+    "0.8": group,
+    "0.9": group_9,
+    "1": group_4) @frame title: "bwide.wordpress.com"
 }
 
 shader graph "Selector0-1.002"(
@@ -62,19 +60,17 @@ shader graph "Selector0-1.002"(
     Color as color_10: Color = (0.5, 0.124847, 0.0),
     Color as color_11: Color = (0.5, 0.228229, 0.0)
 ) -> Color {
-  mix_9 = Mix[RGBA](factor: 0.5, a: color_11, b: color_10) @ hide
-  mix_10 = Mix[RGBA](factor: 0.5, a: mix_9, b: color_9) @ hide
-  mix_11 = Mix[RGBA](factor: 0.5, a: mix_10, b: color_8) @ hide
-  mix_6 = Mix[RGBA](factor: 0.5, a: mix_11, b: color_7) @ hide
-  mix_7 = Mix[RGBA](factor: 0.5, a: mix_6, b: color_6) @ hide
-  mix_8 = Mix[RGBA](factor: 0.5, a: mix_7, b: color_5) @ hide
-  mix_5 = Mix[RGBA](factor: 0.5, a: mix_8, b: color_4) @ hide
-  mix_3 = Mix[RGBA](factor: 0.5, a: mix_5, b: color_3) @ hide
-  mix_2 = Mix[RGBA](factor: 0.5, a: mix_3, b: color_2) @ hide
-  mix = Mix[RGBA](factor: 0.5, a: mix_2, b: color_color) @ hide
-  mix_4 = Mix[RGBA](factor: 0.5, a: mix, b: Color) @ hide
+  mix_9 = Mix[RGBA](factor: 0.5, a: color_11, b: color_10) @look hide
+  mix_10 = Mix[RGBA](factor: 0.5, a: mix_9, b: color_9) @look hide
+  mix_11 = Mix[RGBA](factor: 0.5, a: mix_10, b: color_8) @look hide
+  mix_6 = Mix[RGBA](factor: 0.5, a: mix_11, b: color_7) @look hide
+  mix_7 = Mix[RGBA](factor: 0.5, a: mix_6, b: color_6) @look hide
+  mix_8 = Mix[RGBA](factor: 0.5, a: mix_7, b: color_5) @look hide
+  mix_5 = Mix[RGBA](factor: 0.5, a: mix_8, b: color_4) @look hide
+  mix_3 = Mix[RGBA](factor: 0.5, a: mix_5, b: color_3) @look hide
+  mix_2 = Mix[RGBA](factor: 0.5, a: mix_3, b: color_2) @look hide
+  mix = Mix[RGBA](factor: 0.5, a: mix_2, b: color_color) @look hide
+  mix_4 = Mix[RGBA](factor: 0.5, a: mix, b: Color) @look hide
   group = selector_002(input: Select)
-  "bwide.wordpress.com" {
-    return mix_4
-  }
+  return mix_4 @frame title: "bwide.wordpress.com"
 }

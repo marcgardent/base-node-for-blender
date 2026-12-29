@@ -7,8 +7,10 @@ compositor graph ".Noise Maschine 3.022"(
     "L2 Scale": Float = 0.1 in -1000.0..1000.0,
     "L3 Scale": Float(description: "Scale of the base noise octave") = 0.0005 in -1000.0..1000.0
 ) -> ("Lvl 1": Color, "Lvl 1" as lvl_1_float: Float, "Lvl 2": Float, llvl3: Float) {
-  voronoi_texture = VoronoiTexture(vector: image_coordinates, scale: l1_scale) @ "Level 1"
-  "lvl 1 noise, small scale, base grain, " {
+  voronoi_texture = VoronoiTexture(
+    vector: image_coordinates,
+    scale: l1_scale) @look label: "Level 1"
+  {
     hue_correct = HueCorrect[
       mapping: Curves(
         h: Curve(
@@ -35,16 +37,16 @@ compositor graph ".Noise Maschine 3.022"(
           (0.83232486, 0.3194441),
           (0.9588378, 0.47537),
           (1.0, 0.48)))](voronoi_texture.color)
-    "Change the color profile without changing the withepoint" {}
-    "color corection is very specific to the type/ brand of film" {}
-    "This here looks a bit like codac gold or color plus " {}
-  }
-  "lvl2 Noise, med scale, Coarsness 170ms" {
+    {} @frame title: "Change the color profile without changing the withepoint"
+    {} @frame title: "color corection is very specific to the type/ brand of film"
+    {} @frame title: "This here looks a bit like codac gold or color plus "
+  } @frame title: "lvl 1 noise, small scale, base grain, "
+  {
     voronoi_texture_2 = VoronoiTexture(
       vector: image_coordinates,
       scale: l2_scale,
       roughness: 0.0,
-      lacunarity: 0.0) @ "Level 2"
+      lacunarity: 0.0) @look label: "Level 2"
     mix = Mix[clamp_factor: false](
       factor: 0.5,
       a: voronoi_texture_2.distance,
@@ -59,9 +61,9 @@ compositor graph ".Noise Maschine 3.022"(
         type: Feather),
       b: mix)
     mix_3 = Mix(factor: 0.29090908, a: mix_2, b: pow(mix_2, 0.5) * 0.70000005 * 0.8)
-  }
-  "lvl 3 noise, large scale, low Unifomity" {
-    "10ms" {
+  } @frame title: "lvl2 Noise, med scale, Coarsness 170ms"
+  {
+    {
       math = Math[DIVIDE, use_clamp: true](Value: 1000.0, Value_001: image_lemght)
       noise_texture = NoiseTexture(
         vector: Scale(
@@ -74,7 +76,7 @@ compositor graph ".Noise Maschine 3.022"(
         detail: 6.0,
         roughness: 0.95,
         lacunarity: 2.7182817,
-        distortion: 0.1) @ "Level 3"
+        distortion: 0.1) @look label: "Level 3"
       math_2 = 1.0 / math
       float_curve = FloatCurve[
         mapping: Curve(
@@ -95,9 +97,9 @@ compositor graph ".Noise Maschine 3.022"(
           y: math_2,
           extension_x: Repeat,
           extension_y: Repeat))
-    }
-  }
-  "not affected by text scale " {}
+    } @frame title: "10ms"
+  } @frame title: "lvl 3 noise, large scale, low Unifomity"
+  {} @frame title: "not affected by text scale "
   return (
     lvl_1: hue_correct,
     lvl_1_float: voronoi_texture.distance,

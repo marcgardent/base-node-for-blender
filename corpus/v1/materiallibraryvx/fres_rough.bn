@@ -9,7 +9,5 @@ shader graph "fres rough"(
     factor: Mix[RGBA](factor: fresnel_facing, a: layer_weight.fresnel, b: layer_weight.facing),
     a: Center,
     b: Edge)
-  "bwide.wordpress.com" {
-    return mix
-  }
+  return mix @frame title: "bwide.wordpress.com"
 }

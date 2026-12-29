@@ -33,11 +33,9 @@ geometry graph "Attachment Info"(
 ) {
   named_attribute = NamedAttribute[FLOAT_VECTOR](name: "surface_normal")
   group = get_attachment_surface(hair_curves)
-  "Smooth Normals" {
-    capture_attribute = CaptureAttribute(
-      group.surface_geometry,
-      Value: Normal[legacy_corner_normals: true]().normal) @ hide
-  }
+  capture_attribute = CaptureAttribute(
+    group.surface_geometry,
+    Value: Normal[legacy_corner_normals: true]().normal) @look hide @frame title: "Smooth Normals"
   sample_uvsurface = SampleUVSurface[FLOAT_VECTOR](
     capture_attribute.geometry,
     value: capture_attribute.value,
@@ -45,7 +43,7 @@ geometry graph "Attachment Info"(
     sample_uv: NamedAttribute[FLOAT_VECTOR](name: "surface_uv_coordinate").attribute)
   switch = Switch[GEOMETRY](
     switch: Warning[WARNING](show: not group.exists, message: "Missing hair surface geometry."),
-    false_: group.surface_geometry) @ hide
+    false_: group.surface_geometry) @look hide
   return (
     "Surface Geometry": switch,
     "Surface Exists": group.exists,
@@ -108,11 +106,11 @@ geometry graph "Curve Info"() -> (
       description: "Attachment surface UV coordinates of each curve",
       attribute_domain: CURVE)
 ) {
-  evaluate_on_domain = EvaluateOnDomain[CURVE, INT](value: Index()) @ hide
-  "ID per Curve" {
-    evaluate_on_domain_2 = EvaluateOnDomain[CURVE, INT](
-      value: EvaluateAtIndex[INT](value: ID(), index: curve_root().root_index))
-  }
+  evaluate_on_domain = EvaluateOnDomain[CURVE, INT](value: Index()) @look hide
+  evaluate_on_domain_2 = EvaluateOnDomain[CURVE, INT](
+    value: EvaluateAtIndex[INT](
+      value: ID(),
+      index: curve_root().root_index)) @frame title: "ID per Curve"
   return (
     "Curve Index": evaluate_on_domain,
     "Curve ID": evaluate_on_domain_2,
@@ -212,48 +210,43 @@ geometry(show_modifier_manage_panel: false) graph "Interpolate Hair Curves"(
       attribute_domain: CURVE,
       default_attribute_name: "surface_normal")
 ) {
-  "Density Texture" {
-    image_info = ImageInfo(image: mask_texture) @ hide
-    compare = image_info.width > 0 @ hide
-  }
-  "Distance Culling" {
-    compare_3 = Compare[NOT_EQUAL](a: distance_to_guides, epsilon: 0.0) @ hide
-    accumulate_field = AccumulateField[INT](value: compare_3) @ hide
-    compare_4 = accumulate_field.total == 0 @ hide
-  }
-  "Base Point Distribution" {
-    clamp = Clamp(value: viewport_amount) @ hide
+  {
+    image_info = ImageInfo(image: mask_texture) @look hide
+    compare = image_info.width > 0 @look hide
+  } @frame title: "Density Texture"
+  {
+    compare_3 = Compare[NOT_EQUAL](a: distance_to_guides, epsilon: 0.0) @look hide
+    accumulate_field = AccumulateField[INT](value: compare_3) @look hide
+    compare_4 = accumulate_field.total == 0 @look hide
+  } @frame title: "Distance Culling"
+  {
+    clamp = Clamp(value: viewport_amount) @look hide
     switch_6 = IsViewport() ? clamp : 1.0
-    math_3 = Density * 2.0 @ hide
-    math_2 = math_3 * switch_6 @ hide
-    math_5 = 0.3 / Density @ hide
-    math_4 = sqrt(math_5) @ hide
-    math_6 = Density * (switch_6 * density_mask) @ hide
+    math_3 = Density * 2.0 @look hide
+    math_2 = math_3 * switch_6 @look hide
+    math_5 = 0.3 / Density @look hide
+    math_4 = sqrt(math_5) @look hide
+    math_6 = Density * (switch_6 * density_mask) @look hide
     menu_switch = MenuSwitch[GEOMETRY](menu: distribution_method, Random: _, "Poisson Disk": _)
-  }
+  } @frame title: "Base Point Distribution"
   get_geometry_component = GetGeometryComponent(Geometry, type: Curve)
   curve_to_points = CurveToPoints(get_geometry_component.component, count: 1)
-  "Select New Guides by Distance" {
-    sample_nearest_2 = SampleNearest(curve_to_points.points) @ hide
-  }
+  sample_nearest_2 = SampleNearest(
+    curve_to_points.points) @look hide @frame title: "Select New Guides by Distance"
   group = get_hair_surface_geometry(get_geometry_component.component)
-  "Surface Geometry" {
-    switch = resting_surface
-      ? rest_surface(group.surface_geometry).rest_surface
-      : group.surface_geometry
-  }
-  "Remove Based on Density" {
-    sample_index = SampleIndex[BOOLEAN, CURVE](
-      get_geometry_component.component,
-      value: RandomValue(max: 0.01, id: curve_info().curve_id)
-        > SampleUVSurface(
-          switch,
-          value: density_mask,
-          uv_map: group.surface_uv_map,
-          sample_uv: attachment_info().attachment_uv).value,
-      index: SampleNearest(curve_to_points.points))
-  }
-  "Sample Normals" {
+  switch = resting_surface
+    ? rest_surface(group.surface_geometry).rest_surface
+    : group.surface_geometry @frame title: "Surface Geometry"
+  sample_index = SampleIndex[BOOLEAN, CURVE](
+    get_geometry_component.component,
+    value: RandomValue(max: 0.01, id: curve_info().curve_id)
+      > SampleUVSurface(
+        switch,
+        value: density_mask,
+        uv_map: group.surface_uv_map,
+        sample_uv: attachment_info().attachment_uv).value,
+    index: SampleNearest(curve_to_points.points)) @frame title: "Remove Based on Density"
+  {
     capture_attribute_4 = CaptureAttribute(
       switch,
       Value: Normal[legacy_corner_normals: true]().normal)
@@ -262,8 +255,8 @@ geometry(show_modifier_manage_panel: false) graph "Interpolate Hair Curves"(
       value: capture_attribute_4.value,
       uv_map: group.surface_uv_map,
       sample_uv: NamedAttribute[FLOAT_VECTOR](name: "surface_uv_coordinate").attribute)
-  }
-  "Base Point Distribution" .. {
+  } @frame title: "Sample Normals"
+  {
     capture_attribute_6 = CaptureAttribute(switch, Value: MeshIsland().island_index)
     distribute_points_on_faces = DistributePointsOnFaces[POISSON](
       capture_attribute_6.geometry,
@@ -281,114 +274,103 @@ geometry(show_modifier_manage_panel: false) graph "Interpolate Hair Curves"(
     switch_5 = menu_switch.poisson_disk
       ? distribute_points_on_faces.normal
       : distribute_points_on_faces_2.normal
-  }
-  "Distance Culling" .. {
-    sample_index_2 = SampleIndex[BOOLEAN](switch_4, value: compare_4) @ hide
+  } @frame title: "Base Point Distribution", continues
+  {
+    sample_index_2 = SampleIndex[BOOLEAN](switch_4, value: compare_4) @look hide
     switch_3 = sample_index_2
       ? switch_4
       : DeleteGeometry(
         switch_4,
         selection: compare_3
           and GeometryProximity[POINTS](curve_to_points.points).distance > distance_to_guides)
-  }
+  } @frame title: "Distance Culling", continues
   capture_attribute_5 = CaptureAttribute(switch_3, Value: switch_5)
-  "Density Texture" .. {
+  {
     capture_attribute_2 = CaptureAttribute(
       capture_attribute_5.geometry,
       Value: group.surface_uv_map)
-    image_texture = ImageTexture(image: mask_texture, vector: capture_attribute_2.value) @ hide
+    image_texture = ImageTexture(image: mask_texture, vector: capture_attribute_2.value) @look hide
     switch_2 = compare
       ? DeleteGeometry(
         capture_attribute_2.geometry,
         selection: not RandomValue[BOOLEAN](probability: image_texture.color, seed: Seed))
       : capture_attribute_2.geometry
-  }
-  "Select New Guides by Distance" .. {
-    sample_nearest = SampleNearest(switch_2) @ hide
+  } @frame title: "Density Texture", continues
+  {
+    sample_nearest = SampleNearest(switch_2) @look hide
     compare_2 = SampleIndex[INT](
         curve_to_points.points,
         value: sample_nearest,
         index: sample_nearest_2)
       == Index()
-  }
+  } @frame title: "Select New Guides by Distance", continues
   separate_geometry = SeparateGeometry(switch_2, selection: compare_2)
-  {
-    vector_math = (100.0, 100.0, 100.0) * capture_attribute_6.value
-  }
-  {
-    delete_geometry = separate_geometry.selection
-      |> SetPosition(
-        position: SampleIndex[FLOAT_VECTOR](
-          curve_to_points.points,
-          value: Position(),
-          index: sample_nearest_2))
-      |> DeleteGeometry(selection: sample_index)
-  }
-  "New Guides" {
-    interpolate_curves = InterpolateCurves(
-      get_geometry_component.component,
-      points: delete_geometry,
-      max_neighbors: 1)
-  }
+  vector_math = (100.0, 100.0, 100.0) * capture_attribute_6.value @frame
+  delete_geometry = separate_geometry.selection
+    |> SetPosition(
+      position: SampleIndex[FLOAT_VECTOR](
+        curve_to_points.points,
+        value: Position(),
+        index: sample_nearest_2))
+    |> DeleteGeometry(selection: sample_index) @frame
+  interpolate_curves = InterpolateCurves(
+    get_geometry_component.component,
+    points: delete_geometry,
+    max_neighbors: 1) @frame title: "New Guides"
   capture_attribute = CaptureAttribute[CURVE](
     interpolate_curves.curves,
-    Value: interpolate_curves.closest_index) @ hide
+    Value: interpolate_curves.closest_index) @look hide
   capture_attribute_7 = CaptureAttribute[CURVE](capture_attribute.geometry, Value: Index())
-  "Join Guides and Interpolated Curves" {
-    capture_attribute_3 = CaptureAttribute[CURVE](capture_attribute_7.geometry, Value: true)
-  }
-  {
-    sample_nearest_3 = delete_geometry
-      |> SetPosition(offset: vector_math)
-      |> SampleNearest(sample_position: Position() + vector_math)
-  }
+  capture_attribute_3 = CaptureAttribute[CURVE](
+    capture_attribute_7.geometry,
+    Value: true) @frame title: "Join Guides and Interpolated Curves"
+  sample_nearest_3 = delete_geometry
+    |> SetPosition(offset: vector_math)
+    |> SampleNearest(sample_position: Position() + vector_math) @frame
   switch_7 = part_by_mesh_islands ? sample_nearest_3 : SampleNearest(delete_geometry)
-  "Interpolate Guide Curves on Points" {
-    switch_8 = follow_surface_normal ? sample_uvsurface.value : (0.0, 0.0, 1.0) @ hide
-    switch_9 = follow_surface_normal ? capture_attribute_5.value : (0.0, 0.0, 1.0) @ hide
-    capture_attribute_8 = CaptureAttribute(separate_geometry.inverted, Value: ID()) @ hide
-    capture_attribute_9 = CaptureAttribute(capture_attribute_8.geometry, Value: switch_7) @ hide
-  }
-  "Join Guides and Interpolated Curves" .. {
-    math = capture_attribute_9.value + capture_attribute_7.value
-  }
-  "Parting IDs" {
-    sample_nearest_4 = SampleNearest(switch_2) @ hide
+  {
+    switch_8 = follow_surface_normal ? sample_uvsurface.value : (0.0, 0.0, 1.0) @look hide
+    switch_9 = follow_surface_normal ? capture_attribute_5.value : (0.0, 0.0, 1.0) @look hide
+    capture_attribute_8 = CaptureAttribute(separate_geometry.inverted, Value: ID()) @look hide
+    capture_attribute_9 = CaptureAttribute(capture_attribute_8.geometry, Value: switch_7) @look hide
+  } @frame title: "Interpolate Guide Curves on Points"
+  math = capture_attribute_9.value
+    + capture_attribute_7.value @frame title: "Join Guides and Interpolated Curves", continues
+  {
+    sample_nearest_4 = SampleNearest(switch_2) @look hide
     sample_index_3 = SampleIndex[INT](
       switch_2,
       value: capture_attribute_6.value,
-      index: sample_nearest_4) @ hide
+      index: sample_nearest_4) @look hide
     sample_index_4 = SampleIndex[INT](
       curve_to_points.points,
       value: sample_index_3,
-      index: Index()) @ hide
+      index: Index()) @look hide
     switch_10 = part_by_mesh_islands ? sample_index_4 : 0
     switch_11 = part_by_mesh_islands ? capture_attribute_6.value : 0
-  }
-  "Interpolate Guide Curves on Points" .. {
-    interpolate_curves_2 = InterpolateCurves(
-      get_geometry_component.component,
-      guide_up: switch_8,
-      guide_group_id: switch_10,
-      points: capture_attribute_9.geometry,
-      point_up: switch_9,
-      point_group_id: switch_11,
-      max_neighbors: interpolation_guides)
-  }
-  "Join Guides and Interpolated Curves" .. {
-    join_geometry = capture_attribute_3.geometry
-      + StoreNamedAttribute[FLOAT2, CURVE](
-        interpolate_curves_2.curves,
-        name: "surface_uv_coordinate",
-        value: capture_attribute_2.value)
-  }
-  "Stable IDs" {
-    set_id = SetID(
-      join_geometry,
-      id: HashValue(
-        value: capture_attribute_3.value ? capture_attribute.value : capture_attribute_8.value,
-        seed: CurveOfPoint().index_in_curve))
-  }
+  } @frame title: "Parting IDs"
+  interpolate_curves_2 = InterpolateCurves(
+    get_geometry_component.component,
+    guide_up: switch_8,
+    guide_group_id: switch_10,
+    points: capture_attribute_9.geometry,
+    point_up: switch_9,
+    point_group_id: switch_11,
+    max_neighbors: interpolation_guides) @frame(
+    title: "Interpolate Guide Curves on Points",
+    continues)
+  join_geometry = capture_attribute_3.geometry
+    + StoreNamedAttribute[FLOAT2, CURVE](
+      interpolate_curves_2.curves,
+      name: "surface_uv_coordinate",
+      value: capture_attribute_2.value) @frame(
+    title: "Join Guides and Interpolated Curves",
+    continues)
+  set_id = SetID(
+    join_geometry,
+    id: HashValue(
+      value: capture_attribute_3.value ? capture_attribute.value : capture_attribute_8.value,
+      seed: CurveOfPoint().index_in_curve)) @frame title: "Stable IDs"
   return (
     Geometry: group.exists ? get_geometry_component.geometry + set_id : Geometry,
     "Guide Index": math,

@@ -9,14 +9,10 @@ geometry graph "Geometry To Spline"(
     mesh_to_points = MeshToPoints(separate_components.mesh, selection: Selection)
     curve_to_points = CurveToPoints[EVALUATED](separate_components.curve)
   }
-  {
-    points_to_curves = PointsToCurves(curve_to_points.points + mesh_to_points)
-  }
-  "Spline Resolution & Cyclic" {
-    set_handle_type = points_to_curves
-      |> SetSplineCyclic(cyclic: true)
-      |> SetSplineType[BEZIER]()
-      |> SetHandleType()
-  }
+  points_to_curves = PointsToCurves(curve_to_points.points + mesh_to_points) @frame
+  set_handle_type = points_to_curves
+    |> SetSplineCyclic(cyclic: true)
+    |> SetSplineType[BEZIER]()
+    |> SetHandleType() @frame title: "Spline Resolution & Cyclic"
   return (Curve: set_handle_type)
 }

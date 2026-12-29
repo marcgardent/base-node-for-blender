@@ -14,9 +14,7 @@ geometry graph "Face Corner Angle"() -> (
   evaluate_on_domain = EvaluateOnDomain[FACE, FLOAT_VECTOR](value: Normal().true_normal)
   math = sign((vector_math × vector_math_2) ⋅ evaluate_on_domain)
   math_2 = acos(vector_math ⋅ vector_math_2)
-  "angle" {
-    switch = math > 0.0 ? 6.2831855 - math_2 : math_2
-  }
+  switch = math > 0.0 ? 6.2831855 - math_2 : math_2 @frame title: "angle"
   return (
     "Corner Angle": EvaluateOnDomain[CORNER](value: switch),
     Bisector: EvaluateOnDomain[CORNER, FLOAT_VECTOR](
@@ -114,115 +112,112 @@ geometry(show_modifier_manage_panel: false) graph "Instance on Elements"(
         }
     }
 ) -> Geometry {
-  "Elements to Points" {
-    menu_switch = MenuSwitch(menu: instance_on, Points: 0, Edges: 1, Faces: 2, Corners: 3) @ hide
+  {
+    menu_switch = MenuSwitch(
+      menu: instance_on,
+      Points: 0,
+      Edges: 1,
+      Faces: 2,
+      Corners: 3) @look hide
     normal = Normal()
-    edge_vertices = EdgeVertices() @ hide
-    vector_math_4 = edge_vertices.position_2 - edge_vertices.position_1 @ hide
-    vector_math_5 = normalize(vector_math_4) @ hide
-  }
-  menu_switch_2 = MenuSwitch(menu: instance_type, Object: 0, Collection: 1) @ hide
-  "Instance Index (if target type is collection)" {
-    index = Index() @ hide
-  }
-  menu_switch_3 = MenuSwitch(menu: input_type, "Data-Block": 0, Geometry: 1) @ hide
-  "Face Tangent Vector" {
+    edge_vertices = EdgeVertices() @look hide
+    vector_math_4 = edge_vertices.position_2 - edge_vertices.position_1 @look hide
+    vector_math_5 = normalize(vector_math_4) @look hide
+  } @frame title: "Elements to Points"
+  menu_switch_2 = MenuSwitch(menu: instance_type, Object: 0, Collection: 1) @look hide
+  index = Index() @look hide @frame title: "Instance Index (if target type is collection)"
+  menu_switch_3 = MenuSwitch(menu: input_type, "Data-Block": 0, Geometry: 1) @look hide
+  {
     position = Position()
     vector_math = EvaluateAtIndex[CORNER, FLOAT_VECTOR](
         value: position,
         index: CornersOfFace(sort_index: 1).corner_index)
       - EvaluateAtIndex[CORNER, FLOAT_VECTOR](value: position, index: CornersOfFace().corner_index)
-  }
-  "Elements to Points" .. {
+  } @frame title: "Face Tangent Vector"
+  {
     capture_attribute = CaptureAttribute[FACE](
       Geometry,
       "Face Area": FaceArea(),
-      Tangent: vector_math) @ #1b2f56
+      Tangent: vector_math) @look color: #1b2f56
     capture_attribute_3 = CaptureAttribute[EDGE](
       capture_attribute.geometry,
       Normal: normal.normal,
-      Tangent: vector_math_5) @ hide
+      Tangent: vector_math_5) @look hide
     capture_attribute_5 = CaptureAttribute[FACE](
       capture_attribute.geometry,
       Normal: normal.normal,
-      Tangent: capture_attribute.tangent) @ #1b2f56 hide
-  }
-  "Scale" {
-    "Scale by Face Area" {
+      Tangent: capture_attribute.tangent) @look color: #1b2f56, hide
+  } @frame title: "Elements to Points", continues
+  {
+    {
       switch_2 = scale_by_face_area
         ? Scale * (sqrt(capture_attribute.face_area) * scale_by_face_area_multiplier)
         : Scale
-      "Only use when instancing on faces" {
-        switch_4 = menu_switch.faces ? switch_2 : Scale
-      }
-    }
-  }
-  "Selection" {
-    random_value = RandomValue[BOOLEAN](
-      probability: Mask,
-      seed: HashValue(value: Seed, seed: 548754876))
-  }
-  "Face Corner Offset" {
-    "Face Center Offset" {
+      switch_4 = menu_switch.faces
+        ? switch_2
+        : Scale @frame title: "Only use when instancing on faces"
+    } @frame title: "Scale by Face Area"
+  } @frame title: "Scale"
+  random_value = RandomValue[BOOLEAN](
+    probability: Mask,
+    seed: HashValue(value: Seed, seed: 548754876)) @frame title: "Selection"
+  {
+    {
       position_2 = Position()
       mix = Mix[VECTOR](
         factor: corner_offset_factor,
         a: position_2,
         b: EvaluateOnDomain[FACE, FLOAT_VECTOR](value: position_2))
-    }
-    "Corner Bisector Offset" {
+    } @frame title: "Face Center Offset"
+    {
       group = face_corner_angle()
       vector_math_2 = Position()
         + group.bisector
           * (even_edge_distance
             ? corner_offset_distance / sin(group.corner_angle * 0.5)
             : corner_offset_distance)
-    }
+    } @frame title: "Corner Bisector Offset"
     switch_9 = MenuSwitch[GEOMETRY](
         menu: corner_offset_method,
         "Face Center": _,
         "Corner Center": _).corner_center
       ? vector_math_2
       : mix
-  }
+  } @frame title: "Face Corner Offset"
   switch_7 = menu_switch_3.geometry
     ? pick_instance
     : menu_switch_2.collection ? pick_instance : false
-  "Instance Index (if target type is collection)" .. {
-    switch_5 = switch_7
-      ? MenuSwitch(
-        menu: instance_index,
-        Random: HashValue(value: ID(), seed: Seed),
-        Sequence: index,
-        Input: instance_index_int).output
-      : index
-  }
-  "Corner Flank Direction" {
+  switch_5 = switch_7
+    ? MenuSwitch(
+      menu: instance_index,
+      Random: HashValue(value: ID(), seed: Seed),
+      Sequence: index,
+      Input: instance_index_int).output
+    : index @frame title: "Instance Index (if target type is collection)", continues
+  {
     position_3 = Position()
     vector_math_3 = EvaluateAtIndex[CORNER, FLOAT_VECTOR](
         value: position_3,
         index: OffsetCornerInFace(offset: -1))
       - position_3
-  }
-  "Elements to Points" .. {
-    capture_attribute_2 = CaptureAttribute[CORNER](
-      capture_attribute.geometry,
-      Tangent: vector_math_3,
-      Normal: normal.normal) @ hide
-  }
-  "Face Tangent Vector" {
-    edge_vertices_2 = EdgeVertices() @ hide
-    vector_math_6 = edge_vertices_2.position_2 - edge_vertices_2.position_1 @ hide
-    vector_math_7 = normalize(vector_math_6) @ hide
+  } @frame title: "Corner Flank Direction"
+  capture_attribute_2 = CaptureAttribute[CORNER](
+    capture_attribute.geometry,
+    Tangent: vector_math_3,
+    Normal: normal.normal) @look hide @frame title: "Elements to Points", continues
+  {
+    edge_vertices_2 = EdgeVertices() @look hide
+    vector_math_6 = edge_vertices_2.position_2 - edge_vertices_2.position_1 @look hide
+    vector_math_7 = normalize(vector_math_6) @look hide
     evaluate_at_index = EvaluateAtIndex[EDGE, FLOAT_VECTOR](
       value: vector_math_7,
       index: EdgesOfVertex().edge_index)
-  }
-  "Elements to Points" .. {
+  } @frame title: "Face Tangent Vector"
+  {
     capture_attribute_4 = CaptureAttribute(
       capture_attribute.geometry,
       Normal: normal.normal,
-      Value: evaluate_at_index) @ hide
+      Value: evaluate_at_index) @look hide
     index_switch = IndexSwitch(
       menu_switch.output,
       capture_attribute_4.geometry,
@@ -234,22 +229,20 @@ geometry(show_modifier_manage_panel: false) graph "Instance on Elements"(
       capture_attribute_4.normal,
       capture_attribute_3.normal,
       capture_attribute_5.normal,
-      capture_attribute_2.normal) @ hide
+      capture_attribute_2.normal) @look hide
     index_switch_3 = IndexSwitch(
       menu_switch.output,
       capture_attribute_4.value,
       capture_attribute_3.tangent,
       capture_attribute.tangent,
-      capture_attribute_2.tangent) @ hide
-  }
-  "Align Rotation to Normal" {
-    switch = Switch[ROTATION](
-      switch: align_rotation,
-      true_: AlignRotationToVector[axis: X, pivot_axis: Z](
-        rotation: AlignRotationToVector(vector: index_switch_2),
-        vector: index_switch_3))
-  }
-  "Input Geometry" {
+      capture_attribute_2.tangent) @look hide
+  } @frame title: "Elements to Points", continues
+  switch = Switch[ROTATION](
+    switch: align_rotation,
+    true_: AlignRotationToVector[axis: X, pivot_axis: Z](
+      rotation: AlignRotationToVector(vector: index_switch_2),
+      vector: index_switch_3)) @frame title: "Align Rotation to Normal"
+  {
     switch_10 = pick_instance ? reset_transform : false
     switch_6 = menu_switch_3.geometry
       ? (switch_10 ? SetInstanceTransform(Instance, transform: CombineTransform()) : Instance)
@@ -259,14 +252,12 @@ geometry(show_modifier_manage_panel: false) graph "Instance on Elements"(
         switch_10
           ? CollectionInfo(collection: Collection, separate_children: true, reset_children: true)
           : CollectionInfo(collection: Collection, separate_children: true))
-  }
-  "Instance Fallback" {
-    switch_8 = Warning[INFO](
-        show: switch_7 and DomainSize[INSTANCES](switch_6) == 0,
-        message: "Pick Instance is on, but there are no instances to pick from. Falling back to using input as instance.")
-      ? GeometryToInstance(switch_6)
-      : switch_6
-  }
+  } @frame title: "Input Geometry"
+  switch_8 = Warning[INFO](
+      show: switch_7 and DomainSize[INSTANCES](switch_6) == 0,
+      message: "Pick Instance is on, but there are no instances to pick from. Falling back to using input as instance.")
+    ? GeometryToInstance(switch_6)
+    : switch_6 @frame title: "Instance Fallback"
   instance_on_points = InstanceOnPoints(
     index_switch,
     selection: random_value,
@@ -275,11 +266,9 @@ geometry(show_modifier_manage_panel: false) graph "Instance on Elements"(
     instance_index: switch_5,
     rotation: switch,
     scale: switch_4)
-  "Offset" {
-    translate_instances = TranslateInstances(
-      instance_on_points,
-      translation: CombineXYZ(z: surface_offset))
-  }
+  translate_instances = TranslateInstances(
+    instance_on_points,
+    translation: CombineXYZ(z: surface_offset)) @frame title: "Offset"
   switch_3 = realize_instances
     ? RealizeInstances[realize_to_point_domain: true](translate_instances, preserve_normals: true)
     : translate_instances

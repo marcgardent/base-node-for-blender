@@ -1,8 +1,8 @@
 shader(material: true) graph "Wire Musgrave"() -> (surface: Shader) {
   geometry = Geometry()
-  math = Math[MAXIMUM](Value: geometry.parametric, Value_001: -1e-05) @ hide
-  math_2 = -math @ hide
-  math_3 = pow(1.0, math_2) @ hide
+  math = Math[MAXIMUM](Value: geometry.parametric, Value_001: -1e-05) @look hide
+  math_2 = -math @look hide
+  math_3 = pow(1.0, math_2) @look hide
   noise_texture = NoiseTexture(
     scale: NoiseTexture[normalize: false](detail: 1.0, roughness: math_3, lacunarity: 1.0).factor,
     distortion: 0.049995)

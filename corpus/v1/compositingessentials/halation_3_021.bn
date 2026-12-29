@@ -66,37 +66,37 @@ compositor graph ".Halation 3.021"(
   "Needs Gamma maped input γ=2.2"
   math = Math[COMPARE](Value: mtf_sharpen, Value_001: 0.0, Value_002: 0.02)
   white_noise_texture = WhiteNoiseTexture(vector: image_coodinaes)
-  "Box-Muller Transform" {
-    "Radial Distance" {
-      math_2 = log(white_noise_texture.color.y, 2.7182817) @ "this is danger! ln(0) = NaN"
-      math_4 = sqrt(math_2 * -2.0) @ "prob. fixes NaN"
-    }
-    "Angle " {
+  {
+    {
+      math_2 = log(
+        white_noise_texture.color.y,
+        2.7182817) @look label: "this is danger! ln(0) = NaN"
+      math_4 = sqrt(math_2 * -2.0) @look label: "prob. fixes NaN"
+    } @frame title: "Radial Distance"
+    {
       math_3 = white_noise_texture.color.z * 6.28319
       math_5 = cos(math_3)
       math_6 = sin(math_3)
-    }
-  }
+    } @frame title: "Angle "
+  } @frame title: "Box-Muller Transform"
   math_7 = halation_scale * 0.3
-  "Box-Muller Transform" .. {
-    combine_xyz = CombineXYZ(x: math_4 * math_6 * math_7, y: math_4 * math_5 * math_7)
-  }
-  "displecment" {
-    mix_2 = Mix[RGBA](
-      factor: 0.25,
-      a: multisample_displace_group_2_010(
-        image_gamma_mapped,
-        x_image_dimensions: x_image_dimensions,
-        y_image_dimensions: y_image_dimensions,
-        displacement: combine_xyz,
-        sample_per_pixel: displacement_sampels_per_pixel),
-      b: multisample_displace_group_2_010(
-        image_gamma_mapped,
-        x_image_dimensions: x_image_dimensions,
-        y_image_dimensions: y_image_dimensions,
-        displacement: combine_xyz * 1.15734,
-        sample_per_pixel: displacement_sampels_per_pixel * 0.5555556))
-  }
+  combine_xyz = CombineXYZ(
+    x: math_4 * math_6 * math_7,
+    y: math_4 * math_5 * math_7) @frame title: "Box-Muller Transform", continues
+  mix_2 = Mix[RGBA](
+    factor: 0.25,
+    a: multisample_displace_group_2_010(
+      image_gamma_mapped,
+      x_image_dimensions: x_image_dimensions,
+      y_image_dimensions: y_image_dimensions,
+      displacement: combine_xyz,
+      sample_per_pixel: displacement_sampels_per_pixel),
+    b: multisample_displace_group_2_010(
+      image_gamma_mapped,
+      x_image_dimensions: x_image_dimensions,
+      y_image_dimensions: y_image_dimensions,
+      displacement: combine_xyz * 1.15734,
+      sample_per_pixel: displacement_sampels_per_pixel * 0.5555556)) @frame title: "displecment"
   gamma = Gamma(image_gamma_mapped, gamma: 0.5)
   group = cheap_blur_2_001(gamma, size: pow(halation_scale * 0.5, 0.8000001))
   math_8 = RelativeToPixel[Smaller](
@@ -130,12 +130,10 @@ compositor graph ".Halation 3.021"(
   mix_4 = Math[GREATER_THAN](Value: float_curve, Value_001: 0.0)
     ? float_curve * pow(0.85, film_gauge)
     : float_curve
-  "Unsharp mask" {
-    mix_3 = Mix[RGBA, ADD, clamp_factor: false](
-      factor: mix_4,
-      a: group,
-      b: Mix[RGBA, SUBTRACT](a: group, b: mix))
-  }
+  mix_3 = Mix[RGBA, ADD, clamp_factor: false](
+    factor: mix_4,
+    a: group,
+    b: Mix[RGBA, SUBTRACT](a: group, b: mix)) @frame title: "Unsharp mask"
   return (
     Result: Mix[RGBA](
       factor: Math[MULTIPLY_ADD](

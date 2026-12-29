@@ -3,11 +3,9 @@ shader graph PT_HexBoards(
     Scale: Float = 10.0,
     "UV oriented": Bool
 ) -> (Position: Vector, UV: Vector, Color: Color, Edge: Float, Masks: Int) {
-  "mask" {
-    value = 0.70710677
-  }
-  value_2 = 0.70710677 @ "x"
-  value_3 = 1.7071068 @ "y"
+  value = 0.70710677 @frame title: "mask"
+  value_2 = 0.70710677 @look label: "x"
+  value_3 = 1.7071068 @look label: "y"
   vector_math_7 = Vector * Scale
   vector_math_2 = vector_math_7 * (1.0, 1.2, 0.0)
   vector_math = fract(vector_math_2)
@@ -16,9 +14,9 @@ shader graph PT_HexBoards(
     vector: vector_math,
     from_max: (1.0, 1.0, 0.0),
     to_min: (1.0, 1.0, 0.0),
-    to_max: (0.0, 0.0, 0.0)) @ hide
+    to_max: (0.0, 0.0, 0.0)) @look hide
   vector_math_6 = Mix[VECTOR](factor: math_38, a: vector_math, b: map_range_2) * (6.0, 5.0, 0.0)
-  "mask" .. {
+  {
     vector_math_3 = (vector_math_6 - (0.0, 4.0, 0.0)) ⋅ normalize((1.0, -1.0, 0.0))
     vector_math_4 = (vector_math_6 - (3.0, 1.0, 0.0)) ⋅ normalize((-1.0, 1.0, 0.0))
     vector_math_5 = (vector_math_6 - (3.0, 1.0, 0.0)) ⋅ normalize((1.0, 1.0, 0.0))
@@ -32,35 +30,35 @@ shader graph PT_HexBoards(
     map_range = MapRange(value: vector_math_6.x, from_max: 6.0, to_min: 6.0, to_max: 0.0)
     math_10 = map_range - 1.0
     math_11 = map_range - 2.0
-    math_14 = vector_math_5 - value @ hide
-    math_17 = vector_math_3 - value @ hide
-    math_32 = vector_math_4 - value @ hide
-  }
-  math_8 = max(math, math_6) @ hide
-  math_9 = max(math_2, math_10) @ hide
-  math_13 = -math_14 @ hide
-  math_12 = max(math_3, math_13) @ hide
-  math_16 = -math_17 @ hide
-  math_15 = max(math_4, math_16) @ hide
-  math_18 = -math_11 @ hide
-  math_19 = max(math_15, math_18) @ hide
-  math_21 = min(math_6, math_7) @ hide
-  math_22 = -math_21 @ hide
-  math_20 = max(math_5, math_22) @ hide
-  math_26 = min(math_8, math_9) @ hide
-  math_25 = min(math_26, math_19) @ hide
-  math_24 = min(math_25, math_12) @ hide
-  math_23 = min(math_24, math_20) @ hide
-  math_27 = math_20 < 0.0 @ hide
-  math_28 = math_12 < 0.0 @ hide
-  math_29 = math_19 < 0.0 @ hide
-  math_30 = math_9 < 0.0 @ hide
-  math_31 = math_8 < 0.0 @ hide
+    math_14 = vector_math_5 - value @look hide
+    math_17 = vector_math_3 - value @look hide
+    math_32 = vector_math_4 - value @look hide
+  } @frame title: "mask", continues
+  math_8 = max(math, math_6) @look hide
+  math_9 = max(math_2, math_10) @look hide
+  math_13 = -math_14 @look hide
+  math_12 = max(math_3, math_13) @look hide
+  math_16 = -math_17 @look hide
+  math_15 = max(math_4, math_16) @look hide
+  math_18 = -math_11 @look hide
+  math_19 = max(math_15, math_18) @look hide
+  math_21 = min(math_6, math_7) @look hide
+  math_22 = -math_21 @look hide
+  math_20 = max(math_5, math_22) @look hide
+  math_26 = min(math_8, math_9) @look hide
+  math_25 = min(math_26, math_19) @look hide
+  math_24 = min(math_25, math_12) @look hide
+  math_23 = min(math_24, math_20) @look hide
+  math_27 = math_20 < 0.0 @look hide
+  math_28 = math_12 < 0.0 @look hide
+  math_29 = math_19 < 0.0 @look hide
+  math_30 = math_9 < 0.0 @look hide
+  math_31 = math_8 < 0.0 @look hide
   math_33 = min(math_32, math_14) + 0.707107 > 0.0
-  math_37 = max(math_31, math_30) @ hide
-  math_36 = max(math_37, math_29) @ hide
-  math_35 = max(math_36, math_28) @ hide
-  math_34 = max(math_35, math_27) @ hide
+  math_37 = max(math_31, math_30) @look hide
+  math_36 = max(math_37, math_29) @look hide
+  math_35 = max(math_36, math_28) @look hide
+  math_34 = max(math_35, math_27) @look hide
   mix = Mix[VECTOR](
     factor: Math[MAXIMUM, use_clamp: true](Value: math_34, Value_001: math_33),
     a: vector_math_6.x > 3.0 ? (3.0, -5.0, 0.0) : (-3.0, -5.0, 0.0),
@@ -75,15 +73,15 @@ shader graph PT_HexBoards(
     + Mix[VECTOR](factor: math_38, a: mix, b: -mix) * 0.16666667
   vector_math_9 = vector_math_8 / Scale
   vector_math_10 = Vector - vector_math_9
-  math_39 = max(math_31, math_30) @ hide
-  math_40 = max(math_39, math_28) @ hide
-  math_41 = max(math_29, math_27) @ hide
-  math_42 = math_40 * -0.7853982 @ hide
-  math_43 = math_41 * 0.7853982 @ hide
-  math_44 = math_40 * 1.0 @ hide
-  math_45 = math_41 * 2.0 @ hide
-  math_46 = math_44 + math_45 @ hide
-  vector_math_11 = vector_math_8 + (1000.0, 1000.0, 0.0) @ hide
+  math_39 = max(math_31, math_30) @look hide
+  math_40 = max(math_39, math_28) @look hide
+  math_41 = max(math_29, math_27) @look hide
+  math_42 = math_40 * -0.7853982 @look hide
+  math_43 = math_41 * 0.7853982 @look hide
+  math_44 = math_40 * 1.0 @look hide
+  math_45 = math_41 * 2.0 @look hide
+  math_46 = math_44 + math_45 @look hide
+  vector_math_11 = vector_math_8 + (1000.0, 1000.0, 0.0) @look hide
   return (
     Position: vector_math_9,
     UV: uv_oriented

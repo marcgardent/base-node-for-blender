@@ -7,11 +7,11 @@
  "groups": {
   ".matmul2x2": {
    "status": "ok",
-   "text": "5c5969a17ad2ccf1"
+   "text": "9e27a89e1e3c9bb7"
   },
   ".uPT_Penrose_iteration": {
    "status": "ok",
-   "text": "18e72061101a1a5e",
+   "text": "3431415e44fbbf58",
    "warnings": [
     "frame 'Frame.020' is split: its nodes depend on nodes of another frame that depend on them",
     "frame 'Frame.023' is split: its nodes depend on nodes of another frame that depend on them"
@@ -23,59 +23,59 @@
   },
   "PT_ARB_BachchaTajTomb": {
    "status": "ok",
-   "text": "d27de4aa6240af1c"
+   "text": "6e3f317d71fe7692"
   },
   "PT_ARB_CircularMaze(103)": {
    "status": "ok",
-   "text": "74a14771f6aa93ea"
+   "text": "bb25092af347666e"
   },
   "PT_ARB_Constellation(44)": {
    "status": "ok",
-   "text": "40a9905394244785"
+   "text": "800e9be0f7d4525c"
   },
   "PT_ARB_Cosmos(106)": {
    "status": "ok",
-   "text": "0ad2861761abff1b"
+   "text": "a8ba1eb4984fd3a2"
   },
   "PT_ARB_Cosmos(171)": {
    "status": "ok",
-   "text": "822c589ac28eef5d"
+   "text": "f76edd73caf458cf"
   },
   "PT_ARB_Cosmos(42)": {
    "status": "ok",
-   "text": "07f4f93d4160c847"
+   "text": "aa43af95e0f9b5f2"
   },
   "PT_ARB_Cosmos(96)": {
    "status": "ok",
-   "text": "ef875328dc54788c"
+   "text": "9ed399749d7fa09b"
   },
   "PT_ARB_CrossHatch(59)": {
    "status": "ok",
-   "text": "69072b8d719cc618"
+   "text": "6d24eeff3bdcb2ad"
   },
   "PT_ARB_EightStars(48)": {
    "status": "ok",
-   "text": "6b5503c153f979d5"
+   "text": "b8251bb047225352"
   },
   "PT_ARB_Hive": {
    "status": "ok",
-   "text": "9c1c91f2307c6867"
+   "text": "a68bb4c5685cbfa6"
   },
   "PT_ARB_HookedHexagons(7)": {
    "status": "ok",
-   "text": "775a922fce9c87d4"
+   "text": "09dd19895d896e07"
   },
   "PT_ARB_HookedStars(9)": {
    "status": "ok",
-   "text": "3af840bd33921c9b"
+   "text": "a5def338a3f9a0cc"
   },
   "PT_ARB_HookedVs(10)": {
    "status": "ok",
-   "text": "f930dc0183c7f446"
+   "text": "62ac3fc7692daa13"
   },
   "PT_ARB_MiniSuns": {
    "status": "ok",
-   "text": "9eb8354d7c821935",
+   "text": "f7eb4f0ec9a45714",
    "warnings": [
     "frame 'Frame' is split: its nodes depend on nodes of another frame that depend on them",
     "frame 'Frame.001' is split: its nodes depend on nodes of another frame that depend on them",
@@ -89,47 +89,47 @@
   },
   "PT_ARB_MultiAngleHive": {
    "status": "ok",
-   "text": "b1a205890adca1e6"
+   "text": "5746c07a5b847b5f"
   },
   "PT_ARB_PentaHexa(35)": {
    "status": "ok",
-   "text": "39b973c0f89173a2"
+   "text": "8c8ac874657a7ed5"
   },
   "PT_ARB_PointingStars(45)": {
    "status": "ok",
-   "text": "7b45a2a2379d4167"
+   "text": "be6d38d46cac2511"
   },
   "PT_ARB_ScatteredSuns": {
    "status": "ok",
-   "text": "00d547120baad25b"
+   "text": "0c3601e12fe5b947"
   },
   "PT_ARB_ShipWheel(46)": {
    "status": "ok",
-   "text": "0c30d2bb583a6a57"
+   "text": "4628de27656ec18d"
   },
   "PT_ARB_StarSquare(13)": {
    "status": "ok",
-   "text": "87db8ad89286d43b"
+   "text": "eccb04887888074d"
   },
   "PT_ARB_ThreeSpikes(20)": {
    "status": "ok",
-   "text": "b3d4749a3a22ae81"
+   "text": "a59d079581fddc0c"
   },
   "PT_ARB_TiedStars(8)": {
    "status": "ok",
-   "text": "f2d1a9f07bab4feb"
+   "text": "4aa48eb6e36b95e4"
   },
   "PT_ARB_Web(21)": {
    "status": "ok",
-   "text": "0d9f847c4cf8db4c"
+   "text": "e956df02e25d4253"
   },
   "PT_ARB_Web(28)": {
    "status": "ok",
-   "text": "0650a77137108932"
+   "text": "f22ff2e302bf3e7c"
   },
   "PT_ARB_Web(41)": {
    "status": "ok",
-   "text": "e0476011c5529734"
+   "text": "555b43515e4a8f5a"
   },
   "PT_BasicBrick": {
    "status": "ok",
@@ -137,18 +137,18 @@
   },
   "PT_BoxStar": {
    "status": "ok",
-   "text": "ed5a3332662d5d80"
+   "text": "b84078189ffe0cef"
   },
   "PT_CircleCoin": {
    "status": "ok",
-   "text": "c994e340c394a05f",
+   "text": "ea1d014b098d4c65",
    "warnings": [
     "appearance of Group Input not exported: collapsed"
    ]
   },
   "PT_ConvergingLeafs": {
    "status": "ok",
-   "text": "79d52ba025de01ca",
+   "text": "0b79a67ce2af4cfb",
    "warnings": [
     "frame 'Frame.005' is split: its nodes depend on nodes of another frame that depend on them",
     "frame 'Frame.006' is split: its nodes depend on nodes of another frame that depend on them",
@@ -157,15 +157,15 @@
   },
   "PT_Diamond": {
    "status": "ok",
-   "text": "8246f6a0d141f81a"
+   "text": "c997fc1f0cad11fe"
   },
   "PT_DoubleQuad": {
    "status": "ok",
-   "text": "75c8d446c41ba68a"
+   "text": "976c45f44b0e72c4"
   },
   "PT_DoubleSquareTile": {
    "status": "ok",
-   "text": "617d009eb637273e",
+   "text": "0e340ed4fb7acd68",
    "warnings": [
     "frame 'Frame.014' is split: its nodes depend on nodes of another frame that depend on them",
     "frame 'Frame.016' is split: its nodes depend on nodes of another frame that depend on them"
@@ -173,39 +173,39 @@
   },
   "PT_GlareStar": {
    "status": "ok",
-   "text": "645c105ea2afe7d9"
+   "text": "fdbaf42a7f0c758c"
   },
   "PT_HVBoards": {
    "status": "ok",
-   "text": "4cc7a8a33c227672"
+   "text": "3d9aeb4560a4b9ab"
   },
   "PT_HexBoards": {
    "status": "ok",
-   "text": "e913444937e19fc1"
+   "text": "01719da7b9092b88"
   },
   "PT_HexBricks": {
    "status": "ok",
-   "text": "e0db096dc47273bd"
+   "text": "1241dbd767f93c03"
   },
   "PT_HexLens": {
    "status": "ok",
-   "text": "7e54c04d081f4f5e"
+   "text": "6522ec11228202b7"
   },
   "PT_HexParallelogram": {
    "status": "ok",
-   "text": "c73591ee1fb33d8d"
+   "text": "469fd669b0d75f1e"
   },
   "PT_HexTile": {
    "status": "ok",
-   "text": "f44e37e3cef90059"
+   "text": "19e46a999a836dd2"
   },
   "PT_LampLikeTile": {
    "status": "ok",
-   "text": "4dea75af787c82fc"
+   "text": "4b210e119f718075"
   },
   "PT_Penrose": {
    "status": "ok",
-   "text": "7b24785842b0af9f",
+   "text": "228883c70381cc70",
    "warnings": [
     "frame 'Frame.020' is split: its nodes depend on nodes of another frame that depend on them",
     "frame 'Frame.023' is split: its nodes depend on nodes of another frame that depend on them"
@@ -213,7 +213,7 @@
   },
   "PT_PolyDiamond": {
    "status": "ok",
-   "text": "be695aa0938fb8cd",
+   "text": "fa375cdf3897fcfe",
    "warnings": [
     "appearance of Group Input not exported: collapsed",
     "frame 'Frame' is split: its nodes depend on nodes of another frame that depend on them",
@@ -224,105 +224,105 @@
   },
   "PT_QuadBoard": {
    "status": "ok",
-   "text": "ee5485d8b64a4b9c",
+   "text": "409977edf3614c6a",
    "blender_quirk": [
     "render fed Position, UV, UV center, Color, Edge, Masks"
    ]
   },
   "PT_QuadFlower": {
    "status": "ok",
-   "text": "32f62d8b9fbca468",
+   "text": "a0180a2d0d08ab3a",
    "warnings": [
     "frame 'Frame.005' is split: its nodes depend on nodes of another frame that depend on them"
    ]
   },
   "PT_RectV": {
    "status": "ok",
-   "text": "95d3ac25879f5531"
+   "text": "009d6ace5f55a6fe"
   },
   "PT_RoseBoards": {
    "status": "ok",
-   "text": "2c66334b9a09d508"
+   "text": "258c6e5acb78d591"
   },
   "PT_RotatedScales": {
    "status": "ok",
-   "text": "2642cd6af4f20fb2"
+   "text": "3cf92612044e2ca6"
   },
   "PT_Scales": {
    "status": "ok",
-   "text": "fcf7d0637fa1d673"
+   "text": "e7b88b7c652d63ba"
   },
   "PT_SquareAndRhombus": {
    "status": "ok",
-   "text": "f93344b45b9a3449"
+   "text": "be8d5c5a419f3310"
   },
   "PT_SquareDiamond": {
    "status": "ok",
-   "text": "3c1a3f760fa292a2"
+   "text": "383746d22140af82"
   },
   "PT_SquareNet": {
    "status": "ok",
-   "text": "0c30317c271169d3"
+   "text": "c53995af19944dc8"
   },
   "PT_SquaryDiamondBoard": {
    "status": "ok",
-   "text": "c7c3d8ee781bc8f7"
+   "text": "c696be0fc5646860"
   },
   "PT_SquaryFan": {
    "status": "ok",
-   "text": "4f60dfa61fab43d7"
+   "text": "b601f4f329fa630b"
   },
   "PT_SquaryFlower": {
    "status": "ok",
-   "text": "f2d2291f4bd76960"
+   "text": "627c2110cc2ca13e"
   },
   "PT_SquaryMedal": {
    "status": "ok",
-   "text": "600b8d2a4f6315d1"
+   "text": "a15ce452fde83807"
   },
   "PT_SquaryOctstar": {
    "status": "ok",
-   "text": "81988f5bfc06fafc"
+   "text": "b0b70f0cf3ec8dc1"
   },
   "PT_StarInOctagon": {
    "status": "ok",
-   "text": "8b0cdb21216c185d"
+   "text": "ec30d22d2623543b"
   },
   "PT_TCH_45Maze": {
    "status": "ok",
-   "text": "8cf33c3a5703d32d"
+   "text": "2d5cf56ce0fa39b9"
   },
   "PT_TCH_CyberChip": {
    "status": "ok",
-   "text": "e905221b8ba7ea0d"
+   "text": "1c8fba732564d390"
   },
   "PT_TCH_FullWire": {
    "status": "ok",
-   "text": "9fa5a86d405ac9d4"
+   "text": "f8a49cd92ef74f78"
   },
   "PT_TCH_HexTruchet": {
    "status": "ok",
-   "text": "199fa37bd96c9dd7"
+   "text": "309f0589ba048125"
   },
   "PT_TCH_QuarterDisk": {
    "status": "ok",
-   "text": "7f60efa0aa3beeb6"
+   "text": "0b90dd3765ee90e2"
   },
   "PT_TriangleTile": {
    "status": "ok",
-   "text": "47d7a66e6dbc68f6"
+   "text": "3133ec179cd1aaa4"
   },
   "PT_VTile": {
    "status": "ok",
-   "text": "f78a4f7f87055bca"
+   "text": "fa24540f5bb2208f"
   },
   "PT_WireHexOverlap": {
    "status": "ok",
-   "text": "e790882d4a0885ff"
+   "text": "b4d046f991b296c2"
   },
   "SDF_Arc": {
    "status": "ok",
-   "text": "350560147fdb7ee3"
+   "text": "b22073ed316213c9"
   },
   "SDF_Circle": {
    "status": "ok",
@@ -330,7 +330,7 @@
   },
   "SDF_Ellipse": {
    "status": "ok",
-   "text": "12a56adedc0bc59b"
+   "text": "2eb94aa6ce4fc617"
   },
   "SDF_Exclude": {
    "status": "ok",
@@ -338,7 +338,7 @@
   },
   "SDF_Hexagon": {
    "status": "ok",
-   "text": "2add79075fb42ff6"
+   "text": "4ec79c9520062cec"
   },
   "SDF_Intersect": {
    "status": "ok",
@@ -346,11 +346,11 @@
   },
   "SDF_NStar": {
    "status": "ok",
-   "text": "75bdd8cfa03679b9"
+   "text": "cf44d4ca5c271b73"
   },
   "SDF_Pie": {
    "status": "ok",
-   "text": "689e9d6839a7a351"
+   "text": "0cb3cad61854a62a"
   },
   "SDF_Rectangle": {
    "status": "ok",
@@ -378,75 +378,75 @@
   },
   "WPG_1(p1)": {
    "status": "ok",
-   "text": "9f7fa9aea5bbcfaa"
+   "text": "614704ec65909ee4"
   },
   "WPG_10(p4)": {
    "status": "ok",
-   "text": "e21e7de00579dbf4"
+   "text": "aecbbb74ef93956c"
   },
   "WPG_11(p4m)": {
    "status": "ok",
-   "text": "dbfc904bef571c71"
+   "text": "05d01276ac791107"
   },
   "WPG_12(p4g)": {
    "status": "ok",
-   "text": "2a763b767aeb87a7"
+   "text": "292c92baf791b1d3"
   },
   "WPG_13(p3)": {
    "status": "ok",
-   "text": "b6c6eca32a0ede54"
+   "text": "bb893d6c470c1574"
   },
   "WPG_14(p3ml)": {
    "status": "ok",
-   "text": "eb1b6952adda5cba"
+   "text": "bb0ecd81a9686571"
   },
   "WPG_15(p3lm)": {
    "status": "ok",
-   "text": "2e5c86fa05f812b1"
+   "text": "bd6516155de7fbfd"
   },
   "WPG_16(p6)": {
    "status": "ok",
-   "text": "dc08fe07dfb5e2c4"
+   "text": "a2097fe699466a7e"
   },
   "WPG_17(p6m)": {
    "status": "ok",
-   "text": "a04b71b02109d3d3"
+   "text": "c9c1d8d984d2c55a"
   },
   "WPG_2(p2)": {
    "status": "ok",
-   "text": "bcafadb0d6b65e5a"
+   "text": "af79bb5bb3a89c86"
   },
   "WPG_3(pm)": {
    "status": "ok",
-   "text": "e8c66151d13cc1ce"
+   "text": "461086955521e536"
   },
   "WPG_4(pg)": {
    "status": "ok",
-   "text": "6112713d18d37aea"
+   "text": "d3bd5b400290a369"
   },
   "WPG_5(pmm)": {
    "status": "ok",
-   "text": "76bb0f01fc6ca7b7"
+   "text": "57d0d03de407e2d7"
   },
   "WPG_6(pmg)": {
    "status": "ok",
-   "text": "f1a8255f8ffcccf0"
+   "text": "b797ac8e5661874d"
   },
   "WPG_7(pgg)": {
    "status": "ok",
-   "text": "68d81da4df28bae6"
+   "text": "a8548c6171214ddf"
   },
   "WPG_8(cm)": {
    "status": "ok",
-   "text": "10c1f4593a09d15c"
+   "text": "5d80f3e5f9812531"
   },
   "WPG_9(cmm)": {
    "status": "ok",
-   "text": "821559e8bf5ea50f"
+   "text": "d55c1611dc5d732b"
   },
   "uPT_CorssMirror": {
    "status": "ok",
-   "text": "0236933f0151c18d"
+   "text": "48dff390eeaa58fa"
   },
   "uPT_CrossRotation": {
    "status": "ok",
@@ -458,7 +458,7 @@
   },
   "uPT_Roulette": {
    "status": "ok",
-   "text": "0a63ca410261d498"
+   "text": "cbcb05708d1afd01"
   },
   "uPT_SquareMirror": {
    "status": "ok",

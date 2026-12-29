@@ -9,15 +9,15 @@ geometry graph Shear(
     "Limit Higher": Float(subtype: FACTOR) = 1.0 in 0.0..1.0,
     Smoothness: Float(subtype: FACTOR) in 0.0..1.0
 ) -> Geometry {
-  "Strength" {
+  {
     bounding_box = BoundingBox(Geometry)
     math_2 = Strength * -1.0000001
     math = VectorRotate[Y_AXIS, invert: true](vector: Position(), angle: 1.5707964).x * math_2
       + math_2
         * (MapRange[clamp: false](value: mid_level, to_min: -1.0)
           * ((bounding_box.max - bounding_box.min) * 0.5).z)
-  }
-  "Limits" {
+  } @frame title: "Strength"
+  {
     attribute_statistic = AttributeStatistic(Geometry, attribute: math)
     mix = Mix(factor: limit_lower, a: attribute_statistic.min, b: attribute_statistic.max)
     mix_2 = Mix(factor: limit_higher, a: attribute_statistic.min, b: attribute_statistic.max)
@@ -35,17 +35,11 @@ geometry graph Shear(
         from_max: mix_2,
         to_min: attribute_statistic.min,
         to_max: attribute_statistic.max))
-  }
-  "Axis" {
-    combine_xyz = CombineXYZ(x: x_y_z == 1, y: x_y_z == 2, z: x_y_z == 3)
-  }
-  "Angle" {
-    vector_rotate = VectorRotate[Z_AXIS](
-      vector: VectorMath[MULTIPLY](Vector: mix_3, Vector_001: combine_xyz),
-      angle: Angle)
-  }
-  {
-    set_position = SetPosition(Geometry, selection: Selection, offset: vector_rotate)
-  }
+  } @frame title: "Limits"
+  combine_xyz = CombineXYZ(x: x_y_z == 1, y: x_y_z == 2, z: x_y_z == 3) @frame title: "Axis"
+  vector_rotate = VectorRotate[Z_AXIS](
+    vector: VectorMath[MULTIPLY](Vector: mix_3, Vector_001: combine_xyz),
+    angle: Angle) @frame title: "Angle"
+  set_position = SetPosition(Geometry, selection: Selection, offset: vector_rotate) @frame
   return set_position
 }

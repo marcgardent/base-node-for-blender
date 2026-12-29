@@ -3,9 +3,9 @@ geometry graph "For Each Sim Geometry"(World: Bundle, Closure: Closure) -> (Worl
     bundle: World,
     mode: "Data Type",
     data_type: Geometry)
-  list_length = ListLength[STRING](list: get_nested_bundle_paths) @ hide
+  list_length = ListLength[STRING](list: get_nested_bundle_paths) @look hide
   repeat_output = repeat(list_length, World: World) -> {
-    get_list_item = GetListItem[STRING](list: get_nested_bundle_paths, index: iteration) @ hide
+    get_list_item = GetListItem[STRING](list: get_nested_bundle_paths, index: iteration) @look hide
     get_bundle_item = GetBundleItem[GEOMETRY](bundle: World, path: get_list_item, remove: true)
     evaluate_closure = EvaluateClosure[define_signature: true](
       Closure,
@@ -39,12 +39,12 @@ geometry graph "Evaluate Custom Effectors"(
     Stage: String(force_non_field: true, optional_label: true, structure_type: SINGLE),
     "To World Transform": Matrix(force_non_field: true, structure_type: SINGLE)
 ) -> (World: Bundle) {
-  "Evaluate Geometry Effectors" {
+  {
     get_nested_bundle_paths = GetNestedBundlePaths(
       bundle: World,
       mode: "Bundle Type",
       bundle_type: "Blender.CustomEffector.Geometry")
-    list_length = ListLength[STRING](list: get_nested_bundle_paths) @ hide
+    list_length = ListLength[STRING](list: get_nested_bundle_paths) @look hide
     repeat_output_2 = repeat(list_length, World: World) -> {
       get_list_item_2 = GetListItem[STRING, SINGLE](list: get_nested_bundle_paths, index: iteration)
       get_bundle_item = GetBundleItem[BUNDLE](bundle: World, path: get_list_item_2)
@@ -72,17 +72,17 @@ geometry graph "Evaluate Custom Effectors"(
         ? for_each_sim_geometry(world: World, closure: closure_output)
         : World
     }
-  }
-  "Evaluate World Effectors" {
+  } @frame title: "Evaluate Geometry Effectors"
+  {
     get_nested_bundle_paths_2 = GetNestedBundlePaths(
       bundle: repeat_output_2,
       mode: "Bundle Type",
       bundle_type: "Blender.CustomEffector.World")
-    list_length_2 = ListLength[STRING](list: get_nested_bundle_paths_2) @ hide
+    list_length_2 = ListLength[STRING](list: get_nested_bundle_paths_2) @look hide
     repeat_output = repeat(list_length_2, World: repeat_output_2) -> {
       get_list_item = GetListItem[STRING, SINGLE](
         list: get_nested_bundle_paths_2,
-        index: iteration) @ hide
+        index: iteration) @look hide
       separate_bundle = SeparateBundle(
         GetBundleItem[BUNDLE](
           bundle: World,
@@ -94,6 +94,6 @@ geometry graph "Evaluate Custom Effectors"(
           "To World Transform": to_world_transform) -> (World: Bundle(structure_type: SINGLE))
         : World
     }
-  }
+  } @frame title: "Evaluate World Effectors"
   return (World: repeat_output)
 }

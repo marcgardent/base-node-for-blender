@@ -16,11 +16,9 @@ shader graph "TE_Crusehd_Velvet_pattern5.002"(Vector: Vector, Scale: Float = 5.0
 
 shader(material: true) graph "Crushed Velvet Eevee"() -> (surface: Shader, displacement: Vector) {
   texture_coordinate = TextureCoordinate()
-  "Crushed Velvet Bumping" #9b0000 {
-    gamma = Gamma(
-      color: te_crusehd_velvet_pattern5_002(vector: texture_coordinate.generated, scale: 50.0),
-      gamma: 10.0)
-  }
+  gamma = Gamma(
+    color: te_crusehd_velvet_pattern5_002(vector: texture_coordinate.generated, scale: 50.0),
+    gamma: 10.0) @frame title: "Crushed Velvet Bumping", color: #9b0000
   return (
     surface: PrincipledBSDF[GGX, BURLEY](
       base_color: (0.39361462, 0.011983076, 0.004, 1.0),

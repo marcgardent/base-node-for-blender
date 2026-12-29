@@ -1,6 +1,4 @@
 geometry graph "Boundary Edge Selection"() -> (Selection: Bool) {
-  "Boundary Edge" {
-    compare = EdgeNeighbors() == 1
-  }
+  compare = EdgeNeighbors() == 1 @frame title: "Boundary Edge"
   return (Selection: compare)
 }

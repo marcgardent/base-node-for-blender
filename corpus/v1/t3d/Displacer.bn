@@ -6,7 +6,7 @@ geometry graph Displacer(
     "Mid-level": Float(subtype: FACTOR) in 0.0..1.0,
     Strength: Float = 1.0
 ) -> Geometry {
-  "Output" {
+  {
     separate_components = SeparateComponents(Geometry)
     vector_math = (Texture - mid_level) * (Normal * Strength)
     join_geometry = SetPosition(
@@ -14,6 +14,6 @@ geometry graph Displacer(
         selection: Selection,
         offset: vector_math)
       + SetPosition(separate_components.point_cloud, selection: Selection, offset: vector_math)
-  }
+  } @frame title: "Output"
   return join_geometry
 }

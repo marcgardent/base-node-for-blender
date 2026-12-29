@@ -4,8 +4,8 @@ shader(material: true) graph "Flaky Tangelo"() -> (surface: Shader) {
   brightness_contrast = BrightnessContrast(color: RGB, brightness: -0.2)
   color = (0.5, 0.24046, 0.0, 1.0)
   color_2 = (0.7575, 0.50051, 0.0, 1.0)
-  math_2 = fresnel * 0.2 @ hide
-  math = 0.1 + math_2 @ hide
+  math_2 = fresnel * 0.2 @look hide
+  math = 0.1 + math_2 @look hide
   return (
     surface: MixShader(
       factor: 0.03999,

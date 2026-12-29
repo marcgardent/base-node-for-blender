@@ -7,24 +7,24 @@ shader graph PT_RotatedScales(
   combine_xyz = CombineXYZ(
     x: Math[PINGPONG](Value: vector_math_2.x),
     y: Math[PINGPONG](Value: vector_math_2.y))
-  "checker" {
+  {
     vector_math_3 = floor(vector_math)
     math = Math[FLOORED_MODULO](
       Value: Math[MULTIPLY](Value: vector_math_3, Value_001: 3.0),
       Value_001: 2.0)
-  }
+  } @frame title: "checker"
   math_2 = length(combine_xyz - (0.0, 0.5, 0.0)) - 0.5
   separate_xyz = SeparateXYZ(vector: vector_math_2)
   combine_xyz_2 = CombineXYZ(
     x: Math[PINGPONG](Value: -separate_xyz.y),
     y: Math[PINGPONG](Value: separate_xyz.x))
   math_3 = length(combine_xyz_2 - (0.0, 0.5, 0.0)) - 0.5
-  math_4 = vector_math_2.x > 0.5 @ hide
-  math_5 = vector_math_2.y > 0.5 @ hide
-  math_6 = separate_xyz.y > 0.5 @ hide
-  math_7 = separate_xyz.x > 0.5 @ hide
-  math_8 = math_2 < 0.0 @ hide
-  math_9 = math_3 < 0.0 @ hide
+  math_4 = vector_math_2.x > 0.5 @look hide
+  math_5 = vector_math_2.y > 0.5 @look hide
+  math_6 = separate_xyz.y > 0.5 @look hide
+  math_7 = separate_xyz.x > 0.5 @look hide
+  math_8 = math_2 < 0.0 @look hide
+  math_9 = math_3 < 0.0 @look hide
   mix = math_5 ? (0.5, 1.16667, 0.0) : (0.5, -0.166667, 0.0)
   mix_2 = math_7 ? (1.1666666, 0.5, 0.0) : (-0.16666667, 0.5, 0.0)
   vector_math_4 = vector_math_3
@@ -35,7 +35,7 @@ shader graph PT_RotatedScales(
         ? (math_9 ? (0.5, 0.8333333, 0.0) : mix_2)
         : math_9 ? (0.5, 0.16666667, 0.0) : mix_2)
   vector_math_5 = vector_math_4 * (1.0 / Scale)
-  vector_math_6 = vector_math_4 + (1000.0, 1000.0, 0.0) @ hide
+  vector_math_6 = vector_math_4 + (1000.0, 1000.0, 0.0) @look hide
   mix_3 = math_5 ? 1.0 : 3.0
   mix_4 = math_7 ? 2.0 : 0.0
   return (

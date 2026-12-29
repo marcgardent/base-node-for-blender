@@ -74,16 +74,14 @@ geometry graph "Custom Force"(
     }
 ) -> (Force: Bundle(description: "A bundle containing all information about this effector.")) {
   "Create a custom force field to be used in simulations."
-  "Used for type inferencing" {
-    evaluate_closure = EvaluateClosure[define_signature: true](
-      Closure,
-      Geometry(structure_type: SINGLE): Geometry = _,
-      "To World Transform"(structure_type: SINGLE): Matrix) -> (
-      Geometry: Geometry(structure_type: SINGLE),
-      Selection: Bool(structure_type: FIELD),
-      Force: Vector(structure_type: FIELD))
-  }
-  "World space to geometry space" {
+  evaluate_closure = EvaluateClosure[define_signature: true](
+    Closure,
+    Geometry(structure_type: SINGLE): Geometry = _,
+    "To World Transform"(structure_type: SINGLE): Matrix) -> (
+    Geometry: Geometry(structure_type: SINGLE),
+    Selection: Bool(structure_type: FIELD),
+    Force: Vector(structure_type: FIELD)) @frame title: "Used for type inferencing"
+  {
     invert_matrix = InvertMatrix(
       matrix: IndexSwitch(
         custom_world_object_space(space: geometry_space).custom_0_world_1_object_2,
@@ -91,15 +89,15 @@ geometry graph "Custom Force"(
         _,
         ObjectInfo(object: Object).transform))
     string = "The geometry nodes to be transformed into the space requested by the user before evaluating the fields."
-  }
-  "Force space to world space" {
+  } @frame title: "World space to geometry space"
+  {
     index_switch = IndexSwitch(
       custom_world_object_space(space: force_space).custom_0_world_1_object_2,
       force_space_matrix,
       _,
       ObjectInfo(object: force_space_object).transform)
     string_2 = "The computed force field needs to be transformed back into the space of the simulation."
-  }
+  } @frame title: "Force space to world space"
   closure_output = graph(
     Geometry: Geometry,
     "To World Transform": Matrix

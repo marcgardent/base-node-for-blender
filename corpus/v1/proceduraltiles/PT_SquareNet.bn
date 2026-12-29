@@ -22,11 +22,9 @@ shader graph PT_SquareNet(
   math_7 = min(0.5, min(math, math_2))
   math_8 = math_3 > 0.0
   math_9 = math_4 > 0.0
-  "checker" {
-    math_12 = Math[FLOORED_MODULO](
-      Value: Math[MULTIPLY](Value: floor(vector_math), Value_001: 3.0),
-      Value_001: 2.0)
-  }
+  math_12 = Math[FLOORED_MODULO](
+    Value: Math[MULTIPLY](Value: floor(vector_math), Value_001: 3.0),
+    Value_001: 2.0) @frame title: "checker"
   combine_xyz = CombineXYZ(x: math_11, y: math_11)
   math_13 = 1.0 + math_10
   vector_math_3 = floor(vector_math)
@@ -41,27 +39,27 @@ shader graph PT_SquareNet(
   vector_math_4 = vector_math_3 / Scale
   math_14 = math_2 + (math < board_ratio)
   vector_math_5 = Vector - vector_math_4
-  math_15 = math_4 < 0.0 @ hide
-  math_16 = Math[ADD, use_clamp: true](Value: math_8, Value_001: math_15) @ hide
+  math_15 = math_4 < 0.0 @look hide
+  math_16 = Math[ADD, use_clamp: true](Value: math_8, Value_001: math_15) @look hide
   mix = Mix(factor: math_12, a: math_16, b: math_8)
   map_range_2 = MapRange(value: mix, to_min: 1.0, to_max: 0.0)
   vector_rotate = VectorRotate[invert: true](
     vector: vector_math_5,
-    angle: map_range_2 * 1.5707964) @ hide
-  math_17 = math_3 < 0.0 @ hide
-  math_18 = Math[ADD, use_clamp: true](Value: math_9, Value_001: math_17) @ hide
+    angle: map_range_2 * 1.5707964) @look hide
+  math_17 = math_3 < 0.0 @look hide
+  math_18 = Math[ADD, use_clamp: true](Value: math_9, Value_001: math_17) @look hide
   mix_2 = Mix(factor: math_12, a: math_9, b: math_18)
   math_19 = map_range_2 * 2.0
-  math_20 = 2.0 - board_ratio @ hide
-  math_21 = math_20 / 2.0 @ hide
-  vector_math_6 = vector_rotate + CombineXYZ(x: math_21, y: board_ratio / 2.0) / Scale @ hide
+  math_20 = 2.0 - board_ratio @look hide
+  math_21 = math_20 / 2.0 @look hide
+  vector_math_6 = vector_rotate + CombineXYZ(x: math_21, y: board_ratio / 2.0) / Scale @look hide
   mix_3 = Mix[VECTOR](
     factor: Math[MINIMUM, use_clamp: true](Value: mix_2, Value_001: mix),
     a: vector_math_6,
     b: vector_math_5)
-  separate_xyz = SeparateXYZ(vector: mix_3) @ hide
-  combine_xyz_2 = CombineXYZ(x: separate_xyz.y, y: separate_xyz.x) @ hide
-  mix_4 = Mix[VECTOR](factor: math_19, a: mix_3, b: combine_xyz_2) @ hide
+  separate_xyz = SeparateXYZ(vector: mix_3) @look hide
+  combine_xyz_2 = CombineXYZ(x: separate_xyz.y, y: separate_xyz.x) @look hide
+  mix_4 = Mix[VECTOR](factor: math_19, a: mix_3, b: combine_xyz_2) @look hide
   math_22 = 1.0 - board_ratio
   return (
     Position: vector_math_4,

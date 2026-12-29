@@ -8,20 +8,13 @@ compositor graph Retime(
       description: "Number of frames to cycle through. Not affected by Speed.") = 10
 ) -> (Frame: Int) {
   scene_time = SceneTime()
-  "Offset" {
-    math = scene_time.frame + Offset
-  }
-  "Step" {
-    math_2 = Math[SNAP](Value: math, Value_001: Step)
-  }
-  "Speed" {
-    math_3 = (math_2 - Offset) * Speed + Offset
-  }
-  "Cyclic" {
-    switch = Switch[RGBA](
-      switch: Cyclic,
-      false_: math_3,
-      true_: Math[FLOORED_MODULO](Value: math_3, Value_001: cycle_length) + Offset)
-  }
+  math = scene_time.frame + Offset @frame title: "Offset"
+  math_2 = Math[SNAP](Value: math, Value_001: Step) @frame title: "Step"
+  math_3 = (math_2 - Offset) * Speed + Offset @frame title: "Speed"
+  switch = Switch[RGBA](
+    switch: Cyclic,
+    false_: math_3,
+    true_: Math[FLOORED_MODULO](Value: math_3, Value_001: cycle_length)
+      + Offset) @frame title: "Cyclic"
   return (Frame: switch)
 }

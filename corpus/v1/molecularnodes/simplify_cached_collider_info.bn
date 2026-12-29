@@ -24,7 +24,7 @@ geometry graph "For Each Typed Bundle"(
 }
 
 geometry graph "Simplify Cached Collider Info"(World: Bundle) -> (World: Bundle) {
-  "Delete points when the collider doens't deform" {
+  {
     closure_output = graph(
       World: Bundle,
       Item: Bundle,
@@ -45,6 +45,6 @@ geometry graph "Simplify Cached Collider Info"(World: Bundle) -> (World: Bundle)
       world: World,
       type: "Blender.Collider.Mesh",
       closure: closure_output)
-  }
+  } @frame title: "Delete points when the collider doens't deform"
   return (World: group)
 }

@@ -28,9 +28,7 @@ shader graph "Coat II.000"(
           b: edge_roughness)),
       normal: Normal))
   emission = Emission(color: mix)
-  "bwide.wordpress.com" {
-    return (Shader: mix_shader, Control: emission)
-  }
+  return (Shader: mix_shader, Control: emission) @frame title: "bwide.wordpress.com"
 }
 
 shader graph "Car3Layer.002"(
@@ -49,11 +47,13 @@ shader graph "Car3Layer.002"(
     color_ramp: Ramp(
       (0.0, (0.0, 0.0, 0.0, 1.0)),
       (1.0, (0.65445286, 0.65445286, 0.65445286, 1.0)))](
-    factor: NoiseTexture(scale: flock_scale, detail: 16.0).factor) @ "Flocks Control" #9b5800 hide
+    factor: NoiseTexture(
+      scale: flock_scale,
+      detail: 16.0).factor) @look label: "Flocks Control", color: #9b5800, hide
   brightness_contrast = BrightnessContrast(
     color: color_ramp.color,
     brightness: -0.2,
-    contrast: 4.0) @ hide
+    contrast: 4.0) @look hide
   layer_weight = LayerWeight(blend: LackAbsorb)
   mix_5 = Mix[RGBA, clamp_result: true](
     factor: layer_weight.facing,
@@ -63,20 +63,20 @@ shader graph "Car3Layer.002"(
       saturation: 2.0,
       value: 0.9,
       factor: color_shift,
-      color: Color)) @ hide
-  Invert = InvertColor(color: layer_weight.facing) @ hide
-  mix_6 = Mix[RGBA, COLOR](a: color_ramp.color, b: Color) @ hide
-  mix = Mix[RGBA, MULTIPLY](factor: 0.95, a: mix_6, b: Color) @ hide
+      color: Color)) @look hide
+  Invert = InvertColor(color: layer_weight.facing) @look hide
+  mix_6 = Mix[RGBA, COLOR](a: color_ramp.color, b: Color) @look hide
+  mix = Mix[RGBA, MULTIPLY](factor: 0.95, a: mix_6, b: Color) @look hide
   mix_2 = Mix[RGBA, ADD, clamp_result: true](
     factor: white_sprinkles,
     a: mix,
-    b: brightness_contrast) @ hide
+    b: brightness_contrast) @look hide
   mix_7 = Mix[RGBA, MULTIPLY, clamp_result: true](a: mix_5, b: Invert)
-  mix_4 = Mix[RGBA, MULTIPLY](factor: 0.95, a: mix_7, b: color_ramp.color) @ hide
+  mix_4 = Mix[RGBA, MULTIPLY](factor: 0.95, a: mix_7, b: color_ramp.color) @look hide
   mix_3 = Mix[RGBA, ADD, clamp_result: true](
     factor: white_sprinkles,
     a: mix_4,
-    b: brightness_contrast) @ hide
+    b: brightness_contrast) @look hide
   mix_shader = MixShader(
     factor: 0.49999997,
     a: MixShader(
@@ -85,17 +85,15 @@ shader graph "Car3Layer.002"(
     b: GlossyBSDF[BECKMANN](
       color: mix_3,
       roughness: 0.83666,
-      normal: Normal)) @ "Extra Base Metallic" #9b5800
+      normal: Normal)) @look label: "Extra Base Metallic", color: #9b5800
   group = coat_ii_000(
     shader: MixShader(
       factor: Metallic,
       a: mix_shader,
       b: GlossyBSDF[BECKMANN](color: mix_2, roughness: pow(flock_spread, 0.5), normal: Normal)),
     ior: 1.0300001)
-  "Color" {}
-  "bwide.wordpress.com" {
-    return group.shader
-  }
+  {} @frame title: "Color"
+  return group.shader @frame title: "bwide.wordpress.com"
 }
 
 shader(material: true) graph "Composite Rubber"() -> (surface: Shader) {

@@ -22,9 +22,9 @@ geometry graph "Rod Stretch/Shear Constraint"(
           structure_type: SINGLE)
     }
 ) -> (Constraint: Bundle) {
-  "Rest length" {
-    switch = custom_length ? Length : NamedAttribute(name: "rest_length").attribute
-  }
+  switch = custom_length
+    ? Length
+    : NamedAttribute(name: "rest_length").attribute @frame title: "Rest length"
   return (
     Constraint: CombineBundle(
       Type: "Blender.Constraint.RodStretchShear",

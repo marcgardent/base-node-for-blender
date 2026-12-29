@@ -14,11 +14,9 @@ geometry graph "Rod Bend/Twist Constraint"(
           structure_type: SINGLE) = 0.01 in 1e-05..
     }
 ) -> (Constraint: Bundle) {
-  "Rest rotation" {
-    switch = custom_bend_rotation
-      ? bend_rotation
-      : NamedAttribute[QUATERNION](name: "rest_bend_rotation").attribute
-  }
+  switch = custom_bend_rotation
+    ? bend_rotation
+    : NamedAttribute[QUATERNION](name: "rest_bend_rotation").attribute @frame title: "Rest rotation"
   return (
     Constraint: CombineBundle(
       Type: "Blender.Constraint.RodBendTwist",

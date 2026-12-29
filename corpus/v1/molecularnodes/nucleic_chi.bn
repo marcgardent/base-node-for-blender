@@ -442,9 +442,7 @@ geometry graph "Unique Residue ID"() -> (
   group = atom_name()
   accumulate_field = AccumulateField[INT](
     value: group == 1 or group == 50 or integer_run(value: residue_id()).is_different)
-  {
-    integer_math = IntegerMath[SUBTRACT](Value: accumulate_field.leading, Value_001: 1)
-  }
+  integer_math = IntegerMath[SUBTRACT](Value: accumulate_field.leading, Value_001: 1) @frame
   return ("Group ID": integer_math)
 }
 

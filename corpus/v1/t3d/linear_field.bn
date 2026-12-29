@@ -4,12 +4,12 @@ geometry graph "Linear Field"(
     Rotation: Rotation,
     Scale: Vector = (1.0, 1.0, 1.0) in -10000.0..10000.0
 ) -> (Factor: Float) {
-  "Field" {
+  {
     vector_math = RotateVector(
         vector: Position() - Location,
         rotation: InvertRotation(rotation: Rotation))
       / Scale
     switch = Clamp ? Clamp(value: vector_math.x) : vector_math.x
-  }
+  } @frame title: "Field"
   return (Factor: switch)
 }

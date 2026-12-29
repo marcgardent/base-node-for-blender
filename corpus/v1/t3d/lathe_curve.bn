@@ -11,8 +11,6 @@ geometry graph "Lathe Curve"(
         profile_curve: ResampleCurve[keep_last_segment: false](Transform, mode: Evaluated),
         scale: named_attribute.exists ? named_attribute.attribute : 1.0)
   }
-  {
-    switch = preview_curve and IsViewport() ? curve_to_mesh + Curve : curve_to_mesh
-  }
+  switch = preview_curve and IsViewport() ? curve_to_mesh + Curve : curve_to_mesh @frame
   return (Mesh: switch)
 }

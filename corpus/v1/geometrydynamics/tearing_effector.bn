@@ -40,7 +40,7 @@ geometry graph "Custom Effector"(
     "Post-Solve"(description: "Evaluate the effector after the solver ran."): "POST_SOLVE",
     Custom(
       description: "Evaluate the effector at a custom stage supported by the solver."): stage_string)
-  "Helps with closure type inferencing" {
+  {
     evaluate_closure = EvaluateClosure[define_signature: true](
       geometry_effector,
       Geometry(structure_type: SINGLE): Geometry,
@@ -51,7 +51,7 @@ geometry graph "Custom Effector"(
       World(structure_type: SINGLE): Bundle,
       "To World Transform"(
         structure_type: SINGLE): Matrix) -> (World: Bundle(structure_type: SINGLE))
-  }
+  } @frame title: "Helps with closure type inferencing"
   return (
     Effector: MenuSwitch(
       menu: Type,
@@ -92,7 +92,7 @@ geometry graph "Tearing Effector"(
     Geometry: Geometry(structure_type: SINGLE),
     "To World Transform": Matrix(structure_type: SINGLE)
   ) -> (Geometry: Geometry(structure_type: SINGLE)) {
-    "Todo: Figure out a better way to process mesh for tearing" {
+    {
       capture_attribute = CaptureAttribute[EDGE](Geometry, Value: math)
       capture_attribute_2 = CaptureAttribute(
         capture_attribute.geometry,
@@ -100,7 +100,7 @@ geometry graph "Tearing Effector"(
       capture_attribute_3 = CaptureAttribute[EDGE](
         capture_attribute_2.geometry,
         Value: capture_attribute_2.value)
-    }
+    } @frame title: "Todo: Figure out a better way to process mesh for tearing"
     capture_attribute_4 = CaptureAttribute(
       capture_attribute_3.geometry,
       Hash: HashValue[VECTOR](

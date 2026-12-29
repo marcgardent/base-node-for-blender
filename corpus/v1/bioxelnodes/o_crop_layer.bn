@@ -5,18 +5,18 @@ geometry graph "O Grid Info"(
       description: "Side length along each axis",
       hide_value: true) = (100.0, 100.0, 100.0) in 1.0..512.0
 ) -> ("Voxel Size": Vector(subtype: XYZ), "Median Point": Vector) {
-  grid_info = GridInfo(grid: Grid) @ hide
-  cube = Cube(size: Shape) @ hide
-  vector_math_3 = Shape * 0.5 @ hide
-  transform_geometry_2 = TransformGeometry(cube.mesh, translation: vector_math_3) @ hide
+  grid_info = GridInfo(grid: Grid) @look hide
+  cube = Cube(size: Shape) @look hide
+  vector_math_3 = Shape * 0.5 @look hide
+  transform_geometry_2 = TransformGeometry(cube.mesh, translation: vector_math_3) @look hide
   transform_geometry = TransformGeometry(
     transform_geometry_2,
     mode: Matrix,
-    transform: grid_info.transform) @ hide
-  bounding_box = BoundingBox(transform_geometry) @ hide
-  vector_math_2 = bounding_box.min + bounding_box.max @ hide
-  vector_math = vector_math_2 * 0.5 @ hide
-  combine_transform = CombineTransform(translation: vector_math) @ hide
+    transform: grid_info.transform) @look hide
+  bounding_box = BoundingBox(transform_geometry) @look hide
+  vector_math_2 = bounding_box.min + bounding_box.max @look hide
+  vector_math = vector_math_2 * 0.5 @look hide
+  combine_transform = CombineTransform(translation: vector_math) @look hide
   return (
     "Voxel Size": SeparateTransform(transform: grid_info.transform).scale,
     "Median Point": vector_math)
@@ -65,8 +65,8 @@ geometry graph "O Crop Layer"(
   math = bioxel_size * 0.01
   vector_math = ceil(
     (IndexSwitch(menu_switch.output, bounding_box_2.max, Max) - index_switch) * (1.0 / math))
-  vector_math_3 = vector_math * math @ hide
-  vector_math_2 = index_switch + vector_math_3 @ hide
+  vector_math_3 = vector_math * math @look hide
+  vector_math_2 = index_switch + vector_math_3 @look hide
   get_named_grid = VolumeCube(
       min: index_switch,
       max: vector_math_2,
@@ -78,18 +78,18 @@ geometry graph "O Crop Layer"(
   prune_grid = PruneGrid(
     grid: SetGridBackground(
       grid: FieldToGrid(topology: voxelize_grid, Grid: SampleGrid(grid: separate_bundle.data)),
-      background: GridInfo(grid: separate_bundle.data).background_value)) @ mute
+      background: GridInfo(grid: separate_bundle.data).background_value)) @look mute
   group = o_grid_info(grid: get_named_grid.grid)
   prune_grid_2 = PruneGrid[BOOLEAN](
     grid: SetGridBackground[BOOLEAN](
       grid: FieldToGrid(
         topology: voxelize_grid,
-        Grid: SampleGrid[BOOLEAN](grid: separate_bundle_2.data)))) @ mute
+        Grid: SampleGrid[BOOLEAN](grid: separate_bundle_2.data)))) @look mute
   prune_grid_3 = PruneGrid[VECTOR](
     grid: SetGridBackground[VECTOR](
       grid: FieldToGrid(
         topology: voxelize_grid,
-        Grid: SampleGrid[VECTOR](grid: separate_bundle_3.data)))) @ mute
+        Grid: SampleGrid[VECTOR](grid: separate_bundle_3.data)))) @look mute
   return (
     Layer: IndexSwitch(
       MenuSwitch(menu: Menu, Scalar: 0, Label: 1, Color: 2).output,

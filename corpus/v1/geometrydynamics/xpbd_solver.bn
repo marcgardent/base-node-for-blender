@@ -13,22 +13,20 @@ geometry graph "XPBD Solver"(
           optional_label: true)
     }
 ) -> (World: Bundle) {
-  "Evaluate all substeps at once" {
-    xpbdsolver = XPBDSolver(
-      world: World,
-      delta_time: delta_time,
-      filter: Filter,
-      simulation_to_world: simulation_to_world,
-      substeps: Substeps,
-      constraint_iterations: constraint_iterations,
-      solver_path: solver_output_path)
-  }
-  "Evaluate substeps one at a time" {
-    math = delta_time / Substeps @ hide
+  xpbdsolver = XPBDSolver(
+    world: World,
+    delta_time: delta_time,
+    filter: Filter,
+    simulation_to_world: simulation_to_world,
+    substeps: Substeps,
+    constraint_iterations: constraint_iterations,
+    solver_path: solver_output_path) @frame title: "Evaluate all substeps at once"
+  {
+    math = delta_time / Substeps @look hide
     math_2 = 1.0 / Substeps
     repeat_output = repeat(Substeps, World: World) -> {
-      math_3 = iteration * math_2 @ hide
-      math_4 = math_3 + math_2 @ hide
+      math_3 = iteration * math_2 @look hide
+      math_4 = math_3 + math_2 @look hide
       return XPBDSolver(
         world: World,
         delta_time: math,
@@ -40,9 +38,9 @@ geometry graph "XPBD Solver"(
         begin: math_3,
         end: math_4)
     }
-  }
-  "The result of approaches should be equal" {
-    switch = Switch[BUNDLE](false_: xpbdsolver, true_: repeat_output)
-  }
+  } @frame title: "Evaluate substeps one at a time"
+  switch = Switch[BUNDLE](
+    false_: xpbdsolver,
+    true_: repeat_output) @frame title: "The result of approaches should be equal"
   return (World: switch)
 }

@@ -143,9 +143,7 @@ geometry graph "Unique Residue ID"() -> (
   group = atom_name()
   accumulate_field = AccumulateField[INT](
     value: group == 1 or group == 50 or integer_run(value: residue_id()).is_different)
-  {
-    integer_math = IntegerMath[SUBTRACT](Value: accumulate_field.leading, Value_001: 1)
-  }
+  integer_math = IntegerMath[SUBTRACT](Value: accumulate_field.leading, Value_001: 1) @frame
   return ("Group ID": integer_math)
 }
 
@@ -171,7 +169,7 @@ geometry(is_modifier: false) graph "Animate Frames"(
     "All Frames": Geometry(
       description: "Each frame from the collection of coordinates is output in the a single mesh. They now contain an additional attribute `frame_id` to specify which structure they are from")
 ) {
-  "Interpolation position based on frames from collection" {
+  {
     group = animate_collection_pick(collection: Frames, item: Frame)
     group_2 = animate_fraction(interpolate: Interpolate, smoother_step: smoother_step, float: Frame)
     store_named_attribute = Atoms
@@ -185,8 +183,8 @@ geometry(is_modifier: false) graph "Animate Frames"(
           b: group.next,
           value: NamedAttribute(name: "b_factor").attribute,
           factor: group_2))
-  }
-  "Have to copy original structure as frames only contain position" {
+  } @frame title: "Interpolation position based on frames from collection"
+  {
     collection_info = CollectionInfo(collection: Frames, separate_children: true)
     duplicate_elements = GeometryToInstance(Atoms)
       |> DuplicateElements[INSTANCE](amount: DomainSize[INSTANCES](collection_info))
@@ -198,15 +196,15 @@ geometry(is_modifier: false) graph "Animate Frames"(
           |> RealizeInstances[realize_to_point_domain: true]()
           |> SampleIndex[FLOAT_VECTOR](value: Position(), index: Index()))
       |> set_ures_id()
-  }
+  } @frame title: "Have to copy original structure as frames only contain position"
   group_4 = sample_position()
-  "Set Transform to align with structure" {
+  {
     object_info = ObjectInfo(object: SelfObject())
     transform_geometry = TransformGeometry(group_3, mode: Matrix, transform: object_info.transform)
     transform_geometry_2 = TransformGeometry(
       store_named_attribute,
       mode: Matrix,
       transform: object_info.transform)
-  }
+  } @frame title: "Set Transform to align with structure"
   return (Atoms: transform_geometry_2, "All Frames": transform_geometry)
 }

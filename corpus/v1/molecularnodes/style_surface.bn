@@ -80,7 +80,7 @@ geometry graph ".MN_constants_atom_name_nucleic"() -> (
 }
 
 geometry graph ".MN_surface_smooth_bumps"(Geometry: Geometry) -> Geometry {
-  "Smoothen out weird bumps from meshing" {
+  {
     edge_vertices = EdgeVertices()
     compare = VertexNeighbors().vertex_count == 3
     face_group_boundaries = FaceGroupBoundaries(
@@ -89,7 +89,7 @@ geometry graph ".MN_surface_smooth_bumps"(Geometry: Geometry) -> Geometry {
             value: compare,
             index: edge_vertices.vertex_index_1)
           and EvaluateAtIndex[BOOLEAN](value: compare, index: edge_vertices.vertex_index_2)))
-  }
+  } @frame title: "Smoothen out weird bumps from meshing"
   return SetPosition(
     Geometry,
     selection: face_group_boundaries,
@@ -314,17 +314,15 @@ geometry graph ".MN_utils_style_surface_sdf"(
       ? separate_geometry_2.inverted
       : separate_geometry_2.selection,
     Nearest: separate_geometry.selection)
-  "Generate Surface from Measurements" {
-    volume_to_mesh = VolumeCube(
-        density: group.result,
-        min: group_2.min,
-        max: group_2.max,
-        resolution_x: group_2.x,
-        resolution_y: group_2.y,
-        resolution_z: group_2.z)
-      |> VolumeToMesh(voxel_size: 0.01)
-  }
-  "Pull in surface towards atoms" {
+  volume_to_mesh = VolumeCube(
+      density: group.result,
+      min: group_2.min,
+      max: group_2.max,
+      resolution_x: group_2.x,
+      resolution_y: group_2.y,
+      resolution_z: group_2.z)
+    |> VolumeToMesh(voxel_size: 0.01) @frame title: "Generate Surface from Measurements"
+  {
     position = Position()
     capture_attribute = CaptureAttribute(
       volume_to_mesh,
@@ -341,8 +339,8 @@ geometry graph ".MN_utils_style_surface_sdf"(
             separate_geometry.selection,
             value: scale_radii * vdw_radii(),
             index: capture_attribute.value))
-  }
-  "smoothing of tightened surface" {
+  } @frame title: "Pull in surface towards atoms"
+  {
     position_2 = Position()
     capture_attribute_2 = CaptureAttribute(set_position, Value: position_2)
     group_3 = capture_attribute_2.geometry
@@ -360,18 +358,16 @@ geometry graph ".MN_utils_style_surface_sdf"(
               value: MapRange(value: EdgeAngle().signed_angle, from_min: -0.2, from_max: -1.0)),
             iterations: 2)))
       |> mn_surface_smooth_bumps()
-  }
+  } @frame title: "smoothing of tightened surface"
   triangulate = Triangulate(group_3, quad_method: Beauty)
-  "Sample colors of nearest atom" {
-    group_4 = set_color(
-      triangulate,
-      color: BlurAttribute[FLOAT_COLOR](
-        value: SampleIndex[FLOAT_COLOR](
-          menu_switch.output,
-          value: Color(),
-          index: SampleNearest(menu_switch.output)),
-        iterations: color_blur))
-  }
+  group_4 = set_color(
+    triangulate,
+    color: BlurAttribute[FLOAT_COLOR](
+      value: SampleIndex[FLOAT_COLOR](
+        menu_switch.output,
+        value: Color(),
+        index: SampleNearest(menu_switch.output)),
+      iterations: color_blur)) @frame title: "Sample colors of nearest atom"
   return (
     "Surface Geometry": group_4
       |> SetShadeSmooth(shade_smooth: shade_smooth)
@@ -430,11 +426,12 @@ geometry graph ".Sample Colors"(
     step: Int = 1,
     Blur: Int(description: "How many times to blur the values for all elements") = 1 in 0..
 ) -> Bundle {
-  "Don't transfer these attributes" {
-    field_to_list = FieldToList(
-      count: 2,
-      "Attribute Names": IndexSwitch(Index(), "bond_type", "position"))
-  }
+  field_to_list = FieldToList(
+    count: 2,
+    "Attribute Names": IndexSwitch(
+      Index(),
+      "bond_type",
+      "position")) @frame title: "Don't transfer these attributes"
   separate_geometry = SeparateGeometry(
     Atoms,
     selection: is_alpha_carbon().selection
@@ -487,8 +484,8 @@ geometry graph ".Surface to Radius"(
 
 geometry graph ".Triangulate Mesh"(step: Int = 4) -> Bundle {
   closure_output = graph(Geometry: Geometry) -> Geometry {
-    group = mn_surface_smooth_bumps(Geometry) @ mute
-    triangulate = Triangulate(group, quad_method: Beauty) @ mute
+    group = mn_surface_smooth_bumps(Geometry) @look mute
+    triangulate = Triangulate(group, quad_method: Beauty) @look mute
     return triangulate
   }
   return mn_typed_bundles(closure: closure_output, step: step, path: "Triangulate Mesh")
@@ -533,13 +530,13 @@ geometry graph "Evaluate Per Group"(
     Group: Menu(menu_expanded: true, optional_label: true) = chain_id,
     "Group ID": Int(hide_value: true)
 ) -> (Geometry: Geometry, Instances: Geometry) {
-  "Count number of chains" {
+  {
     menu_switch = MenuSwitch(menu: Group, chain_id: chain_id(), "Group ID": group_id)
     separate_geometry = SeparateGeometry(
       Geometry,
       selection: not AccumulateField[INT](group_id: menu_switch.output).trailing)
     domain_size = DomainSize(separate_geometry.selection)
-  }
+  } @frame title: "Count number of chains"
   repeat_output = repeat(
     domain_size.point_count,
     Geometry as Geometry_2: Geometry = _,
@@ -613,9 +610,7 @@ geometry graph "Unique Residue ID"() -> (
   group = atom_name()
   accumulate_field = AccumulateField[INT](
     value: group == 1 or group == 50 or integer_run(value: residue_id()).is_different)
-  {
-    integer_math = IntegerMath[SUBTRACT](Value: accumulate_field.leading, Value_001: 1)
-  }
+  integer_math = IntegerMath[SUBTRACT](Value: accumulate_field.leading, Value_001: 1) @frame
   return ("Group ID": integer_math)
 }
 
@@ -625,7 +620,7 @@ geometry graph "Set URes ID"(Geometry: Geometry) -> Geometry {
 
 geometry graph ".MN_ensure_ures_id"(Input: Geometry) -> (Output: Geometry) {
   "If the `ures_id` attribute doesn't exist, create it"
-  "Check if `ures_id` exists" {
+  {
     get_attribute_names = GetAttributeNames(
       Input,
       filter_data_type: true,
@@ -635,7 +630,7 @@ geometry graph ".MN_ensure_ures_id"(Input: Geometry) -> (Output: Geometry) {
       list: FilterList[STRING](
         list: get_attribute_names,
         selection: get_attribute_names == "ures_id").selection)
-  }
+  } @frame title: "Check if `ures_id` exists"
   return (Output: list_length ? Input : set_ures_id(Input))
 }
 
@@ -689,14 +684,13 @@ geometry graph "Evaluate on Atoms"(
       optional_label: true) = Geometry
 ) -> Geometry {
   group = get_geometry_atoms(Geometry)
-  "Evaluate the closure on the 'Atoms'" {
-    evaluate_closure = EvaluateClosure(
-      Closure,
-      Atoms: group.atoms
-        |> check_geometry(message: "'Atoms' contains no geometry, check your node connections.")
-        |> mn_ensure_ures_id()
-        |> SeparateGeometry(selection: Selection).selection) -> Geometry
-  }
+  evaluate_closure = EvaluateClosure(
+    Closure,
+    Atoms: group.atoms
+      |> check_geometry(message: "'Atoms' contains no geometry, check your node connections.")
+      |> mn_ensure_ures_id()
+      |> SeparateGeometry(selection: Selection).selection) -> Geometry @frame(
+    title: "Evaluate the closure on the 'Atoms'")
   menu_switch = MenuSwitch(menu: Result, Geometry: 0, Bundle: 1)
   string = "Evaluate the 'Closure' on the 'Atoms' geometry, join the resulting geometry with the input geometry.\n\nIf the input 'Geometry' doesn't contain a 'MN/Atoms' bundle then we treat the input geometry as the 'Atoms'."
   return SetGeometryBundle(
@@ -724,10 +718,10 @@ geometry graph "Principal Components"(
     }
 ) {
   "Principal Component Analysis (PCA) of a vector field"
-  "Centroid" {
-    field_average = FieldAverage[FLOAT_VECTOR](value: Position, group_id: group_id)
-  }
-  "Covariance matrix" {
+  field_average = FieldAverage[FLOAT_VECTOR](
+    value: Position,
+    group_id: group_id) @frame title: "Centroid"
+  {
     vector_math = Position - field_average.mean
     field_average_2 = FieldAverage[FLOAT_VECTOR](
       value: vector_math * vector_math.x,
@@ -748,11 +742,11 @@ geometry graph "Principal Components"(
       column_3_row_1: field_average_4.mean.x,
       column_3_row_2: field_average_4.mean.y,
       column_3_row_3: field_average_4.mean.z)
-  }
-  "SVD of Covariance to find principal components" {
+  } @frame title: "Covariance matrix"
+  {
     matrix_svd = MatrixSVD(matrix: combine_matrix)
     matrix_determinant = MatrixDeterminant(matrix: matrix_svd.u)
-  }
+  } @frame title: "SVD of Covariance to find principal components"
   separate_matrix = SeparateMatrix(matrix: matrix_svd.u)
   combine_xyz = CombineXYZ(
     x: separate_matrix.column_1_row_1,
@@ -823,11 +817,9 @@ geometry graph "Geoemtry to Planar"(
   group = Geometry
     |> SeparateGeometry(selection: Selection).selection
     |> geometry_principal_components()
-  "Transform to Planar" {
-    combine_transform = CombineTransform(
-      translation: -group.group_center,
-      rotation: InvertRotation(rotation: group.rotation))
-  }
+  combine_transform = CombineTransform(
+    translation: -group.group_center,
+    rotation: InvertRotation(rotation: group.rotation)) @frame title: "Transform to Planar"
   return (
     Geometry: TransformGeometry(Geometry, mode: Matrix, transform: combine_transform),
     Transform: combine_transform)
@@ -885,47 +877,43 @@ geometry(show_modifier_manage_panel: false) graph "Style Surface"(
     }
 ) -> (Geometry: Geometry(description: "The generated geometry for the style node group")) {
   group = mn_utils_style_surface_new()
-  "Create grid and turn into mesh" {
-    "Old-style 'manual SDF creation" {
-      closure_output = graph(Atoms: Geometry) -> (Geometry: Geometry(structure_type: SINGLE)) {
-        group_2 = utils_bounding_box(Atoms, subdivisions: Quality * 5.0)
-        grid_mean = GridMean(
-          grid: SetGridBackground(
-            grid: FieldToGrid[BOOLEAN](
-              topology: CubeGridTopology(
-                bounds_min: group_2.min,
-                bounds_max: group_2.max,
-                resolution_x: group_2.x,
-                resolution_y: group_2.y,
-                resolution_z: group_2.z),
-              Density: surface_compute_density_from_points(
+  {
+    closure_output = graph(Atoms: Geometry) -> (Geometry: Geometry(structure_type: SINGLE)) {
+      group_2 = utils_bounding_box(Atoms, subdivisions: Quality * 5.0)
+      grid_mean = GridMean(
+        grid: SetGridBackground(
+          grid: FieldToGrid[BOOLEAN](
+            topology: CubeGridTopology(
+              bounds_min: group_2.min,
+              bounds_max: group_2.max,
+              resolution_x: group_2.x,
+              resolution_y: group_2.y,
+              resolution_z: group_2.z),
+            Density: surface_compute_density_from_points(
+              Atoms,
+              scale_radius: Scale).distance))) @look mute
+      return GridToMesh(
+          grid: GridMedian(grid: grid_mean),
+          threshold: angstrom_to_world(angstrom: 4.3))
+        |> SubdivisionSurface(limit_surface: false, quality: 1)
+    } @frame title: "Old-style 'manual SDF creation"
+    closure_output_2 = graph(Atoms: Geometry) -> Geometry {
+      return GridToMesh(
+        grid: SDFGridFillet(
+          grid: SDFGridMean(
+            grid: SDFGridOffset(
+              grid: PointsToSDFGrid(
                 Atoms,
-                scale_radius: Scale).distance))) @ mute
-        return GridToMesh(
-            grid: GridMedian(grid: grid_mean),
-            threshold: angstrom_to_world(angstrom: 4.3))
-          |> SubdivisionSurface(limit_surface: false, quality: 1)
-      }
-    }
-    "New SDF Node" {
-      closure_output_2 = graph(Atoms: Geometry) -> Geometry {
-        return GridToMesh(
-          grid: SDFGridFillet(
-            grid: SDFGridMean(
-              grid: SDFGridOffset(
-                grid: PointsToSDFGrid(
-                  Atoms,
-                  radius: Scale * vdw_radii(),
-                  voxel_size: angstrom_to_world(
-                    angstrom: 2.0 / Switch[FLOAT](switch: Quality, false_: 0.5, true_: Quality))),
-                distance: Offset),
-              width: mean_width,
-              iterations: mean_iterations),
-            iterations: Fillet),
-          threshold: 0.0)
-      }
-    }
-  }
+                radius: Scale * vdw_radii(),
+                voxel_size: angstrom_to_world(
+                  angstrom: 2.0 / Switch[FLOAT](switch: Quality, false_: 0.5, true_: Quality))),
+              distance: Offset),
+            width: mean_width,
+            iterations: mean_iterations),
+          iterations: Fillet),
+        threshold: 0.0)
+    } @frame title: "New SDF Node"
+  } @frame title: "Create grid and turn into mesh"
   closure_output_4 = graph(Geometry: Geometry) -> Geometry {
     return mn_utils_style_surface_sdf(
       Geometry,
@@ -937,8 +925,8 @@ geometry(show_modifier_manage_panel: false) graph "Style Surface"(
       material: Material)
   }
   menu_switch = MenuSwitch(menu: SDF, Current: closure_output, SDF: closure_output_2)
-  "Mesh processing" {
-    group_3 = triangulate_mesh() @ mute
+  {
+    group_3 = triangulate_mesh() @look mute
     closure_output_5 = graph(Geometry: Geometry) -> Geometry {
       return EvaluateClosure[define_signature: true](
           menu_switch.output,
@@ -952,15 +940,15 @@ geometry(show_modifier_manage_panel: false) graph "Style Surface"(
         |> SetShadeSmooth(shade_smooth: shade_smooth)
         |> SetMaterial(material: Material)
     }
-  }
-  "Create surface while points are as \"flat\" as possible" {
+  } @frame title: "Mesh processing"
+  {
     closure_output_6 = graph(Geometry: Geometry, group_id: Int) -> Geometry {
       return Geometry
         |> evluate_while_planar(closure: closure_output_5)
         |> StoreNamedAttribute[INT](name: "chain_id", value: group_id)
     }
     string = "We get better performance if we first orient the structure better inside of a bounding box for more efficient use of grid space & voxels!"
-  }
+  } @frame title: "Create surface while points are as \"flat\" as possible"
   closure_output_3 = graph(Atoms: Geometry) -> Geometry {
     return evaluate_per_group(
       Atoms,

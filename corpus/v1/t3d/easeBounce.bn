@@ -3,11 +3,11 @@ geometry graph easeBounce(
     EaseIn: Bool = true,
     EaseOut: Bool
 ) -> (Value: Float) {
-  boolean_math = EaseIn and EaseOut @ hide
+  boolean_math = EaseIn and EaseOut @look hide
   {
-    compare = Value < 0.36363637 @ hide
-    compare_2 = Value < 0.72727275 @ hide
-    compare_3 = Value < 0.90909094 @ hide
+    compare = Value < 0.36363637 @look hide
+    compare_2 = Value < 0.72727275 @look hide
+    compare_3 = Value < 0.90909094 @look hide
     math = Value - 0.818182
     switch_4 = compare
       ? pow(Value, 2.0) * 7.5625
@@ -25,9 +25,9 @@ geometry graph easeBounce(
   }
   {
     math_3 = 1.0000001 - Value
-    compare_4 = math_3 < 0.36363637 @ hide
-    compare_5 = math_3 < 0.72727275 @ hide
-    compare_6 = math_3 < 0.90909094 @ hide
+    compare_4 = math_3 < 0.36363637 @look hide
+    compare_5 = math_3 < 0.72727275 @look hide
+    compare_6 = math_3 < 0.90909094 @look hide
     math_2 = math_3 - 0.818182
     math_4 = 1.0
       - (compare_4
@@ -44,14 +44,14 @@ geometry graph easeBounce(
               Value_001: math_3 - 0.954545,
               Value_002: 0.984375))
   }
-  switch = EaseIn ? math_4 : Value @ hide
-  switch_2 = EaseOut ? switch_4 : switch @ hide
-  compare_10 = Value < 0.5 @ hide
+  switch = EaseIn ? math_4 : Value @look hide
+  switch_2 = EaseOut ? switch_4 : switch @look hide
+  compare_10 = Value < 0.5 @look hide
   {
     math_6 = 1.0 - Value * 2.0
-    compare_7 = math_6 < 0.36363637 @ hide
-    compare_8 = math_6 < 0.72727275 @ hide
-    compare_9 = math_6 < 0.90909094 @ hide
+    compare_7 = math_6 < 0.36363637 @look hide
+    compare_8 = math_6 < 0.72727275 @look hide
+    compare_9 = math_6 < 0.90909094 @look hide
     math_5 = math_6 - 0.818182
     math_7 = 1.0
       - (compare_7
@@ -70,8 +70,8 @@ geometry graph easeBounce(
   }
   {
     math_10 = Value * 2.0 - 1.0
-    compare_11 = math_10 < 0.36363637 @ hide
-    compare_12 = math_10 < 0.90909094 @ hide
+    compare_11 = math_10 < 0.36363637 @look hide
+    compare_12 = math_10 < 0.90909094 @look hide
     math_8 = math_10 - 0.818182
     math_9 = (compare_11
         ? pow(math_10, 2.0) * 7.5625
@@ -88,6 +88,6 @@ geometry graph easeBounce(
               Value_002: 0.984375))
       + 1.0
   }
-  switch_3 = boolean_math ? (compare_10 ? math_7 : math_9) / 2.0 : switch_2 @ hide
+  switch_3 = boolean_math ? (compare_10 ? math_7 : math_9) / 2.0 : switch_2 @look hide
   return (Value: switch_3)
 }

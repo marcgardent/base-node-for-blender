@@ -51,11 +51,11 @@ geometry graph "Curve Info"() -> (
       description: "Attachment surface UV coordinates of each curve",
       attribute_domain: CURVE)
 ) {
-  evaluate_on_domain = EvaluateOnDomain[CURVE, INT](value: Index()) @ hide
-  "ID per Curve" {
-    evaluate_on_domain_2 = EvaluateOnDomain[CURVE, INT](
-      value: EvaluateAtIndex[INT](value: ID(), index: curve_root().root_index))
-  }
+  evaluate_on_domain = EvaluateOnDomain[CURVE, INT](value: Index()) @look hide
+  evaluate_on_domain_2 = EvaluateOnDomain[CURVE, INT](
+    value: EvaluateAtIndex[INT](
+      value: ID(),
+      index: curve_root().root_index)) @frame title: "ID per Curve"
   return (
     "Curve Index": evaluate_on_domain,
     "Curve ID": evaluate_on_domain_2,

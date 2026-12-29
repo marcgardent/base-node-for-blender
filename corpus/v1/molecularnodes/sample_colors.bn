@@ -166,11 +166,12 @@ geometry graph ".Sample Colors"(
     step: Int = 1,
     Blur: Int(description: "How many times to blur the values for all elements") = 1 in 0..
 ) -> Bundle {
-  "Don't transfer these attributes" {
-    field_to_list = FieldToList(
-      count: 2,
-      "Attribute Names": IndexSwitch(Index(), "bond_type", "position"))
-  }
+  field_to_list = FieldToList(
+    count: 2,
+    "Attribute Names": IndexSwitch(
+      Index(),
+      "bond_type",
+      "position")) @frame title: "Don't transfer these attributes"
   separate_geometry = SeparateGeometry(
     Atoms,
     selection: is_alpha_carbon().selection

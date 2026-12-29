@@ -5,28 +5,28 @@ geometry graph ".shape_range"(
     Shape: Float in -1.0..1.0,
     Base: Float = 2.0 in 1.0..10000.0
 ) -> (Value: Float) {
-  map_range = MapRange[clamp: false](value: Value, from_min: Min, from_max: Max) @ hide
-  math_2 = 1.0 - map_range @ hide
-  compare = Shape < 0.0 @ hide
-  boolean_math = not compare @ hide
-  math_7 = max(Base, 1.00001) @ hide
-  math_3 = 1.0 / math_7 @ hide
-  math_4 = 1.0 - math_3 @ hide
-  math_5 = math_4 * 2.0 @ hide
-  math_10 = max(math_7, 1.000001) @ hide
+  map_range = MapRange[clamp: false](value: Value, from_min: Min, from_max: Max) @look hide
+  math_2 = 1.0 - map_range @look hide
+  compare = Shape < 0.0 @look hide
+  boolean_math = not compare @look hide
+  math_7 = max(Base, 1.00001) @look hide
+  math_3 = 1.0 / math_7 @look hide
+  math_4 = 1.0 - math_3 @look hide
+  math_5 = math_4 * 2.0 @look hide
+  math_10 = max(math_7, 1.000001) @look hide
   math_15 = min(abs(Shape), 0.999999)
-  compare_2 = math_15 > 0.5 @ hide
-  switch_2 = compare_2 ? boolean_math : compare @ hide
-  switch = switch_2 ? math_2 : map_range @ hide
-  math_14 = Math[PINGPONG](Value: math_15) @ hide
-  math_6 = math_14 * math_5 @ hide
-  math_9 = 1.0 - math_6 @ hide
-  math_11 = max(math_9, 1e-05) @ hide
-  math_13 = log(math_11, math_10) @ hide
-  math_8 = -math_13 @ hide
+  compare_2 = math_15 > 0.5 @look hide
+  switch_2 = compare_2 ? boolean_math : compare @look hide
+  switch = switch_2 ? math_2 : map_range @look hide
+  math_14 = Math[PINGPONG](Value: math_15) @look hide
+  math_6 = math_14 * math_5 @look hide
+  math_9 = 1.0 - math_6 @look hide
+  math_11 = max(math_9, 1e-05) @look hide
+  math_13 = log(math_11, math_10) @look hide
+  math_8 = -math_13 @look hide
   math_12 = pow(switch, math_8)
-  math = 1.0 - math_12 @ hide
-  switch_3 = compare_2 ? math : math_12 @ hide
+  math = 1.0 - math_12 @look hide
+  switch_3 = compare_2 ? math : math_12 @look hide
   return (
     Value: Compare[EQUAL](a: Shape, epsilon: 1e-05)
       ? 1.0
@@ -49,23 +49,23 @@ geometry(is_modifier: true, show_modifier_manage_panel: false) graph "Create Gui
     "Guide Index": Int(attribute_domain: CURVE),
     "Guide Selection": Bool(attribute_domain: CURVE)
 ) {
-  "Input Guide Geometry Points" {
+  {
     separate_components = SeparateComponents(Guides)
     join_geometry = MeshToPoints(separate_components.mesh)
       + separate_components.point_cloud
       + CurveToPoints(separate_components.curve, count: 1).points
-  }
-  "Ensure Data on Input Points" {
-    domain_size = DomainSize[POINTCLOUD](join_geometry) @ hide
+  } @frame title: "Input Guide Geometry Points"
+  {
+    domain_size = DomainSize[POINTCLOUD](join_geometry) @look hide
     compare = domain_size > 0
     capture_attribute_5 = CaptureAttribute(join_geometry, Value: guide_mask)
-  }
+  } @frame title: "Ensure Data on Input Points"
   get_geometry_component = GetGeometryComponent(Geometry, type: Curve)
   capture_attribute = CaptureAttribute[CURVE](get_geometry_component.component, Value: guide_mask)
   capture_attribute_2 = CaptureAttribute[CURVE](capture_attribute.geometry, Value: group_id)
   capture_attribute_3 = CaptureAttribute[CURVE](capture_attribute_2.geometry, Value: Index())
   curve_to_points = CurveToPoints(capture_attribute_3.geometry, count: 1)
-  "Ensure Data on Input Points" .. {
+  {
     capture_attribute_4 = CaptureAttribute(
       capture_attribute_5.geometry,
       Value: SampleIndex[INT](
@@ -76,73 +76,64 @@ geometry(is_modifier: true, show_modifier_manage_panel: false) graph "Create Gui
     integer_math = IntegerMath[ADD](
       Value: capture_attribute_4.value,
       Value_001: capture_attribute_2.value)
-  }
-  "Switch Guide Input" {
-    switch_2 = compare ? capture_attribute_4.geometry : curve_to_points.points
-  }
-  "Isolate Guide Points" {
-    "Merge by Distance" {
-      "Optimization" {
-        compare_3 = guide_distance > 0.0
-      }
-    }
-    "Scramble Indices to Randomize Point Clustering" {
+  } @frame title: "Ensure Data on Input Points", continues
+  switch_2 = compare
+    ? capture_attribute_4.geometry
+    : curve_to_points.points @frame title: "Switch Guide Input"
+  {
+    {
+      compare_3 = guide_distance > 0.0 @frame title: "Optimization"
+    } @frame title: "Merge by Distance"
+    {
       sort_elements = SortElements(
         switch_2,
         group_id: HashValue(value: Index(), seed: HashValue(value: Seed, seed: 398257)))
-      "Optimization" {
-        switch_3 = Seed == 0 ? switch_2 : sort_elements
-      }
-    }
-    "Merge by Distance" .. {
-      merge_points = MergePoints(
-        switch_3,
+      switch_3 = Seed == 0 ? switch_2 : sort_elements @frame title: "Optimization"
+    } @frame title: "Scramble Indices to Randomize Point Clustering"
+    merge_points = MergePoints(
+      switch_3,
+      selection: compare_3,
+      merge_id: ClusterByDistance(
         selection: compare_3,
-        merge_id: ClusterByDistance(
-          selection: compare_3,
-          group_id: integer_math,
-          distance: guide_distance))
-    }
-    "Delete Guide Points Based on Guide Mask" {
-      delete_geometry = DeleteGeometry(
-        merge_points,
-        selection: RandomValue(seed: HashValue(value: Seed, seed: 568746))
-          > SampleIndex(
-            curve_to_points.points,
-            value: switch,
-            index: SampleNearest(curve_to_points.points)))
-    }
-  }
-  "Sample per Group ID" {
-    "Separate Guide Points Based on Their Group ID" {
+        group_id: integer_math,
+        distance: guide_distance)) @frame title: "Merge by Distance", continues
+    delete_geometry = DeleteGeometry(
+      merge_points,
+      selection: RandomValue(seed: HashValue(value: Seed, seed: 568746))
+        > SampleIndex(
+          curve_to_points.points,
+          value: switch,
+          index: SampleNearest(
+            curve_to_points.points))) @frame title: "Delete Guide Points Based on Guide Mask"
+  } @frame title: "Isolate Guide Points"
+  {
+    {
       bounding_box = BoundingBox(switch_2, use_radius: false)
       vector_math = (4.0, 4.0, 4.0) * (length(bounding_box.max - bounding_box.min) * integer_math)
-    }
+    } @frame title: "Separate Guide Points Based on Their Group ID"
     sample_nearest = delete_geometry
       |> SetPosition(offset: vector_math)
       |> SampleNearest(sample_position: Position() + vector_math)
-  }
-  "Sample Guide Index" {
-    capture_attribute_7 = CaptureAttribute[CURVE](
-      capture_attribute_2.geometry,
-      Value: SampleIndex[INT](
-        curve_to_points.points,
+  } @frame title: "Sample per Group ID"
+  capture_attribute_7 = CaptureAttribute[CURVE](
+    capture_attribute_2.geometry,
+    Value: SampleIndex[INT](
+      curve_to_points.points,
+      value: SampleIndex[INT](
+        delete_geometry,
         value: SampleIndex[INT](
-          delete_geometry,
-          value: SampleIndex[INT](
-            curve_to_points.points,
-            value: capture_attribute_3.value,
-            index: SampleNearest(curve_to_points.points)),
-          index: sample_nearest),
-        index: Index()))
-  }
-  compare_2 = capture_attribute_7.value == Index() @ hide
+          curve_to_points.points,
+          value: capture_attribute_3.value,
+          index: SampleNearest(curve_to_points.points)),
+        index: sample_nearest),
+      index: Index())) @frame title: "Sample Guide Index"
+  compare_2 = capture_attribute_7.value == Index() @look hide
   capture_attribute_6 = capture_attribute_7.geometry
     |> StoreNamedAttribute[INT, CURVE](name: "guide_curve_index", value: capture_attribute_7.value)
     |> CaptureAttribute[CURVE](Value: compare_2)
   separate_geometry = SeparateGeometry[CURVE](
     capture_attribute_6.geometry,
-    selection: capture_attribute_6.value) @ hide
+    selection: capture_attribute_6.value) @look hide
   return (
     Geometry: get_geometry_component.geometry + capture_attribute_6.geometry,
     "Guide Curves": separate_geometry.selection,
@@ -203,11 +194,11 @@ geometry graph "Curve Info"() -> (
       description: "Attachment surface UV coordinates of each curve",
       attribute_domain: CURVE)
 ) {
-  evaluate_on_domain = EvaluateOnDomain[CURVE, INT](value: Index()) @ hide
-  "ID per Curve" {
-    evaluate_on_domain_2 = EvaluateOnDomain[CURVE, INT](
-      value: EvaluateAtIndex[INT](value: ID(), index: curve_root().root_index))
-  }
+  evaluate_on_domain = EvaluateOnDomain[CURVE, INT](value: Index()) @look hide
+  evaluate_on_domain_2 = EvaluateOnDomain[CURVE, INT](
+    value: EvaluateAtIndex[INT](
+      value: ID(),
+      index: curve_root().root_index)) @frame title: "ID per Curve"
   return (
     "Curve Index": evaluate_on_domain,
     "Curve ID": evaluate_on_domain_2,
@@ -230,12 +221,12 @@ geometry graph "Curve Segment"() -> (
   evaluate_on_domain_2 = EvaluateOnDomain[CURVE, BOOLEAN](value: boolean)
   offset_point_in_curve = OffsetPointInCurve(offset: -1)
   switch_4 = offset_point_in_curve.is_valid_offset ? offset_point_in_curve.point_index : Index()
-  switch_3 = evaluate_on_domain_2 ? EvaluateOnDomain[INT](value: switch_4) : 0 @ hide
+  switch_3 = evaluate_on_domain_2 ? EvaluateOnDomain[INT](value: switch_4) : 0 @look hide
   position = Position()
   evaluate_on_domain = EvaluateOnDomain[FLOAT_VECTOR](
     value: position - EvaluateAtIndex[FLOAT_VECTOR](value: position, index: switch_4))
-  switch = evaluate_on_domain_2 ? normalize(evaluate_on_domain) : (0.0, 0.0, 0.0) @ hide
-  switch_2 = evaluate_on_domain_2 ? length(evaluate_on_domain) : 0.0 @ hide
+  switch = evaluate_on_domain_2 ? normalize(evaluate_on_domain) : (0.0, 0.0, 0.0) @look hide
+  switch_2 = evaluate_on_domain_2 ? length(evaluate_on_domain) : 0.0 @look hide
   return ("Segment Length": switch_2, "Segment Direction": switch, "Neighbor Index": switch_3)
 }
 
@@ -308,52 +299,46 @@ geometry(show_modifier_manage_panel: false) graph "Braid Hair Curves"(
           attribute_domain: CURVE)
     }
 ) {
-  math_2 = pow(2.0, Subdivision) @ hide
-  math = math_2 - 1.0 @ hide
-  "Random Disc Position" {
+  math_2 = pow(2.0, Subdivision) @look hide
+  math = math_2 - 1.0 @look hide
+  {
     random_value = RandomValue[FLOAT_VECTOR](id: curve_info().curve_id, seed: 287)
     evaluate_on_domain = EvaluateOnDomain[CURVE, FLOAT_VECTOR](
       value: VectorRotate[Z_AXIS](
         vector: CombineXYZ(x: acos(random_value.x)),
         angle: random_value.y * 6.2831855))
-  }
+  } @frame title: "Random Disc Position"
   {
-    value = 0.5 @ "Size"
-    value_2 = 0.5 @ "Flatness"
+    value = 0.5 @look label: "Size"
+    value_2 = 0.5 @look label: "Flatness"
     math_26 = 1.0 / value
   }
-  "Radius" {
-    math_9 = Radius
-      * MapRange(
-        value: shape_range(value: SplineParameter().factor, shape: -Shape),
-        to_min: factor_min,
-        to_max: factor_max)
-  }
-  "Braid Shape" {
-    math_16 = math_26 * 2.0 @ hide
-  }
-  "Guide Map Fallback" {
+  math_9 = Radius
+    * MapRange(
+      value: shape_range(value: SplineParameter().factor, shape: -Shape),
+      to_min: factor_min,
+      to_max: factor_max) @frame title: "Radius"
+  math_16 = math_26 * 2.0 @look hide @frame title: "Braid Shape"
+  {
     named_attribute = NamedAttribute[INT](name: "guide_curve_index")
-    accumulate_field = AccumulateField[INT](value: named_attribute.exists) @ hide
+    accumulate_field = AccumulateField[INT](value: named_attribute.exists) @look hide
     compare_2 = guide_index != -987654
-  }
-  "Assign Curves to Strand" {
+  } @frame title: "Guide Map Fallback"
+  {
     group = curve_root()
     integer = 3
-  }
-  "Braid Shape" .. {
-    math_14 = 1.0 / integer
-  }
+  } @frame title: "Assign Curves to Strand"
+  math_14 = 1.0 / integer @frame title: "Braid Shape", continues
   get_geometry_component = GetGeometryComponent(Geometry, type: Curve)
-  "Optimization" {
+  {
     capture_attribute = CaptureAttribute[CURVE](
       get_geometry_component.component,
       Value: SplineResolution())
     set_spline_type = SetSplineType(capture_attribute.geometry)
-  }
-  "Guide Map Fallback" .. {
-    sample_index = SampleIndex[INT](set_spline_type, value: accumulate_field.total) @ hide
-    compare_3 = sample_index > 0 @ hide
+  } @frame title: "Optimization"
+  {
+    sample_index = SampleIndex[INT](set_spline_type, value: accumulate_field.total) @look hide
+    compare_3 = sample_index > 0 @look hide
     capture_attribute_9 = CaptureAttribute[CURVE](
       nimply(
           compare_3 and existing_guide_map,
@@ -367,8 +352,8 @@ geometry(show_modifier_manage_panel: false) graph "Braid Hair Curves"(
           guide_mask: guide_mask,
           seed: Seed).geometry,
       Value: compare_2 ? guide_index : named_attribute.attribute)
-  }
-  "Hair Tie Instancing" {
+  } @frame title: "Guide Map Fallback", continues
+  {
     capture_attribute_2 = capture_attribute_9.geometry
       |> DeleteGeometry[CURVE](selection: capture_attribute_9.value != Index())
       |> CaptureAttribute[CURVE](Value: curve_info().length - flare_length)
@@ -388,86 +373,80 @@ geometry(show_modifier_manage_panel: false) graph "Braid Hair Curves"(
           rotation: AlignRotationToVector(vector: -sample_curve.tangent),
           vector: sample_curve.normal),
         scale: hair_tie_scale)
-  }
-  "Guide Curve Tangent Space" {
+  } @frame title: "Hair Tie Instancing"
+  {
     sample_curve_2 = SampleCurve[LENGTH](
       capture_attribute_9.geometry,
       length: SplineParameter().length,
       curve_index: capture_attribute_9.value)
-    vector_math_4 = sample_curve_2.position - Position() @ hide
-  }
+    vector_math_4 = sample_curve_2.position - Position() @look hide
+  } @frame title: "Guide Curve Tangent Space"
   capture_attribute_3 = capture_attribute_9.geometry
     |> SubdivideCurve(cuts: math)
     |> CaptureAttribute(Value: math_9)
-  .. {
+  {
     math_7 = capture_attribute_3.value * value
     math_25 = math_7 * (1.0 - value_2)
-  }
-  "Flare Mask" {
-    math_8 = SampleCurve[LENGTH](
-        capture_attribute_3.geometry,
-        value: SplineParameter().length - (curve_info().length - flare_length),
-        length: SplineParameter().length,
-        curve_index: capture_attribute_9.value).value
-      / flare_length
-  }
-  "Phase" {
-    capture_attribute_8 = CaptureAttribute(
+  } @frame continues
+  math_8 = SampleCurve[LENGTH](
       capture_attribute_3.geometry,
-      Value: SampleCurve[LENGTH](
-        capture_attribute_3.geometry,
-        value: AccumulateField(
-          value: curve_segment().segment_length * (Frequency * 0.1 / capture_attribute_3.value),
-          group_id: CurveOfPoint().curve_index).leading,
-        length: SplineParameter().length,
-        curve_index: capture_attribute_9.value).value)
-  }
-  "Assign Curves to Strand" .. {
+      value: SplineParameter().length - (curve_info().length - flare_length),
+      length: SplineParameter().length,
+      curve_index: capture_attribute_9.value).value
+    / flare_length @frame title: "Flare Mask"
+  capture_attribute_8 = CaptureAttribute(
+    capture_attribute_3.geometry,
+    Value: SampleCurve[LENGTH](
+      capture_attribute_3.geometry,
+      value: AccumulateField(
+        value: curve_segment().segment_length * (Frequency * 0.1 / capture_attribute_3.value),
+        group_id: CurveOfPoint().curve_index).leading,
+      length: SplineParameter().length,
+      curve_index: capture_attribute_9.value).value) @frame title: "Phase"
+  {
     points_of_curve = PointsOfCurve(curve_index: capture_attribute_9.value)
     evaluate_at_index = EvaluateAtIndex[FLOAT_VECTOR](
       value: CurveTangent(),
-      index: points_of_curve.point_index) @ hide
+      index: points_of_curve.point_index) @look hide
     evaluate_at_index_2 = EvaluateAtIndex[FLOAT_VECTOR](
       value: group.root_position,
-      index: points_of_curve.point_index) @ hide
-    vector_math_7 = group.root_position - evaluate_at_index_2 @ hide
+      index: points_of_curve.point_index) @look hide
+    vector_math_7 = group.root_position - evaluate_at_index_2 @look hide
     evaluate_at_index_3 = EvaluateAtIndex[FLOAT_VECTOR](
       value: Normal[legacy_corner_normals: true]().normal,
-      index: points_of_curve.point_index) @ hide
-    vector_math_8 = vector_math_7 ⋅ evaluate_at_index_3 @ hide
-    vector_math_10 = evaluate_at_index × evaluate_at_index_3 @ hide
-    vector_math_9 = vector_math_7 ⋅ vector_math_10 @ hide
-    math_27 = atan2(vector_math_8, vector_math_9) @ hide
+      index: points_of_curve.point_index) @look hide
+    vector_math_8 = vector_math_7 ⋅ evaluate_at_index_3 @look hide
+    vector_math_10 = evaluate_at_index × evaluate_at_index_3 @look hide
+    vector_math_9 = vector_math_7 ⋅ vector_math_10 @look hide
+    math_27 = atan2(vector_math_8, vector_math_9) @look hide
     evaluate_on_domain_2 = EvaluateOnDomain[CURVE, INT](
       value: Math[WRAP](Value: math_27 / 6.2831855 * integer, Value_001: integer, Value_002: 0.0))
-  }
-  "Attribute Capture" {
-    capture_attribute_7 = CaptureAttribute[CURVE](
-      capture_attribute_8.geometry,
-      Value: evaluate_on_domain_2)
-  }
-  "Braid Shape" .. {
-    math_13 = evaluate_on_domain_2 * math_14 @ hide
-    math_12 = math_13 / math_26 @ hide
-    math_11 = capture_attribute_8.value + math_12 @ hide
-    math_15 = math_11 * math_16 @ hide
-    math_17 = math_11 * math_26 @ hide
+  } @frame title: "Assign Curves to Strand", continues
+  capture_attribute_7 = CaptureAttribute[CURVE](
+    capture_attribute_8.geometry,
+    Value: evaluate_on_domain_2) @frame title: "Attribute Capture"
+  {
+    math_13 = evaluate_on_domain_2 * math_14 @look hide
+    math_12 = math_13 / math_26 @look hide
+    math_11 = capture_attribute_8.value + math_12 @look hide
+    math_15 = math_11 * math_16 @look hide
+    math_17 = math_11 * math_26 @look hide
     math_10 = math_17 + math_14
     math_18 = Math[PINGPONG](Value: math_10 * 4.0 - shape_asymmetry, Value_001: 1.0)
-    math_23 = math_10 * 6.2831855 @ hide
-    math_20 = sin(math_23) @ hide
-    math_19 = math_20 * math_7 @ hide
-    math_24 = (math_15 - math_14) * 6.2831855 @ hide
-    math_22 = sin(math_24) @ hide
-    math_21 = math_22 * math_25 @ hide
+    math_23 = math_10 * 6.2831855 @look hide
+    math_20 = sin(math_23) @look hide
+    math_19 = math_20 * math_7 @look hide
+    math_24 = (math_15 - math_14) * 6.2831855 @look hide
+    math_22 = sin(math_24) @look hide
+    math_21 = math_22 * math_25 @look hide
     combine_xyz = CombineXYZ(x: math_19, y: math_21, z: capture_attribute_8.value)
-  }
-  "Attribute Capture" .. {
+  } @frame title: "Braid Shape", continues
+  {
     capture_attribute_6 = CaptureAttribute(capture_attribute_7.geometry, Value: combine_xyz)
     capture_attribute_5 = CaptureAttribute(capture_attribute_6.geometry, Value: math_18)
     capture_attribute_4 = CaptureAttribute(capture_attribute_5.geometry, Value: math_8)
-  }
-  "Flare Shape" {
+  } @frame title: "Attribute Capture", continues
+  {
     compare = capture_attribute_4.value > 0.0
     switch = compare
       ? FloatCurve[
@@ -479,25 +458,25 @@ geometry(show_modifier_manage_panel: false) graph "Braid Hair Curves"(
           (1.0, 1.640625),
           clip_max_y: 5.0)](value: capture_attribute_4.value)
       : 1.0
-  }
-  "Distance to Main Strand" {
-    math_6 = capture_attribute_3.value * switch @ hide
-    math_5 = math_6 * Thickness @ hide
+  } @frame title: "Flare Shape"
+  {
+    math_6 = capture_attribute_3.value * switch @look hide
+    math_5 = math_6 * Thickness @look hide
     math_4 = math_5
       * MapRange[SMOOTHSTEP](
         value: capture_attribute_5.value,
         to_min: 1.0 - thickness_shape,
-        to_max: 1.0 + thickness_shape) @ hide
+        to_max: 1.0 + thickness_shape) @look hide
     math_3 = math_4 / 3.1415927 + (compare ? capture_attribute_4.value * flare_opening : 0.0)
-  }
+  } @frame title: "Distance to Main Strand"
   vector_math_6 = (compare ? (0.0, 0.0, 0.0) : capture_attribute_6.value)
     + evaluate_on_domain * math_3
-  "Guide Curve Tangent Space" .. {
-    vector_math = sample_curve_2.normal * vector_math_6.x @ hide
-    vector_math_2 = (sample_curve_2.tangent × sample_curve_2.normal) * vector_math_6.y @ hide
-    vector_math_3 = vector_math + vector_math_2 @ hide
-    vector_math_5 = vector_math_4 + vector_math_3 @ hide
-  }
+  {
+    vector_math = sample_curve_2.normal * vector_math_6.x @look hide
+    vector_math_2 = (sample_curve_2.tangent × sample_curve_2.normal) * vector_math_6.y @look hide
+    vector_math_3 = vector_math + vector_math_2 @look hide
+    vector_math_5 = vector_math_4 + vector_math_3 @look hide
+  } @frame title: "Guide Curve Tangent Space", continues
   set_position = SetPosition(
     capture_attribute_4.geometry,
     offset: vector_math_5
@@ -508,12 +487,12 @@ geometry(show_modifier_manage_panel: false) graph "Braid Hair Curves"(
           from_max: braid_start),
         0.5)
       * Factor)
-  "Optimization" {
-    set_spline_resolution = set_position
-      |> SetSplineType[CATMULL_ROM]()
-      |> SetSplineResolution(
-        resolution: capture_attribute.value == 0 ? 12 : capture_attribute.value)
-  }
+  set_spline_resolution = set_position
+    |> SetSplineType[CATMULL_ROM]()
+    |> SetSplineResolution(
+      resolution: capture_attribute.value == 0
+        ? 12
+        : capture_attribute.value) @frame title: "Optimization"
   join_geometry = get_geometry_component.geometry + set_spline_resolution
   return (
     Geometry: hair_tie ? join_geometry + instance_on_points : join_geometry,

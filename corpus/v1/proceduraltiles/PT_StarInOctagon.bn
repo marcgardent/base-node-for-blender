@@ -13,15 +13,15 @@ shader graph PT_StarInOctagon(
   vector_math_3 = vector_math_5 ⋅ normalize(CombineXYZ(x: sin(map_range), y: cos(map_range)))
   math = max(vector_math_2, vector_math_3)
   math_2 = min(abs(vector_math_2), abs(vector_math_3))
-  map_range_2 = MapRange(value: vector_math_4.x, from_max: 0.5, to_min: 0.5, to_max: 0.0) @ hide
-  map_range_3 = MapRange(value: vector_math_4.y, from_max: 0.5, to_min: 0.5, to_max: 0.0) @ hide
+  map_range_2 = MapRange(value: vector_math_4.x, from_max: 0.5, to_min: 0.5, to_max: 0.0) @look hide
+  map_range_3 = MapRange(value: vector_math_4.y, from_max: 0.5, to_min: 0.5, to_max: 0.0) @look hide
   math_3 = 0.5 - abs(tan(map_range)) * 0.5
   math_4 = vector_math_2 > 0.0
   math_5 = vector_math_3 > 0.0
-  math_6 = vector_math.x > 0.0 @ hide
-  math_7 = vector_math.y > 0.0 @ hide
-  map_range_4 = MapRange(value: math_6, to_min: -1.0) @ hide
-  map_range_5 = MapRange(value: math_7, to_min: -1.0) @ hide
+  math_6 = vector_math.x > 0.0 @look hide
+  math_7 = vector_math.y > 0.0 @look hide
+  map_range_4 = MapRange(value: math_6, to_min: -1.0) @look hide
+  map_range_5 = MapRange(value: math_7, to_min: -1.0) @look hide
   math_9 = abs(map_range)
   math_8 = -tan(3.1415927 / 4.0 - math_9 / 2.0)
   mix = join_stars ? 0.5 : (tan(math_9) - math_8) * 0.5 / (1.0 - math_8)
@@ -30,7 +30,7 @@ shader graph PT_StarInOctagon(
     + CombineXYZ(x: map_range_4, y: map_range_5)
       * (math_5 ? (0.5, 0.0, 0.0) : math_4 ? (0.0, 0.5, 0.0) : CombineXYZ(x: mix, y: mix))
   vector_math_8 = vector_math_7 / Scale
-  vector_math_9 = vector_math_7 + (1000.0, 1000.0, 0.0) @ hide
+  vector_math_9 = vector_math_7 + (1000.0, 1000.0, 0.0) @look hide
   return (
     Position: vector_math_8,
     UV: Vector - vector_math_8,

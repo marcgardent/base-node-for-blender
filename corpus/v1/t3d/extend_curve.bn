@@ -11,10 +11,8 @@ geometry graph "Extend Curve"(
       * (-start_point * nimply(endpoint_selection, endpoint_selection_2)
         + nimply(endpoint_selection_2, endpoint_selection) * end_point)
   }
-  {
-    set_position = Curve
-      |> ResampleCurve[keep_last_segment: false](mode: Evaluated)
-      |> SetPosition(selection: Selection, offset: vector_math)
-  }
+  set_position = Curve
+    |> ResampleCurve[keep_last_segment: false](mode: Evaluated)
+    |> SetPosition(selection: Selection, offset: vector_math) @frame
   return (Curve: set_position)
 }

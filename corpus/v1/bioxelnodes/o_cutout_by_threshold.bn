@@ -8,15 +8,15 @@ geometry graph "O Build Structure"(
     ID: Int
 ) -> (Structure: Bundle) {
   separate_color = SeparateColor(color: Color)
-  field_to_grid_2 = FieldToGrid[BOOLEAN](topology: Solid, Opacity: separate_color.alpha) @ hide
+  field_to_grid_2 = FieldToGrid[BOOLEAN](topology: Solid, Opacity: separate_color.alpha) @look hide
   combine_xyz = CombineXYZ(
     x: separate_color.red,
     y: separate_color.green,
-    z: separate_color.blue) @ hide
-  field_to_grid = FieldToGrid[BOOLEAN](topology: Solid, Albedo: combine_xyz) @ hide
-  field_to_grid_3 = FieldToGrid[BOOLEAN](topology: Solid, Roughness: Roughness) @ hide
-  field_to_grid_4 = FieldToGrid[BOOLEAN](topology: Solid, Emission: Vector = Emission) @ hide
-  map_range = MapRange(value: Bump, from_min: -1.0) @ hide
+    z: separate_color.blue) @look hide
+  field_to_grid = FieldToGrid[BOOLEAN](topology: Solid, Albedo: combine_xyz) @look hide
+  field_to_grid_3 = FieldToGrid[BOOLEAN](topology: Solid, Roughness: Roughness) @look hide
+  field_to_grid_4 = FieldToGrid[BOOLEAN](topology: Solid, Emission: Vector = Emission) @look hide
+  map_range = MapRange(value: Bump, from_min: -1.0) @look hide
   return (
     Structure: CombineBundle[define_signature: true](
       Solid: Solid,
@@ -69,11 +69,11 @@ geometry graph "O Cutout by Threshold"(
   match_string = MatchString(
     string: separate_bundle_2.kind,
     operation: Contains,
-    key: "label") @ hide
-  sample_grid = SampleGrid[BOOLEAN](grid: separate_bundle_2.data) @ hide
-  switch = match_string ? sample_grid : true @ hide
-  boolean_math_2 = Invert xor separate_bundle.data > Threshold @ hide
-  boolean_math = switch and boolean_math_2 @ hide
+    key: "label") @look hide
+  sample_grid = SampleGrid[BOOLEAN](grid: separate_bundle_2.data) @look hide
+  switch = match_string ? sample_grid : true @look hide
+  boolean_math_2 = Invert xor separate_bundle.data > Threshold @look hide
+  boolean_math = switch and boolean_math_2 @look hide
   return (
     Structure: o_build_structure(
       solid: Prune

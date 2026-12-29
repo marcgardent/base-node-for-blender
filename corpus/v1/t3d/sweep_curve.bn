@@ -28,15 +28,13 @@ geometry graph "Sweep Curve"(
     vector_math_3 = normalize(vector_math + vector_math_2)
     math = 2.0 / distance(vector_math, vector_math_2) - 1.0
   }
-  {
-    capture_attribute = CaptureAttribute(
-      Curve,
-      Position: position,
-      Direction: vector_math_3,
-      "Scale Factor": math,
-      Factor: spline_parameter.factor,
-      Index: spline_parameter.index)
-  }
+  capture_attribute = CaptureAttribute(
+    Curve,
+    Position: position,
+    Direction: vector_math_3,
+    "Scale Factor": math,
+    Factor: spline_parameter.factor,
+    Index: spline_parameter.index) @frame
   {
     evaluate_on_domain = EvaluateOnDomain[FACE, INT](value: capture_attribute_2.index)
     evaluate_on_domain_2 = EvaluateOnDomain[FACE, INT](value: capture_attribute.index)
@@ -44,18 +42,16 @@ geometry graph "Sweep Curve"(
       x: evaluate_on_domain_2 > 1 and evaluate_on_domain_2 == 0 ? 1.0 : capture_attribute.factor,
       y: evaluate_on_domain > 1 and evaluate_on_domain == 0 ? 1.0 : capture_attribute_2.factor)
   }
-  {
-    capture_attribute_3 = capture_attribute.geometry
-      |> CurveToMesh(
-        profile_curve: capture_attribute_2.geometry,
-        scale: named_attribute.exists ? named_attribute.attribute : 1.0,
-        fill_caps: fill_caps)
-      |> SetPosition(
-        offset: capture_attribute.direction
-          * (((position - capture_attribute.position) ⋅ capture_attribute.direction)
-            * capture_attribute.scale_factor))
-      |> SetShadeSmooth(shade_smooth: false)
-      |> CaptureAttribute[CORNER](Vector: combine_xyz)
-  }
+  capture_attribute_3 = capture_attribute.geometry
+    |> CurveToMesh(
+      profile_curve: capture_attribute_2.geometry,
+      scale: named_attribute.exists ? named_attribute.attribute : 1.0,
+      fill_caps: fill_caps)
+    |> SetPosition(
+      offset: capture_attribute.direction
+        * (((position - capture_attribute.position) ⋅ capture_attribute.direction)
+          * capture_attribute.scale_factor))
+    |> SetShadeSmooth(shade_smooth: false)
+    |> CaptureAttribute[CORNER](Vector: combine_xyz) @frame
   return (Mesh: capture_attribute_3.geometry, UV: capture_attribute_3.vector)
 }

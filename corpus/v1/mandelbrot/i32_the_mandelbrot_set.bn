@@ -1,6 +1,6 @@
 geometry graph "i32 mBeB"() -> (mBits: Int, eBias: Int) {
-  mBits = 32 @ "mBits" #83314a
-  eBias = 65536 @ "eBias" #83314a
+  mBits = 32 @look label: "mBits", color: #83314a
+  eBias = 65536 @look label: "eBias", color: #83314a
   return (mBits: mBits, eBias: eBias)
 }
 
@@ -9,7 +9,7 @@ geometry graph "i32 2f"(
         Value: Bundle
     }
 ) -> (Value: Float) {
-  group = i32_mbeb() @ #3b5d3d
+  group = i32_mbeb() @look color: #3b5d3d
   math = (SeparateBundle(Value) -> (m: Int, e: Int, s: Bool)).m
     * pow(
       2.0,
@@ -28,10 +28,10 @@ geometry graph "i32 4f"(
 ) {
   math = abs(Value)
   math_2 = floor(log(math, 2.0) + 1.0)
-  group = i32_mbeb() @ #3b5d3d
+  group = i32_mbeb() @look color: #3b5d3d
   math_3 = math / pow(2.0, math_2) * pow(2.0, group.mbits)
-  compare = math_3 >= 2147483600.0 @ #83314a
-  group_2 = i32_mbeb() @ #3b5d3d
+  compare = math_3 >= 2147483600.0 @look color: #83314a
+  group_2 = i32_mbeb() @look color: #3b5d3d
   compare_2 = Compare[NOT_EQUAL](a: Value, epsilon: 0.0)
   return (
     Value: CombineBundle(
@@ -51,22 +51,22 @@ geometry graph "i32 mBits"(
     Menu: Menu(optional_label: true) = "Bit Length",
     Value: Int
 ) -> (Result: Int) {
-  compare = Value >= 65536 @ #3b5d3d
-  bit_math = BitMath[SHIFT](a: Value, shift: -16) @ #83314a
+  compare = Value >= 65536 @look color: #3b5d3d
+  bit_math = BitMath[SHIFT](a: Value, shift: -16) @look color: #83314a
   switch = compare ? bit_math : Value
   switch_2 = compare ? 16 : 0
-  compare_2 = switch >= 256 @ #3b5d3d
-  bit_math_2 = BitMath[SHIFT](a: switch, shift: -8) @ #83314a
+  compare_2 = switch >= 256 @look color: #3b5d3d
+  bit_math_2 = BitMath[SHIFT](a: switch, shift: -8) @look color: #83314a
   switch_3 = compare_2 ? bit_math_2 : switch
   switch_4 = compare_2 ? IntegerMath[ADD](Value: switch_2, Value_001: 8) : switch_2
-  compare_3 = switch_3 >= 16 @ #3b5d3d
-  bit_math_3 = BitMath[SHIFT](a: switch_3, shift: -4) @ #83314a
+  compare_3 = switch_3 >= 16 @look color: #3b5d3d
+  bit_math_3 = BitMath[SHIFT](a: switch_3, shift: -4) @look color: #83314a
   switch_5 = compare_3 ? bit_math_3 : switch_3
   switch_6 = compare_3 ? IntegerMath[ADD](Value: switch_4, Value_001: 4) : switch_4
-  compare_4 = switch_5 >= 4 @ #3b5d3d
-  bit_math_4 = BitMath[SHIFT](a: switch_5, shift: -2) @ #83314a
+  compare_4 = switch_5 >= 4 @look color: #3b5d3d
+  bit_math_4 = BitMath[SHIFT](a: switch_5, shift: -2) @look color: #83314a
   switch_7 = compare_4 ? IntegerMath[ADD](Value: switch_6, Value_001: 2) : switch_6
-  compare_5 = (compare_4 ? bit_math_4 : switch_5) >= 2 @ #3b5d3d
+  compare_5 = (compare_4 ? bit_math_4 : switch_5) >= 2 @look color: #3b5d3d
   switch_8 = Value < 0 ? 31 : compare_5 ? IntegerMath[ADD](Value: switch_7, Value_001: 1) : switch_7
   return (
     Result: Value != 0
@@ -100,19 +100,19 @@ geometry graph "i32 4p"(
       Value_001: 2),
     Value_001: integer_math)
   integer_math_4 = IntegerMath[ABSOLUTE](value: integer_math_2)
-  group = i32_mbeb() @ #3b5d3d
-  group_2 = i32_mbits(menu: "Log Base 2", value: Resolution) @ #3b5d3d
+  group = i32_mbeb() @look color: #3b5d3d
+  group_2 = i32_mbits(menu: "Log Base 2", value: Resolution) @look color: #3b5d3d
   integer_math_6 = IntegerMath[SUBTRACT](Value: 31, Value_001: group_2)
-  group_3 = i32_mbits(value: integer_math_4) @ #3b5d3d
+  group_3 = i32_mbits(value: integer_math_4) @look color: #3b5d3d
   integer_math_5 = IntegerMath[SUBTRACT](Value: group_2, Value_001: group_3)
-  bit_math = BitMath[SHIFT](a: integer_math_4, shift: integer_math_5) @ #83314a
+  bit_math = BitMath[SHIFT](a: integer_math_4, shift: integer_math_5) @look color: #83314a
   integer_math_7 = IntegerMath[ABSOLUTE](value: integer_math_3)
-  bit_math_3 = BitMath[SHIFT](a: bit_math, shift: integer_math_6) @ #83314a
-  group_4 = i32_mbeb() @ #3b5d3d
-  group_5 = i32_mbits(value: integer_math_7) @ #3b5d3d
+  bit_math_3 = BitMath[SHIFT](a: bit_math, shift: integer_math_6) @look color: #83314a
+  group_4 = i32_mbeb() @look color: #3b5d3d
+  group_5 = i32_mbits(value: integer_math_7) @look color: #3b5d3d
   integer_math_8 = IntegerMath[SUBTRACT](Value: group_2, Value_001: group_5)
-  bit_math_2 = BitMath[SHIFT](a: integer_math_7, shift: integer_math_8) @ #83314a
-  bit_math_4 = BitMath[SHIFT](a: bit_math_2, shift: integer_math_6) @ #83314a
+  bit_math_2 = BitMath[SHIFT](a: integer_math_7, shift: integer_math_8) @look color: #83314a
+  bit_math_4 = BitMath[SHIFT](a: bit_math_2, shift: integer_math_6) @look color: #83314a
   return (
     Real: CombineBundle(
       m: bit_math_3,
@@ -148,19 +148,19 @@ geometry graph "i32 dAddSub"(
   compare_2 = integer_math_2 >= 0
   bit_math_2 = BitMath[SHIFT](
     a: (SeparateBundle(b_value) -> (m: Int, e: Int, s: Bool)).m,
-    shift: IntegerMath[NEGATE](value: integer_math_2)) @ #83314a
+    shift: IntegerMath[NEGATE](value: integer_math_2)) @look color: #83314a
   switch_3 = integer_math_2 > 0
     ? bit_math_2
     : (SeparateBundle(b_value) -> (m: Int, e: Int, s: Bool)).m
   bit_math_3 = BitMath[SHIFT](
     a: (SeparateBundle(a_value) -> (m: Int, e: Int, s: Bool)).m,
-    shift: integer_math_2) @ #83314a
+    shift: integer_math_2) @look color: #83314a
   switch = compare_2 ? (SeparateBundle(a_value) -> (m: Int, e: Int, s: Bool)).m : bit_math_3
   separate_bundle = SeparateBundle(a_value) -> (m: Int, e: Int, s: Bool)
   switch_2 = compare_2
     ? separate_bundle.e
     : (SeparateBundle(b_value) -> (m: Int, e: Int, s: Bool)).e
-  integer_math = IntegerMath[ADD](Value: switch_2, Value_001: 1) @ #3b5d3d
+  integer_math = IntegerMath[ADD](Value: switch_2, Value_001: 1) @look color: #3b5d3d
   separate_bundle_2 = SeparateBundle(a_value) -> (m: Int, e: Int, s: Bool)
   compare_3 = switch < switch_3
   boolean_math = separate_bundle.s
@@ -172,7 +172,7 @@ geometry graph "i32 dAddSub"(
       : IntegerMath[SUBTRACT](Value: switch, Value_001: switch_3))
     : IntegerMath[ADD](Value: switch, Value_001: switch_3)
   compare = switch_4 < 0
-  bit_math = BitMath[SHIFT](a: switch_4, shift: -1) @ #83314a
+  bit_math = BitMath[SHIFT](a: switch_4, shift: -1) @look color: #83314a
   return (
     "c Value": CombineBundle(
       m: compare ? bit_math : switch_4,
@@ -197,53 +197,53 @@ geometry graph "i32 dMulPow2"(
   menu_switch = MenuSwitch(menu: Menu, Multiply: false, Power2: true)
   bit_math = BitMath[SHIFT](
     a: (SeparateBundle(a_value) -> (m: Int, e: Int, s: Bool)).m,
-    shift: -16) @ #83314a
+    shift: -16) @look color: #83314a
   bit_math_2 = BitMath[AND](
     a: (SeparateBundle(a_value) -> (m: Int, e: Int, s: Bool)).m,
-    b: 65535) @ #83314a
+    b: 65535) @look color: #83314a
   bit_math_3 = BitMath[SHIFT](
     a: (SeparateBundle(b_value) -> (m: Int, e: Int, s: Bool)).m,
-    shift: -16) @ #83314a
+    shift: -16) @look color: #83314a
   bit_math_4 = BitMath[AND](
     a: (SeparateBundle(b_value) -> (m: Int, e: Int, s: Bool)).m,
-    b: 65535) @ #83314a
+    b: 65535) @look color: #83314a
   integer_math = IntegerMath[MULTIPLY](Value: bit_math_2, Value_001: bit_math_3)
   integer_math_2 = IntegerMath[MULTIPLY](Value: bit_math, Value_001: bit_math_4)
-  bit_math_5 = BitMath[SHIFT](a: integer_math, shift: -16) @ #83314a
-  bit_math_6 = BitMath[AND](a: integer_math, b: 65535) @ #83314a
+  bit_math_5 = BitMath[SHIFT](a: integer_math, shift: -16) @look color: #83314a
+  bit_math_6 = BitMath[AND](a: integer_math, b: 65535) @look color: #83314a
   bit_math_7 = BitMath[SHIFT](
     a: IntegerMath[MULTIPLY](Value: bit_math_2, Value_001: bit_math_4),
-    shift: -16) @ #83314a
-  bit_math_8 = BitMath[SHIFT](a: integer_math_2, shift: -16) @ #83314a
-  bit_math_9 = BitMath[AND](a: integer_math_2, b: 65535) @ #83314a
+    shift: -16) @look color: #83314a
+  bit_math_8 = BitMath[SHIFT](a: integer_math_2, shift: -16) @look color: #83314a
+  bit_math_9 = BitMath[AND](a: integer_math_2, b: 65535) @look color: #83314a
   bit_math_10 = BitMath[SHIFT](
     a: IntegerMath[ADD](
       Value: bit_math_9,
       Value_001: IntegerMath[ADD](Value: bit_math_6, Value_001: bit_math_7)),
-    shift: -16) @ #83314a
-  group = i32_mbeb() @ #3b5d3d
-  group_3 = i32_mbeb() @ #3b5d3d
+    shift: -16) @look color: #83314a
+  group = i32_mbeb() @look color: #3b5d3d
+  group_3 = i32_mbeb() @look color: #3b5d3d
   integer_math_3 = IntegerMath[SUBTRACT](
     Value: (SeparateBundle(a_value) -> (m: Int, e: Int, s: Bool)).e,
     Value_001: group_3.ebias)
-  group_4 = i32_mbeb() @ #3b5d3d
+  group_4 = i32_mbeb() @look color: #3b5d3d
   bit_math_12 = BitMath[SHIFT](
     a: (SeparateBundle(a_value) -> (m: Int, e: Int, s: Bool)).m,
-    shift: -16) @ #83314a
+    shift: -16) @look color: #83314a
   bit_math_13 = BitMath[AND](
     a: (SeparateBundle(a_value) -> (m: Int, e: Int, s: Bool)).m,
-    b: 65535) @ #83314a
+    b: 65535) @look color: #83314a
   integer_math_5 = IntegerMath[MULTIPLY](Value: bit_math_12, Value_001: bit_math_13)
-  bit_math_14 = BitMath[SHIFT](a: integer_math_5, shift: -16) @ #83314a
-  bit_math_15 = BitMath[AND](a: integer_math_5, b: 65535) @ #83314a
+  bit_math_14 = BitMath[SHIFT](a: integer_math_5, shift: -16) @look color: #83314a
+  bit_math_15 = BitMath[AND](a: integer_math_5, b: 65535) @look color: #83314a
   bit_math_16 = BitMath[SHIFT](
     a: IntegerMath[MULTIPLY](Value: bit_math_13, Value_001: bit_math_13),
-    shift: -16) @ #83314a
+    shift: -16) @look color: #83314a
   bit_math_17 = BitMath[SHIFT](
     a: IntegerMath[ADD](
       Value: bit_math_15,
       Value_001: IntegerMath[ADD](Value: bit_math_15, Value_001: bit_math_16)),
-    shift: -16) @ #83314a
+    shift: -16) @look color: #83314a
   switch = menu_switch.output
     ? IntegerMath[ADD](
       Value: IntegerMath[ADD](
@@ -259,9 +259,9 @@ geometry graph "i32 dMulPow2"(
           Value_001: IntegerMath[MULTIPLY](Value: bit_math, Value_001: bit_math_3)),
         Value_001: bit_math_8),
       Value_001: bit_math_10)
-  group_2 = i32_mbits(value: switch) @ #3b5d3d
-  integer_math_4 = IntegerMath[SUBTRACT](Value: 31, Value_001: group_2) @ #3b5d3d
-  bit_math_11 = BitMath[SHIFT](a: switch, shift: integer_math_4) @ #83314a
+  group_2 = i32_mbits(value: switch) @look color: #3b5d3d
+  integer_math_4 = IntegerMath[SUBTRACT](Value: 31, Value_001: group_2) @look color: #3b5d3d
+  bit_math_11 = BitMath[SHIFT](a: switch, shift: integer_math_4) @look color: #83314a
   compare = (SeparateBundle(a_value) -> (m: Int, e: Int, s: Bool)).e <= 0
   switch_2 = menu_switch.output
     ? compare
@@ -300,29 +300,29 @@ geometry graph "i32 cMc"(
         Resoulion: Int(force_non_field: true, structure_type: SINGLE) = 128 in 32..16384
     }
 ) -> (Iteration: Int, Real: Bundle, Imaginary: Bundle) {
-  group = i32_dmulpow2(menu: Power2, a_value: Real) @ #3b5d3d
-  group_2 = i32_dmulpow2(menu: Power2, a_value: Imaginary) @ #3b5d3d
-  group_3 = i32_dmulpow2(a_value: Real, b_value: Imaginary) @ #3b5d3d
-  group_4 = i32_daddsub(menu: Subtract, a_value: group, b_value: group_2) @ #3b5d3d
-  group_7 = i32_4p(resolution: Resoulion) @ #3b5d3d
-  group_10 = i32_4f(value: center_x) @ #3b5d3d
-  group_11 = i32_4f(value: center_y) @ #3b5d3d
-  group_12 = i32_daddsub(a_value: group, b_value: group_2) @ #3b5d3d
-  group_13 = i32_2f(value: group_12) @ #3b5d3d
+  group = i32_dmulpow2(menu: Power2, a_value: Real) @look color: #3b5d3d
+  group_2 = i32_dmulpow2(menu: Power2, a_value: Imaginary) @look color: #3b5d3d
+  group_3 = i32_dmulpow2(a_value: Real, b_value: Imaginary) @look color: #3b5d3d
+  group_4 = i32_daddsub(menu: Subtract, a_value: group, b_value: group_2) @look color: #3b5d3d
+  group_7 = i32_4p(resolution: Resoulion) @look color: #3b5d3d
+  group_10 = i32_4f(value: center_x) @look color: #3b5d3d
+  group_11 = i32_4f(value: center_y) @look color: #3b5d3d
+  group_12 = i32_daddsub(a_value: group, b_value: group_2) @look color: #3b5d3d
+  group_13 = i32_2f(value: group_12) @look color: #3b5d3d
   compare = group_13 > Bailout
-  group_16 = i32_4f(value: Scale) @ #3b5d3d
-  group_14 = i32_dmulpow2(a_value: group_7.real, b_value: group_16) @ #3b5d3d
-  group_8 = i32_daddsub(a_value: group_14, b_value: group_10) @ #3b5d3d
-  group_5 = i32_daddsub(a_value: group_8, b_value: group_4) @ #3b5d3d
-  group_15 = i32_dmulpow2(a_value: group_16, b_value: group_7.imaginary) @ #3b5d3d
-  group_9 = i32_daddsub(a_value: group_15, b_value: group_11) @ #3b5d3d
+  group_16 = i32_4f(value: Scale) @look color: #3b5d3d
+  group_14 = i32_dmulpow2(a_value: group_7.real, b_value: group_16) @look color: #3b5d3d
+  group_8 = i32_daddsub(a_value: group_14, b_value: group_10) @look color: #3b5d3d
+  group_5 = i32_daddsub(a_value: group_8, b_value: group_4) @look color: #3b5d3d
+  group_15 = i32_dmulpow2(a_value: group_16, b_value: group_7.imaginary) @look color: #3b5d3d
+  group_9 = i32_daddsub(a_value: group_15, b_value: group_11) @look color: #3b5d3d
   separate_bundle = SeparateBundle(group_3) -> (m: Int, e: Int, s: Bool)
   group_6 = i32_daddsub(
     a_value: group_9,
     b_value: CombineBundle(
       m: separate_bundle.m,
       e: IntegerMath[ADD](Value: separate_bundle.e, Value_001: 1),
-      s: (SeparateBundle(group_3) -> (m: Int, e: Int, s: Bool)).s)) @ #3b5d3d
+      s: (SeparateBundle(group_3) -> (m: Int, e: Int, s: Bool)).s)) @look color: #3b5d3d
   return (
     Iteration: compare ? Iteration : IntegerMath[ADD](Value: Iteration, Value_001: 1),
     Real: CombineBundle(
@@ -378,7 +378,7 @@ geometry(is_modifier: true) graph "i32 the Mandelbrot Set"(
       center_x: center_x,
       center_y: center_y,
       scale: pow(2.0, 1.0 - Scale),
-      resoulion: menu_switch.output) @ #3b5d3d
+      resoulion: menu_switch.output) @look color: #3b5d3d
     return (Iteration: group.iteration, Real: group.real, Imaginary: group.imaginary)
   }
   store_named_attribute = Grid(

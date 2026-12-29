@@ -6,42 +6,31 @@ geometry graph "UV To Mesh"(
     "Preserve Area": Bool = true,
     "Center At Origin": Bool = true
 ) -> (Mesh: Geometry, "UV Map": Vector(attribute_domain: CORNER)) {
-  "Preserve Face Area" {
-    face_area = FaceArea()
-  }
-  "Edge Split" {
-    capture_attribute = Mesh
-      |> SplitEdges(selection: Selection)
-      |> CaptureAttribute[CORNER](Value: uv_map)
-  }
-  "Preserve Face Area" .. {
-    vector_math_2 = capture_attribute.value
-      * sqrt(
-        AttributeStatistic(capture_attribute.geometry, attribute: face_area).sum
-          / (capture_attribute.geometry
-            |> SetPosition(position: capture_attribute.value)
-            |> AttributeStatistic(attribute: face_area).sum))
-  }
-  {
-    set_position_2 = SetPosition(
-      capture_attribute.geometry,
-      position: preserve_area ? vector_math_2 : capture_attribute.value)
-  }
+  face_area = FaceArea() @frame title: "Preserve Face Area"
+  capture_attribute = Mesh
+    |> SplitEdges(selection: Selection)
+    |> CaptureAttribute[CORNER](Value: uv_map) @frame title: "Edge Split"
+  vector_math_2 = capture_attribute.value
+    * sqrt(
+      AttributeStatistic(capture_attribute.geometry, attribute: face_area).sum
+        / (capture_attribute.geometry
+          |> SetPosition(position: capture_attribute.value)
+          |> AttributeStatistic(
+            attribute: face_area).sum)) @frame title: "Preserve Face Area", continues
+  set_position_2 = SetPosition(
+    capture_attribute.geometry,
+    position: preserve_area ? vector_math_2 : capture_attribute.value) @frame
   {
     bounding_box = BoundingBox(set_position_2)
     vector_math = Position()
       + Mix[VECTOR](factor: 0.5, a: bounding_box.min, b: bounding_box.max) * -center_at_origin
   }
-  {
-    sample_index = SampleIndex[FLOAT_VECTOR, clamp: true](
-      capture_attribute.geometry,
-      value: Position(),
-      index: Index())
-  }
-  {
-    set_position = SetPosition(
-      set_position_2,
-      position: Mix[VECTOR](factor: Strength, a: sample_index, b: vector_math))
-  }
+  sample_index = SampleIndex[FLOAT_VECTOR, clamp: true](
+    capture_attribute.geometry,
+    value: Position(),
+    index: Index()) @frame
+  set_position = SetPosition(
+    set_position_2,
+    position: Mix[VECTOR](factor: Strength, a: sample_index, b: vector_math)) @frame
   return (Mesh: set_position, "UV Map": capture_attribute.value)
 }

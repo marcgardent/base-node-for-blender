@@ -105,7 +105,7 @@ geometry graph "Offset Point Along Curve"(
     "Index B": Int(description: "The field evaluated at the offset `Index` value")
 ) {
   "Offset along the current point's curve, by a number of points. 1 offsets by a single point on the curve (regardless of how far away they are). 1.5 offsets to half way between `Point Index` + 1 and `Point Index` + 2, returning the `Length` and the `Factor` for this point on the curve"
-  "Clamp the offset to not exceed the points in the spline" {
+  {
     curve_of_point = CurveOfPoint(point_index: point_index)
     integer_math = IntegerMath[NEGATE](value: curve_of_point.index_in_curve)
     integer_math_2 = IntegerMath[SUBTRACT](
@@ -114,7 +114,7 @@ geometry graph "Offset Point Along Curve"(
         Value_001: 1),
       Value_001: curve_of_point.index_in_curve)
     clamp = Clamp(value: Offset, min: integer_math, max: integer_math_2)
-  }
+  } @frame title: "Clamp the offset to not exceed the points in the spline"
   group = index_mixed(index: point_index, offset: clamp)
   spline_parameter = SplineParameter()
   return (
@@ -184,18 +184,15 @@ geometry(is_modifier: false) graph "Curve Split Splines"(
     Normal: Normal[legacy_corner_normals: true]().normal,
     Position: Position(),
     Trailing: AccumulateField[INT](value: not Selection).trailing)
-  "Potentially sample a new interpolated point along the curve" {
-    sample_curve = MenuSwitch(
-        menu: offset_spline_type,
-        Poly: capture_attribute.geometry,
-        Bezier: SetSplineResolution(
-          capture_attribute.geometry,
-          resolution: offset_resolution)).output
-      |> SampleCurve[QUATERNION](
-        value: capture_attribute.rotation,
-        factor: capture_attribute.factor,
-        curve_index: capture_attribute.curve_index)
-  }
+  sample_curve = MenuSwitch(
+      menu: offset_spline_type,
+      Poly: capture_attribute.geometry,
+      Bezier: SetSplineResolution(capture_attribute.geometry, resolution: offset_resolution)).output
+    |> SampleCurve[QUATERNION](
+      value: capture_attribute.rotation,
+      factor: capture_attribute.factor,
+      curve_index: capture_attribute.curve_index) @frame(
+    title: "Potentially sample a new interpolated point along the curve")
   capture_attribute_2 = capture_attribute.geometry
     |> SetSplineType[BEZIER]()
     |> SetHandleType()
@@ -206,10 +203,9 @@ geometry(is_modifier: false) graph "Curve Split Splines"(
     capture_attribute_2.geometry,
     selection: IsSplineCyclic(),
     "Point Count": spline_length.point_count)
-  "Check if we should make the cyclic peptide cyclic again" {
-    boolean_math = capture_attribute_3.selection
-      and spline_length.point_count == capture_attribute_3.point_count
-  }
+  boolean_math = capture_attribute_3.selection
+    and spline_length.point_count == capture_attribute_3.point_count @frame(
+    title: "Check if we should make the cyclic peptide cyclic again")
   set_spline_cyclic = capture_attribute_3.geometry
     |> CurveToPoints[EVALUATED]().points
     |> SeparateGeometry(selection: capture_attribute.selection_2).selection

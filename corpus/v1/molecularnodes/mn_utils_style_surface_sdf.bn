@@ -19,7 +19,7 @@ geometry graph ".MN_constants_atom_name_nucleic"() -> (
 }
 
 geometry graph ".MN_surface_smooth_bumps"(Geometry: Geometry) -> Geometry {
-  "Smoothen out weird bumps from meshing" {
+  {
     edge_vertices = EdgeVertices()
     compare = VertexNeighbors().vertex_count == 3
     face_group_boundaries = FaceGroupBoundaries(
@@ -28,7 +28,7 @@ geometry graph ".MN_surface_smooth_bumps"(Geometry: Geometry) -> Geometry {
             value: compare,
             index: edge_vertices.vertex_index_1)
           and EvaluateAtIndex[BOOLEAN](value: compare, index: edge_vertices.vertex_index_2)))
-  }
+  } @frame title: "Smoothen out weird bumps from meshing"
   return SetPosition(
     Geometry,
     selection: face_group_boundaries,
@@ -253,17 +253,15 @@ geometry(is_modifier: false) graph ".MN_utils_style_surface_sdf"(
       ? separate_geometry_2.inverted
       : separate_geometry_2.selection,
     Nearest: separate_geometry.selection)
-  "Generate Surface from Measurements" {
-    volume_to_mesh = VolumeCube(
-        density: group.result,
-        min: group_2.min,
-        max: group_2.max,
-        resolution_x: group_2.x,
-        resolution_y: group_2.y,
-        resolution_z: group_2.z)
-      |> VolumeToMesh(voxel_size: 0.01)
-  }
-  "Pull in surface towards atoms" {
+  volume_to_mesh = VolumeCube(
+      density: group.result,
+      min: group_2.min,
+      max: group_2.max,
+      resolution_x: group_2.x,
+      resolution_y: group_2.y,
+      resolution_z: group_2.z)
+    |> VolumeToMesh(voxel_size: 0.01) @frame title: "Generate Surface from Measurements"
+  {
     position = Position()
     capture_attribute = CaptureAttribute(
       volume_to_mesh,
@@ -280,8 +278,8 @@ geometry(is_modifier: false) graph ".MN_utils_style_surface_sdf"(
             separate_geometry.selection,
             value: scale_radii * vdw_radii(),
             index: capture_attribute.value))
-  }
-  "smoothing of tightened surface" {
+  } @frame title: "Pull in surface towards atoms"
+  {
     position_2 = Position()
     capture_attribute_2 = CaptureAttribute(set_position, Value: position_2)
     group_3 = capture_attribute_2.geometry
@@ -299,18 +297,16 @@ geometry(is_modifier: false) graph ".MN_utils_style_surface_sdf"(
               value: MapRange(value: EdgeAngle().signed_angle, from_min: -0.2, from_max: -1.0)),
             iterations: 2)))
       |> mn_surface_smooth_bumps()
-  }
+  } @frame title: "smoothing of tightened surface"
   triangulate = Triangulate(group_3, quad_method: Beauty)
-  "Sample colors of nearest atom" {
-    group_4 = set_color(
-      triangulate,
-      color: BlurAttribute[FLOAT_COLOR](
-        value: SampleIndex[FLOAT_COLOR](
-          menu_switch.output,
-          value: Color(),
-          index: SampleNearest(menu_switch.output)),
-        iterations: color_blur))
-  }
+  group_4 = set_color(
+    triangulate,
+    color: BlurAttribute[FLOAT_COLOR](
+      value: SampleIndex[FLOAT_COLOR](
+        menu_switch.output,
+        value: Color(),
+        index: SampleNearest(menu_switch.output)),
+      iterations: color_blur)) @frame title: "Sample colors of nearest atom"
   return (
     "Surface Geometry": group_4
       |> SetShadeSmooth(shade_smooth: shade_smooth)

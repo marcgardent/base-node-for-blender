@@ -3,9 +3,8 @@ geometry(is_modifier: false) graph "Offset Curve"(
     Points: Float(
       description: "Number of points to offset and sample position and normal by. Fractions sample between the points along the curve.") in -10000.0..10000.0
 ) -> (Curve: Geometry, Factor: Float(description: "The pre-offset factor for the curve's point")) {
-  "Amount of factor for this number of points to offset" {
-    math = Points / SplineLength().point_count
-  }
+  math = Points / SplineLength().point_count @frame(
+    title: "Amount of factor for this number of points to offset")
   capture_attribute = CaptureAttribute(Curve, Value: SplineParameter().factor + math)
   sample_curve = SampleCurve(
     capture_attribute.geometry,

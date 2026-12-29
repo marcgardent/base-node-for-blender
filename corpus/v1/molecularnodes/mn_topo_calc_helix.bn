@@ -255,19 +255,11 @@ geometry graph "HBond Energy"(
     N: Vector,
     H: Vector
 ) -> ("Is Bonded": Bool, "Bond Energy": Float, "Bond Vector": Vector) {
-  "1 / r(ON)" {
-    group = recip_ang_dis(a: O, b: N)
-  }
-  "1 / r(CH)" {
-    group_2 = recip_ang_dis(a: C, b: H)
-  }
-  "1 / r(OH)" {
-    group_3 = recip_ang_dis(a: O, b: H)
-  }
-  "1 / r(CN)" {
-    group_4 = recip_ang_dis(a: C, b: N)
-  }
-  math = -(group + group_2 - group_3 - group_4) @ mute
+  group = recip_ang_dis(a: O, b: N) @frame title: "1 / r(ON)"
+  group_2 = recip_ang_dis(a: C, b: H) @frame title: "1 / r(CH)"
+  group_3 = recip_ang_dis(a: O, b: H) @frame title: "1 / r(OH)"
+  group_4 = recip_ang_dis(a: C, b: N) @frame title: "1 / r(CN)"
+  math = -(group + group_2 - group_3 - group_4) @look mute
   math_2 = math * 0.084 * 332.0
   return ("Is Bonded": math_2 < -0.5, "Bond Energy": math_2, "Bond Vector": O - H)
 }

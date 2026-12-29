@@ -6,54 +6,52 @@ shader graph "PT_ARB_Web(28)"(
   combine_xyz_4 = CombineXYZ(x: -1.0, y: 1.7320508)
   combine_xyz_5 = CombineXYZ(x: -1.7320508, y: 1.0)
   combine_xyz_6 = CombineXYZ(x: 1.0, y: 1.7320508)
-  "p4(10) modified" #7b2a1b {
-    combine_xyz_7 = CombineXYZ(x: 0.5, y: 0.5)
-  }
+  combine_xyz_7 = CombineXYZ(x: 0.5, y: 0.5) @frame title: "p4(10) modified", color: #7b2a1b
   combine_xyz_8 = CombineXYZ(x: 0.17691228, y: 0.10214035)
   combine_xyz_9 = CombineXYZ(x: 0.2957193)
   value = 2.0
   value_2 = 2.0
   value_3 = 1.0
-  "pmm(5)" #624317 {
+  {
     combine_xyz_2 = CombineXYZ(x: value_3, y: value_3)
-    math_4 = max(combine_xyz_2.x, combine_xyz_2.y) @ hide
+    math_4 = max(combine_xyz_2.x, combine_xyz_2.y) @look hide
     vector_math_8 = combine_xyz_2 / math_4
     vector_math_6 = Vector * Scale / vector_math_8
-    separate_xyz_2 = SeparateXYZ(vector: fract(vector_math_6)) @ hide
-    math_5 = Math[PINGPONG](Value: separate_xyz_2.y) @ hide
-    math_6 = Math[PINGPONG](Value: separate_xyz_2.x) @ hide
-    combine_xyz_3 = CombineXYZ(x: math_6, y: math_5) @ hide
-    vector_math_7 = combine_xyz_3 * vector_math_8 @ hide
-    vector_math_10 = vector_math_6 + (0.5, 0.5, 0.0) @ hide
-    vector_math_9 = floor(vector_math_10) * vector_math_8 @ hide
-    math_7 = separate_xyz_2.x > 0.5 @ hide
-    math_8 = separate_xyz_2.y > 0.5 @ hide
-    mix_4 = math_7 ? (-1.0, 0.0, 0.0) : (1.0, 0.0, 0.0) @ hide
+    separate_xyz_2 = SeparateXYZ(vector: fract(vector_math_6)) @look hide
+    math_5 = Math[PINGPONG](Value: separate_xyz_2.y) @look hide
+    math_6 = Math[PINGPONG](Value: separate_xyz_2.x) @look hide
+    combine_xyz_3 = CombineXYZ(x: math_6, y: math_5) @look hide
+    vector_math_7 = combine_xyz_3 * vector_math_8 @look hide
+    vector_math_10 = vector_math_6 + (0.5, 0.5, 0.0) @look hide
+    vector_math_9 = floor(vector_math_10) * vector_math_8 @look hide
+    math_7 = separate_xyz_2.x > 0.5 @look hide
+    math_8 = separate_xyz_2.y > 0.5 @look hide
+    mix_4 = math_7 ? (-1.0, 0.0, 0.0) : (1.0, 0.0, 0.0) @look hide
     mix_5 = Mix[VECTOR, clamp_factor: false](
       factor: math_8,
       a: (0.0, 1.0, 0.0),
-      b: (0.0, -1.0, 0.0)) @ hide
-  }
-  vector_math = vector_math_7 - (-0.25, -0.25, 0.0) @ #374352
-  "p4(10) modified" .. {
-    vector_math_2 = vector_math - (0.5, 0.5, 0.0) @ hide
+      b: (0.0, -1.0, 0.0)) @look hide
+  } @frame title: "pmm(5)", color: #624317
+  vector_math = vector_math_7 - (-0.25, -0.25, 0.0) @look color: #374352
+  {
+    vector_math_2 = vector_math - (0.5, 0.5, 0.0) @look hide
     vector_rotate_2 = VectorRotate[Z_AXIS](vector: vector_math_2, angle: 0.7853982)
     vector_math_3 = abs(vector_rotate_2)
     math = sign(vector_rotate_2.x * vector_rotate_2.y)
-    separate_xyz = SeparateXYZ(vector: vector_math_3) @ hide
-    combine_xyz = CombineXYZ(x: separate_xyz.y, y: separate_xyz.x) @ hide
+    separate_xyz = SeparateXYZ(vector: vector_math_3) @look hide
+    combine_xyz = CombineXYZ(x: separate_xyz.y, y: separate_xyz.x) @look hide
     mix = Mix[VECTOR](factor: math, a: combine_xyz, b: vector_math_3)
-    math_2 = sign(vector_rotate_2.x) @ hide
-    math_3 = sign(vector_rotate_2.y) @ hide
-    vector_math_4 = (1.0, 0.0, 0.0) * math_2 @ hide
-    vector_math_5 = (0.0, 1.0, 0.0) * math_3 @ hide
-    mix_2 = Mix[VECTOR](factor: math, a: vector_math_5, b: vector_math_4) @ hide
-    mix_3 = Mix[VECTOR](factor: math, a: vector_math_4, b: vector_math_5) @ hide
-    vector_rotate_3 = VectorRotate[Z_AXIS, invert: true](vector: mix_2, angle: 0.7853982) @ hide
-    vector_rotate_4 = VectorRotate[Z_AXIS, invert: true](vector: mix_3, angle: 0.7853982) @ hide
-  }
-  vector_math_21 = mix - (0.35355338, 0.0, 0.0) @ #9b9b9b
-  vector_rotate = VectorRotate(vector: vector_math_21, angle: 3.9269907) @ #9b9b9b
+    math_2 = sign(vector_rotate_2.x) @look hide
+    math_3 = sign(vector_rotate_2.y) @look hide
+    vector_math_4 = (1.0, 0.0, 0.0) * math_2 @look hide
+    vector_math_5 = (0.0, 1.0, 0.0) * math_3 @look hide
+    mix_2 = Mix[VECTOR](factor: math, a: vector_math_5, b: vector_math_4) @look hide
+    mix_3 = Mix[VECTOR](factor: math, a: vector_math_4, b: vector_math_5) @look hide
+    vector_rotate_3 = VectorRotate[Z_AXIS, invert: true](vector: mix_2, angle: 0.7853982) @look hide
+    vector_rotate_4 = VectorRotate[Z_AXIS, invert: true](vector: mix_3, angle: 0.7853982) @look hide
+  } @frame title: "p4(10) modified", continues
+  vector_math_21 = mix - (0.35355338, 0.0, 0.0) @look color: #9b9b9b
+  vector_rotate = VectorRotate(vector: vector_math_21, angle: 3.9269907) @look color: #9b9b9b
   vector_math_11 = vector_rotate - (0.18301271, 0.0, 0.0)
   vector_math_12 = vector_rotate - (0.091506355, 0.052831218, 0.0)
   vector_math_13 = vector_math_12 ⋅ normalize(combine_xyz_5)
@@ -66,16 +64,16 @@ shader graph "PT_ARB_Web(28)"(
   math_9 = vector_rotate.x - 0.34150636
   math_10 = min(vector_math_16 ⋅ normalize(combine_xyz_4), -(vector_rotate.x - 0.4471688))
   vector_math_20 = vector_math_11 ⋅ normalize(combine_xyz_4)
-  math_11 = vector_math_14 < 0.0 @ hide
-  math_12 = vector_math_17 < 0.0 @ hide
-  math_13 = vector_math_12.y < 0.0 @ hide
-  math_14 = vector_math_13 < 0.0 @ hide
-  math_15 = vector_math_15.y < 0.0 @ hide
-  math_16 = vector_math_18 < 0.0 @ hide
-  math_17 = math_9 < 0.0 @ hide
-  math_18 = vector_math_20 < 0.0 @ hide
-  math_19 = math_10 < 0.0 @ hide
-  math_20 = vector_math_19 < 0.0 @ hide
+  math_11 = vector_math_14 < 0.0 @look hide
+  math_12 = vector_math_17 < 0.0 @look hide
+  math_13 = vector_math_12.y < 0.0 @look hide
+  math_14 = vector_math_13 < 0.0 @look hide
+  math_15 = vector_math_15.y < 0.0 @look hide
+  math_16 = vector_math_18 < 0.0 @look hide
+  math_17 = math_9 < 0.0 @look hide
+  math_18 = vector_math_20 < 0.0 @look hide
+  math_19 = math_10 < 0.0 @look hide
+  math_20 = vector_math_19 < 0.0 @look hide
   vector_rotate_5 = VectorRotate[invert: true](
     vector: math_11
       ? (math_17
@@ -88,15 +86,15 @@ shader graph "PT_ARB_Web(28)"(
         : math_13
           ? (math_14 ? (0.122008465, 0.0, 0.0) : (0.0, 0.0, 0.0))
           : math_14 ? combine_xyz_8 : (0.061004233, 0.105662435, 0.0),
-    angle: 3.9269907) @ #9b9b9b
-  vector_math_22 = vector_rotate_5 + (0.35355338, 0.0, 0.0) @ #9b9b9b
+    angle: 3.9269907) @look color: #9b9b9b
+  vector_math_22 = vector_rotate_5 + (0.35355338, 0.0, 0.0) @look color: #9b9b9b
   vector_math_23 = vector_rotate_3 * vector_math_22.x
     + vector_rotate_4 * vector_math_22.y
     + combine_xyz_7
-    + (-0.25, -0.25, 0.0) @ #374352
+    + (-0.25, -0.25, 0.0) @look color: #374352
   vector_math_24 = mix_4 * vector_math_23.x + mix_5 * vector_math_23.y + vector_math_9
   vector_math_25 = vector_math_24 / Scale
-  vector_math_26 = vector_math_24 + (1000.0, 1000.0, 0.0) @ hide
+  vector_math_26 = vector_math_24 + (1000.0, 1000.0, 0.0) @look hide
   return (
     Position: vector_math_25,
     UV: Vector - vector_math_25,

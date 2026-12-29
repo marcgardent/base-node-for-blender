@@ -85,7 +85,7 @@ geometry(show_modifier_manage_panel: false) graph "Set Attachment Surface"(
       default_attribute_name: "UVMap",
       structure_type: FIELD) = (0.0, 0.0)
 ) -> Geometry {
-  "Set provided attachment surface directly" {
+  {
     get_geometry_bundle = GetGeometryBundle(Geometry, remove: true)
     set_geometry_bundle = SetGeometryBundle(
       get_geometry_bundle.geometry,
@@ -102,8 +102,8 @@ geometry(show_modifier_manage_panel: false) graph "Set Attachment Surface"(
           remove: true).bundle,
         path: "surface_uv_map_name",
         remove: true).bundle)
-  }
-  "Take attachment surface from object" {
+  } @frame title: "Set provided attachment surface directly"
+  {
     get_geometry_bundle_2 = GetGeometryBundle(Geometry, remove: true)
     set_geometry_bundle_2 = SetGeometryBundle(
       get_geometry_bundle_2.geometry,
@@ -120,7 +120,7 @@ geometry(show_modifier_manage_panel: false) graph "Set Attachment Surface"(
           remove: true).bundle,
         path: "surface_uv_map_name",
         remove: true).bundle)
-  }
+  } @frame title: "Take attachment surface from object"
   return MenuSwitch(menu: Mode, Object: set_geometry_bundle_2, Geometry: set_geometry_bundle).output
 }
 
@@ -159,30 +159,27 @@ geometry(show_modifier_manage_panel: false) graph "Attach Hair Curves to Surface
       description: "Surface normal at the attachment point",
       attribute_domain: CURVE)
 ) {
-  "Calculate New Position" #222222 {
+  {
     group = curve_root()
     vector_math = Position() - group.root_position
-    "Blend Deformation" {
+    {
       map_range = MapRange[SMOOTHSTEP](
         value: SplineParameter().factor,
         from_max: blend_along_curve,
         to_min: 1.0,
-        to_max: 0.0) @ hide
+        to_max: 0.0) @look hide
       switch_5 = Compare[EQUAL](a: blend_along_curve, epsilon: 0.0) ? 1.0 : map_range
-    }
-    "Align to Normal" #171717 {
-      "Sample from Guide" {
-        named_attribute = NamedAttribute[INT](name: "guide_curve_index")
-      }
-    }
-  }
+    } @frame title: "Blend Deformation"
+    {
+      named_attribute = NamedAttribute[INT](
+        name: "guide_curve_index") @frame title: "Sample from Guide"
+    } @frame title: "Align to Normal", color: #171717
+  } @frame title: "Calculate New Position", color: #222222
   named_attribute_2 = NamedAttribute[FLOAT_VECTOR](name: "surface_normal")
-  "New Attachment Point" {
-    boolean_math = not (NamedAttribute[FLOAT_VECTOR](name: "surface_uv_coordinate").exists
-      and use_existing_attachment)
-  }
+  boolean_math = not (NamedAttribute[FLOAT_VECTOR](name: "surface_uv_coordinate").exists
+    and use_existing_attachment) @frame title: "New Attachment Point"
   named_attribute_3 = NamedAttribute[FLOAT_VECTOR](name: "surface_uv_coordinate")
-  accumulate_field = AccumulateField[INT](value: named_attribute_3.exists) @ hide
+  accumulate_field = AccumulateField[INT](value: named_attribute_3.exists) @look hide
   group_2 = get_attachment_surface(Geometry)
   menu_switch = MenuSwitch(
     menu: surface_source,
@@ -209,107 +206,92 @@ geometry(show_modifier_manage_panel: false) graph "Attach Hair Curves to Surface
         surface_uv_map: surface_uv_map))
   sample_index = SampleIndex[BOOLEAN, CURVE](
     menu_switch.output,
-    value: accumulate_field.total) @ hide
-  "Surface Geometry Input" {
+    value: accumulate_field.total) @look hide
+  {
     separate_bundle = SeparateBundle(
       GetGeometryBundle(menu_switch.output).bundle) -> (surface_geometry: Geometry)
     compare = DomainSize(separate_bundle).face_count == 0
     switch_4 = resting_surface ? rest_surface(separate_bundle).rest_surface : separate_bundle
-  }
-  "Smooth Normals" {
-    capture_attribute_3 = CaptureAttribute(
-      switch_4,
-      Value: Normal[legacy_corner_normals: true]().normal) @ hide
-  }
+  } @frame title: "Surface Geometry Input"
+  capture_attribute_3 = CaptureAttribute(
+    switch_4,
+    Value: Normal[legacy_corner_normals: true]().normal) @look hide @frame title: "Smooth Normals"
   group_3 = get_attachment_surface(menu_switch.output)
-  "Sample Attachment UV" {
-    sample_nearest_surface = SampleNearestSurface[FLOAT_VECTOR](
-      switch_4,
-      value: group_3.surface_uv_map,
-      sample_position: curve_root().root_position)
-  }
+  sample_nearest_surface = SampleNearestSurface[FLOAT_VECTOR](
+    switch_4,
+    value: group_3.surface_uv_map,
+    sample_position: curve_root().root_position) @frame title: "Sample Attachment UV"
   capture_attribute_2 = CaptureAttribute[CURVE](
     menu_switch.output,
     selection: boolean_math,
     "New Attachment UV": sample_nearest_surface.value)
-  "Sample Surface" {
-    sample_uvsurface_2 = SampleUVSurface[FLOAT_VECTOR](
-      capture_attribute_3.geometry,
-      value: capture_attribute_3.value,
-      uv_map: group_3.surface_uv_map,
-      sample_uv: NamedAttribute[FLOAT_VECTOR](name: "surface_uv_coordinate").attribute) @ hide
-  }
+  sample_uvsurface_2 = SampleUVSurface[FLOAT_VECTOR](
+    capture_attribute_3.geometry,
+    value: capture_attribute_3.value,
+    uv_map: group_3.surface_uv_map,
+    sample_uv: NamedAttribute[FLOAT_VECTOR](
+      name: "surface_uv_coordinate").attribute) @look hide @frame title: "Sample Surface"
   switch_8 = named_attribute_2.exists ? named_attribute_2.attribute : sample_uvsurface_2.value
   switch_9 = capture_attribute_2.selection
     ? capture_attribute_2.new_attachment_uv
     : named_attribute_3.attribute
-  "Write Data" {
-    switch_2 = compare
-      ? NamedAttribute[FLOAT_VECTOR](name: "surface_uv_coordinate").attribute
-      : switch_9
-  }
-  "Sample Surface" .. {
+  switch_2 = compare
+    ? NamedAttribute[FLOAT_VECTOR](name: "surface_uv_coordinate").attribute
+    : switch_9 @frame title: "Write Data"
+  {
     sample_uvsurface = SampleUVSurface[FLOAT_VECTOR](
       capture_attribute_3.geometry,
       value: Position(),
       uv_map: group_3.surface_uv_map,
-      sample_uv: switch_9) @ hide
+      sample_uv: switch_9) @look hide
     sample_uvsurface_3 = SampleUVSurface[FLOAT_VECTOR](
       capture_attribute_3.geometry,
       value: capture_attribute_3.value,
       uv_map: group_3.surface_uv_map,
-      sample_uv: switch_9) @ hide
-  }
+      sample_uv: switch_9) @look hide
+  } @frame title: "Sample Surface", continues
   capture_attribute = CaptureAttribute[CURVE](
     capture_attribute_2.geometry,
     "New Surface Normal": sample_uvsurface_3.value)
-  "Write Data" .. {
-    switch_3 = compare
-      ? NamedAttribute[FLOAT_VECTOR](name: "surface_normal").attribute
-      : capture_attribute.new_surface_normal
-  }
-  "Calculate New Position" .. {
-    "Align to Normal" .. {
+  switch_3 = compare
+    ? NamedAttribute[FLOAT_VECTOR](name: "surface_normal").attribute
+    : capture_attribute.new_surface_normal @frame title: "Write Data", continues
+  {
+    {
       evaluate_on_domain_2 = EvaluateOnDomain[CURVE, QUATERNION](
-        value: AlignRotationToVector(vector: sample_uvsurface_3.value)) @ hide
-      "Sample from Guide" .. {
-        sample_index_2 = SampleIndex[FLOAT_VECTOR, CURVE](
-          capture_attribute_3.geometry,
-          value: sample_uvsurface_3.value,
-          index: named_attribute.attribute) @ hide
-      }
-      "Optimize" {
-        switch_6 = sample_index ? switch_8 : sample_index_2 @ hide
-      }
+        value: AlignRotationToVector(vector: sample_uvsurface_3.value)) @look hide
+      sample_index_2 = SampleIndex[FLOAT_VECTOR, CURVE](
+        capture_attribute_3.geometry,
+        value: sample_uvsurface_3.value,
+        index: named_attribute.attribute) @look hide @frame title: "Sample from Guide", continues
+      switch_6 = sample_index ? switch_8 : sample_index_2 @look hide @frame title: "Optimize"
       evaluate_on_domain = EvaluateOnDomain[CURVE, QUATERNION](
-        value: AlignRotationToVector(vector: switch_6)) @ hide
+        value: AlignRotationToVector(vector: switch_6)) @look hide
       rotate_vector = RotateVector(
         vector: named_attribute.exists
           ? RotateVector(vector: vector_math, rotation: evaluate_on_domain)
           : vector_math,
         rotation: InvertRotation(rotation: evaluate_on_domain_2))
-    }
+    } @frame title: "Align to Normal", continues
     vector_math_2 = (EvaluateOnDomain[CURVE, FLOAT_VECTOR](
           value: sample_uvsurface.value - group.root_position)
         + (align_to_surface_normal ? rotate_vector : vector_math)
         - (Position() - group.root_position))
       * switch_5
-  }
+  } @frame title: "Calculate New Position", continues
   switch_7 = snap_to_surface
     ? SetPosition(capture_attribute.geometry, offset: vector_math_2)
     : capture_attribute.geometry
-  "Write Data" .. {
-    switch = compare
-      ? menu_switch.output
-      : StoreNamedAttribute[FLOAT_VECTOR, CURVE](
-        use_existing_attachment
-          ? StoreNamedAttribute[FLOAT2, CURVE](
-            switch_7,
-            name: "surface_uv_coordinate",
-            value: switch_9)
-          : switch_7,
-        name: "surface_normal",
-        value: capture_attribute.new_surface_normal)
-  }
+  switch = compare
+    ? menu_switch.output
+    : StoreNamedAttribute[FLOAT_VECTOR, CURVE](
+      use_existing_attachment
+        ? StoreNamedAttribute[FLOAT2, CURVE](
+          switch_7,
+          name: "surface_uv_coordinate",
+          value: switch_9)
+        : switch_7,
+      name: "surface_normal",
+      value: capture_attribute.new_surface_normal) @frame title: "Write Data", continues
   return (Geometry: switch, "Surface UV Coordinate": switch_2, "Surface Normal": switch_3)
 }

@@ -7,39 +7,39 @@
  "groups": {
   ".shape_range": {
    "status": "ok",
-   "text": "000038f58ee76492"
+   "text": "88063eaf97112dee"
   },
   "Attach Hair Curves to Surface": {
    "status": "ok",
-   "text": "f558087eaa7cabdf"
+   "text": "c972ee687f95fbf7"
   },
   "Attachment Info": {
    "status": "ok",
-   "text": "91bcc37f81c261df"
+   "text": "bb984851739fefbf"
   },
   "Blend Hair Curves": {
    "status": "ok",
-   "text": "6232e57d9cd8f885"
+   "text": "4d23a7c946c8b286"
   },
   "Braid Hair Curves": {
    "status": "ok",
-   "text": "07c678ba10a6e6a8"
+   "text": "4ee3865cd1bda422"
   },
   "Clump Hair Curves": {
    "status": "ok",
-   "text": "90e138afa2e0e440"
+   "text": "cd3fe9b3226e876b"
   },
   "Create Guide Index Map": {
    "status": "ok",
-   "text": "ece553459eae8910"
+   "text": "dba3dfa000df8644"
   },
   "Curl Hair Curves": {
    "status": "ok",
-   "text": "b03c5bf5018e0d50"
+   "text": "a284fa60aa991ffb"
   },
   "Curve Info": {
    "status": "ok",
-   "text": "c8aa669c97b2fb6e"
+   "text": "f8aa6ca4f986e2cf"
   },
   "Curve Root": {
    "status": "ok",
@@ -47,7 +47,7 @@
   },
   "Curve Segment": {
    "status": "ok",
-   "text": "751ac3f0d0001412"
+   "text": "949996911aeb8fea"
   },
   "Curve Tip": {
    "status": "ok",
@@ -55,19 +55,19 @@
   },
   "Displace Hair Curves": {
    "status": "ok",
-   "text": "6dc8544a9dc33391"
+   "text": "d0b42303ac9e660d"
   },
   "Duplicate Hair Curves": {
    "status": "ok",
-   "text": "1dd00f55e321d433"
+   "text": "3faf74b92b79364d"
   },
   "Frizz Hair Curves": {
    "status": "ok",
-   "text": "f8e800de2fbc669d"
+   "text": "aca3e1ac424944c1"
   },
   "Generate Hair Curves": {
    "status": "ok",
-   "text": "ecd94c9408ef8be9"
+   "text": "ddd26a624753fdcf"
   },
   "Get Attachment Surface": {
    "status": "ok",
@@ -83,18 +83,18 @@
   },
   "Hair Curves Noise": {
    "status": "ok",
-   "text": "f8390095d62ba9e4"
+   "text": "be4310235836cc1f"
   },
   "Interpolate Hair Curves": {
    "status": "ok",
-   "text": "67e6bfbcbf3e753e",
+   "text": "fa8aa9c9f068c9c8",
    "warnings": [
     "frame 'Frame.002' is split: its nodes depend on nodes of another frame that depend on them"
    ]
   },
   "Redistribute Curve Points": {
    "status": "ok",
-   "text": "f9b0cc2103e4f1ef"
+   "text": "9887092a94c63270"
   },
   "Rest Surface": {
    "status": "ok",
@@ -102,30 +102,30 @@
   },
   "Restore Curve Segment Length": {
    "status": "ok",
-   "text": "10c7b9c2dcb604c3"
+   "text": "f9b7e8d4e0018185"
   },
   "Roll Hair Curves": {
    "status": "ok",
-   "text": "f24d0a89df573dd4",
+   "text": "727136f123a2607d",
    "warnings": [
     "frame 'Optimization' is split: its nodes depend on nodes of another frame that depend on them"
    ]
   },
   "Rotate Hair Curves": {
    "status": "ok",
-   "text": "0db313b127effb8e"
+   "text": "ec929f94f1f22dcb"
   },
   "Set Attachment Surface": {
    "status": "ok",
-   "text": "92da6e1e3ee86aff"
+   "text": "9c8cc12eb747dd79"
   },
   "Set Hair Curve Profile": {
    "status": "ok",
-   "text": "55698e25e6027a84"
+   "text": "58303bbeeeaedebd"
   },
   "Shrinkwrap Hair Curves": {
    "status": "ok",
-   "text": "70461af3eca4a8f2",
+   "text": "02cac43219650b8e",
    "warnings": [
     "frame 'Frame.003' is split: its nodes depend on nodes of another frame that depend on them",
     "frame 'Frame.004' is split: its nodes depend on nodes of another frame that depend on them"
@@ -133,21 +133,21 @@
   },
   "Smooth Hair Curves": {
    "status": "ok",
-   "text": "ee211be76e7b2d82",
+   "text": "05df98794121aa53",
    "warnings": [
     "frame 'Optimization' is split: its nodes depend on nodes of another frame that depend on them"
    ]
   },
   "Straighten Hair Curves": {
    "status": "ok",
-   "text": "a2ff2e688a1253fa",
+   "text": "6ce52927535ca844",
    "warnings": [
     "frame 'Optimization' is split: its nodes depend on nodes of another frame that depend on them"
    ]
   },
   "Trim Hair Curves": {
    "status": "ok",
-   "text": "9cc40c1244f659ee"
+   "text": "dda492d5dff8140c"
   }
  }
 }

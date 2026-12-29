@@ -14,9 +14,7 @@ geometry graph "Face Corner Angle"() -> (
   evaluate_on_domain = EvaluateOnDomain[FACE, FLOAT_VECTOR](value: Normal().true_normal)
   math = sign((vector_math × vector_math_2) ⋅ evaluate_on_domain)
   math_2 = acos(vector_math ⋅ vector_math_2)
-  "angle" {
-    switch = math > 0.0 ? 6.2831855 - math_2 : math_2
-  }
+  switch = math > 0.0 ? 6.2831855 - math_2 : math_2 @frame title: "angle"
   return (
     "Corner Angle": EvaluateOnDomain[CORNER](value: switch),
     Bisector: EvaluateOnDomain[CORNER, FLOAT_VECTOR](

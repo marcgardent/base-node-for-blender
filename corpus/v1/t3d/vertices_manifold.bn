@@ -3,9 +3,10 @@ geometry(is_modifier: false) graph "Vertices Manifold"(
     Menu: Menu(optional_label: true) = Triangles,
     "Group ID": Int(hide_value: true)
 ) -> (Mesh: Geometry) {
-  {
-    sample_index = SampleIndex[FLOAT_VECTOR, clamp: true](Mesh, value: Position(), index: Index())
-  }
+  sample_index = SampleIndex[FLOAT_VECTOR, clamp: true](
+    Mesh,
+    value: Position(),
+    index: Index()) @frame
   {
     mesh_to_curve = MeshToCurve(Mesh)
     set_position = MenuSwitch(
@@ -14,8 +15,6 @@ geometry(is_modifier: false) graph "Vertices Manifold"(
         "N-gons": FillCurve(mesh_to_curve, group_id: group_id, mode: "N-gons")).output
       |> SetPosition(position: sample_index)
   }
-  {
-    delete_geometry = DeleteGeometry(set_position, selection: EdgeNeighbors() == 0)
-  }
+  delete_geometry = DeleteGeometry(set_position, selection: EdgeNeighbors() == 0) @frame
   return (Mesh: delete_geometry)
 }

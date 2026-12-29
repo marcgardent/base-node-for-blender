@@ -88,19 +88,18 @@ geometry graph "Split to Centred Instances"(
 ) -> (Instances: Geometry(description: "The points that have been split into their instances")) {
   Centroid = Centroid(selection: Selection, group_id: group_id)
   capture_attribute = CaptureAttribute(Geometry, Centroid: Centroid)
-  "Get first point in each group, to be sampled by instance" {
-    sample_index = capture_attribute.geometry
-      |> separate_first_point(group_id: group_id)
-      |> SampleIndex[FLOAT_VECTOR](value: capture_attribute.centroid, index: Index())
-  }
-  "Centres each group on world origin" {
-    set_position = SetPosition(capture_attribute.geometry, offset: -capture_attribute.centroid)
-  }
-  "Split to Instances and return to original positon" {
-    set_position_2 = set_position
-      |> SplitToInstances(group_id: group_id).instances
-      |> SetPosition(offset: sample_index)
-  }
+  sample_index = capture_attribute.geometry
+    |> separate_first_point(group_id: group_id)
+    |> SampleIndex[FLOAT_VECTOR](
+      value: capture_attribute.centroid,
+      index: Index()) @frame title: "Get first point in each group, to be sampled by instance"
+  set_position = SetPosition(
+    capture_attribute.geometry,
+    offset: -capture_attribute.centroid) @frame title: "Centres each group on world origin"
+  set_position_2 = set_position
+    |> SplitToInstances(group_id: group_id).instances
+    |> SetPosition(
+      offset: sample_index) @frame title: "Split to Instances and return to original positon"
   return (Instances: set_position_2)
 }
 
@@ -127,20 +126,20 @@ geometry(is_modifier: false) graph "Assembly Instance"(
           description: "Amount of mixing between the A and B inputs") = 1.0 in 0.0..1.0
     }
 ) -> (Instances: Geometry, chain_id: Int) {
-  "Select required assemblies" {
-    separate_geometry = ObjectInfo(object: data_object).geometry
-      |> SeparateGeometry(selection: assembly_id == assembly_id() and Selection)
-  }
+  separate_geometry = ObjectInfo(object: data_object).geometry
+    |> SeparateGeometry(
+      selection: assembly_id == assembly_id()
+        and Selection) @frame title: "Select required assemblies"
   {
     group = chain_id()
     group_2 = split_to_centred_instances(Geometry, group_id: group)
   }
-  "Mix Transform values" {
+  {
     separate_transform = SeparateTransform(
       transform: NamedAttribute[FLOAT4X4](name: "transform").attribute)
     mix = Mix[ROTATION](factor: Rotation, b: separate_transform.rotation)
     mix_2 = Mix[VECTOR](factor: Position, b: separate_transform.translation)
-  }
+  } @frame title: "Mix Transform values"
   capture_attribute = CaptureAttribute(
     separate_geometry.selection,
     Position: mix_2,

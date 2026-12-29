@@ -15,14 +15,13 @@ geometry graph "Inset Faces"(
     "Outer Face": Bool(attribute_domain: FACE),
     "Unselected Face": Bool(attribute_domain: FACE)
 ) {
-  {
-    capture_attribute = CaptureAttribute[FACE](
-      Mesh,
-      Normal: Normal[legacy_corner_normals: true]().normal)
-  }
-  {
-    extrude_mesh = ExtrudeMesh(capture_attribute.geometry, selection: Selection, offset_scale: 0.0)
-  }
+  capture_attribute = CaptureAttribute[FACE](
+    Mesh,
+    Normal: Normal[legacy_corner_normals: true]().normal) @frame
+  extrude_mesh = ExtrudeMesh(
+    capture_attribute.geometry,
+    selection: Selection,
+    offset_scale: 0.0) @frame
   {
     edge_vertices = EdgeVertices()
     evaluate_on_domain = EvaluateOnDomain[EDGE, FLOAT_VECTOR](
@@ -35,27 +34,19 @@ geometry graph "Inset Faces"(
             - 1.5707964)
         * Inset)
   }
-  {
-    boolean_math = not EvaluateOnDomain[FACE, BOOLEAN](value: Selection)
-  }
-  {
-    menu_switch = MenuSwitch(
-      menu: Menu,
-      Relative: ScaleElements(extrude_mesh.mesh, selection: extrude_mesh.top, scale: 1.0 - Inset),
-      Even: SetPosition(extrude_mesh.mesh, selection: extrude_mesh.top, offset: vector_math))
-  }
-  {
-    set_position = SetPosition(
-      menu_switch.output,
-      selection: extrude_mesh.top,
-      offset: capture_attribute.normal * Depth)
-  }
-  {
-    delete_geometry = DeleteGeometry[FACE](
-      set_position,
-      selection: boolean_math and delete_umselected
-        or (delete_inner_face and extrude_mesh.top or delete_outer_face and extrude_mesh.side))
-  }
+  boolean_math = not EvaluateOnDomain[FACE, BOOLEAN](value: Selection) @frame
+  menu_switch = MenuSwitch(
+    menu: Menu,
+    Relative: ScaleElements(extrude_mesh.mesh, selection: extrude_mesh.top, scale: 1.0 - Inset),
+    Even: SetPosition(extrude_mesh.mesh, selection: extrude_mesh.top, offset: vector_math)) @frame
+  set_position = SetPosition(
+    menu_switch.output,
+    selection: extrude_mesh.top,
+    offset: capture_attribute.normal * Depth) @frame
+  delete_geometry = DeleteGeometry[FACE](
+    set_position,
+    selection: boolean_math and delete_umselected
+      or (delete_inner_face and extrude_mesh.top or delete_outer_face and extrude_mesh.side)) @frame
   return (
     Mesh: delete_geometry,
     "Inner Face": extrude_mesh.top,

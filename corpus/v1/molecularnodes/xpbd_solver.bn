@@ -13,7 +13,7 @@ geometry graph "XPBD Solver"(
           optional_label: true)
     }
 ) -> (World: Bundle) {
-  "Evaluate substeps one at a time" {
+  {
     math = 1.0 / Substeps
     repeat_output = repeat(Substeps, World: World) -> {
       math_2 = iteration * math
@@ -28,19 +28,17 @@ geometry graph "XPBD Solver"(
         begin: math_2,
         end: math_2 + math)
     }
-  }
-  "Evaluate all substeps at once" {
-    xpbdsolver = XPBDSolver(
-      world: World,
-      delta_time: delta_time,
-      filter: Filter,
-      simulation_to_world: simulation_to_world,
-      substeps: Substeps,
-      constraint_iterations: constraint_iterations,
-      solver_path: solver_output_path)
-  }
-  "The result of approaches should be equal" {
-    switch = Switch[BUNDLE](false_: xpbdsolver, true_: repeat_output)
-  }
+  } @frame title: "Evaluate substeps one at a time"
+  xpbdsolver = XPBDSolver(
+    world: World,
+    delta_time: delta_time,
+    filter: Filter,
+    simulation_to_world: simulation_to_world,
+    substeps: Substeps,
+    constraint_iterations: constraint_iterations,
+    solver_path: solver_output_path) @frame title: "Evaluate all substeps at once"
+  switch = Switch[BUNDLE](
+    false_: xpbdsolver,
+    true_: repeat_output) @frame title: "The result of approaches should be equal"
   return (World: switch)
 }

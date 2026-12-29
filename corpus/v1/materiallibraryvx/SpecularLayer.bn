@@ -14,8 +14,11 @@ shader graph "PBR.Fresnel"(
   mix = Mix[RGBA](
     factor: pow(LayerWeight(normal: Normal).facing, fresnel_power),
     a: f_0,
-    b: (1.0, 1.0, 1.0, 1.0)) @ hide
-  mix_2 = Mix[RGBA](factor: math_root(value: Roughness, root: fresnel_power), a: mix, b: f_0) @ hide
+    b: (1.0, 1.0, 1.0, 1.0)) @look hide
+  mix_2 = Mix[RGBA](
+    factor: math_root(value: Roughness, root: fresnel_power),
+    a: mix,
+    b: f_0) @look hide
   return (Output: mix_2)
 }
 
@@ -30,6 +33,6 @@ shader graph SpecularLayer(
     b: GlossyBSDF[GGX](
       color: (1.0, 1.0, 1.0, 1.0),
       roughness: pow(Roughness, 0.5),
-      normal: Normal)) @ hide
+      normal: Normal)) @look hide
   return mix_shader
 }

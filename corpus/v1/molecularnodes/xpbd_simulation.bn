@@ -99,7 +99,7 @@ geometry graph "Evaluate Custom Effectors"(
     Stage: String(force_non_field: true, optional_label: true, structure_type: SINGLE),
     "To World Transform": Matrix(force_non_field: true, structure_type: SINGLE)
 ) -> (World: Bundle) {
-  "Evaluate Geometry Effectors" {
+  {
     get_nested_bundle_paths = GetNestedBundlePaths(
       bundle: World,
       mode: "Bundle Type",
@@ -131,8 +131,8 @@ geometry graph "Evaluate Custom Effectors"(
         ? for_each_sim_geometry(world: World, closure: closure_output)
         : World
     }
-  }
-  "Evaluate World Effectors" {
+  } @frame title: "Evaluate Geometry Effectors"
+  {
     get_nested_bundle_paths_2 = GetNestedBundlePaths(
       bundle: repeat_output,
       mode: "Bundle Type",
@@ -153,12 +153,12 @@ geometry graph "Evaluate Custom Effectors"(
           "To World Transform": to_world_transform) -> (World: Bundle(structure_type: SINGLE))
         : World
     }
-  }
+  } @frame title: "Evaluate World Effectors"
   return (World: repeat_output_2)
 }
 
 geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) {
-  "Pin Position Constraint" {
+  {
     closure_output = graph(
       Geometry: Geometry,
       Effector: Bundle,
@@ -187,8 +187,8 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string,
       closure: closure_output)
-  }
-  "Pin Rotation Constraint" {
+  } @frame title: "Pin Position Constraint"
+  {
     closure_output_2 = graph(
       Geometry: Geometry,
       Effector: Bundle,
@@ -217,8 +217,8 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string_2,
       closure: closure_output_2)
-  }
-  "Damping" {
+  } @frame title: "Pin Rotation Constraint"
+  {
     closure_output_3 = graph(
       Geometry: Geometry,
       Effector: Bundle,
@@ -243,8 +243,8 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string_3,
       closure: closure_output_3)
-  }
-  "Edge Length Constraint" {
+  } @frame title: "Damping"
+  {
     closure_output_4 = graph(
       Geometry: Geometry,
       Effector: Bundle,
@@ -268,8 +268,8 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string_4,
       closure: closure_output_4)
-  }
-  "Rod Stretch Shear Constraint" {
+  } @frame title: "Edge Length Constraint"
+  {
     closure_output_5 = graph(
       Geometry: Geometry,
       Effector: Bundle,
@@ -293,8 +293,8 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string_5,
       closure: closure_output_5)
-  }
-  "Rod Bend Twist Constraint" {
+  } @frame title: "Rod Stretch Shear Constraint"
+  {
     closure_output_6 = graph(
       Geometry: Geometry,
       Effector: Bundle,
@@ -319,8 +319,8 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string_6,
       closure: closure_output_6)
-  }
-  "Cross Edge Length Constraint" {
+  } @frame title: "Rod Bend Twist Constraint"
+  {
     closure_output_7 = graph(
       Geometry: Geometry,
       Effector: Bundle,
@@ -344,7 +344,7 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string_7,
       closure: closure_output_7)
-  }
+  } @frame title: "Cross Edge Length Constraint"
   combine_bundle_8 = CombineBundle(
     "Pin Position": combine_bundle,
     "Pin Rotation": combine_bundle_2,
@@ -358,45 +358,43 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
     mode: "Bundle Type",
     bundle_type: "Blender.FieldPreEvaluation")
   list_length = ListLength[STRING](list: get_nested_bundle_paths)
-  "For each geomery > for each effector type > for each effector" {
-    closure_output_8 = graph(
-      World: Bundle(structure_type: SINGLE),
-      Geometry: Geometry(structure_type: SINGLE),
-      Path: String(structure_type: SINGLE)
-    ) -> (World: Bundle(structure_type: SINGLE), Geometry: Geometry(structure_type: SINGLE)) {
-      repeat_output = repeat(list_length, Geometry: Geometry) -> {
-        separate_bundle_8 = SeparateBundle(
-          GetBundleItem[BUNDLE](
-            bundle: combine_bundle_8,
-            path: GetListItem[STRING](
-              list: get_nested_bundle_paths,
-              index: iteration)).item) -> (effector_type: String, closure: Closure)
-        get_nested_bundle_paths_2 = GetNestedBundlePaths(
-          bundle: World,
-          mode: "Bundle Type",
-          bundle_type: separate_bundle_8.effector_type)
-        repeat_output_2 = repeat(
-          ListLength[STRING](list: get_nested_bundle_paths_2),
-          Geometry: Geometry) -> {
-          get_list_item = GetListItem[STRING](list: get_nested_bundle_paths_2, index: iteration)
-          get_bundle_item = GetBundleItem[BUNDLE](bundle: World, path: get_list_item)
-          return is_effector_for_geometry(
-              effector: get_bundle_item.item,
-              effector_path: get_list_item,
-              geometry: Geometry,
-              geometry_path: Path)
-            ? EvaluateClosure(
-              separate_bundle_8.closure,
-              Geometry: Geometry,
-              Effector: get_bundle_item.item,
-              "Effector Path": get_list_item) -> Geometry
-            : Geometry
-        }
-        return repeat_output_2
+  closure_output_8 = graph(
+    World: Bundle(structure_type: SINGLE),
+    Geometry: Geometry(structure_type: SINGLE),
+    Path: String(structure_type: SINGLE)
+  ) -> (World: Bundle(structure_type: SINGLE), Geometry: Geometry(structure_type: SINGLE)) {
+    repeat_output = repeat(list_length, Geometry: Geometry) -> {
+      separate_bundle_8 = SeparateBundle(
+        GetBundleItem[BUNDLE](
+          bundle: combine_bundle_8,
+          path: GetListItem[STRING](
+            list: get_nested_bundle_paths,
+            index: iteration)).item) -> (effector_type: String, closure: Closure)
+      get_nested_bundle_paths_2 = GetNestedBundlePaths(
+        bundle: World,
+        mode: "Bundle Type",
+        bundle_type: separate_bundle_8.effector_type)
+      repeat_output_2 = repeat(
+        ListLength[STRING](list: get_nested_bundle_paths_2),
+        Geometry: Geometry) -> {
+        get_list_item = GetListItem[STRING](list: get_nested_bundle_paths_2, index: iteration)
+        get_bundle_item = GetBundleItem[BUNDLE](bundle: World, path: get_list_item)
+        return is_effector_for_geometry(
+            effector: get_bundle_item.item,
+            effector_path: get_list_item,
+            geometry: Geometry,
+            geometry_path: Path)
+          ? EvaluateClosure(
+            separate_bundle_8.closure,
+            Geometry: Geometry,
+            Effector: get_bundle_item.item,
+            "Effector Path": get_list_item) -> Geometry
+          : Geometry
       }
-      return (World: World, Geometry: repeat_output)
+      return repeat_output_2
     }
-  }
+    return (World: World, Geometry: repeat_output)
+  } @frame title: "For each geomery > for each effector type > for each effector"
   return (World: for_each_sim_geometry(world: World, closure: closure_output_8))
 }
 
@@ -532,7 +530,7 @@ geometry graph "For Each Typed Bundle"(
 }
 
 geometry graph "Simplify Cached Collider Info"(World: Bundle) -> (World: Bundle) {
-  "Delete points when the collider doens't deform" {
+  {
     closure_output = graph(
       World: Bundle,
       Item: Bundle,
@@ -553,7 +551,7 @@ geometry graph "Simplify Cached Collider Info"(World: Bundle) -> (World: Bundle)
       world: World,
       type: "Blender.Collider.Mesh",
       closure: closure_output)
-  }
+  } @frame title: "Delete points when the collider doens't deform"
   return (World: group)
 }
 
@@ -572,7 +570,7 @@ geometry graph "XPBD Solver"(
           optional_label: true)
     }
 ) -> (World: Bundle) {
-  "Evaluate substeps one at a time" {
+  {
     math = 1.0 / Substeps
     repeat_output = repeat(Substeps, World: World) -> {
       math_2 = iteration * math
@@ -587,20 +585,18 @@ geometry graph "XPBD Solver"(
         begin: math_2,
         end: math_2 + math)
     }
-  }
-  "Evaluate all substeps at once" {
-    xpbdsolver = XPBDSolver(
-      world: World,
-      delta_time: delta_time,
-      filter: Filter,
-      simulation_to_world: simulation_to_world,
-      substeps: Substeps,
-      constraint_iterations: constraint_iterations,
-      solver_path: solver_output_path)
-  }
-  "The result of approaches should be equal" {
-    switch = Switch[BUNDLE](false_: xpbdsolver, true_: repeat_output)
-  }
+  } @frame title: "Evaluate substeps one at a time"
+  xpbdsolver = XPBDSolver(
+    world: World,
+    delta_time: delta_time,
+    filter: Filter,
+    simulation_to_world: simulation_to_world,
+    substeps: Substeps,
+    constraint_iterations: constraint_iterations,
+    solver_path: solver_output_path) @frame title: "Evaluate all substeps at once"
+  switch = Switch[BUNDLE](
+    false_: xpbdsolver,
+    true_: repeat_output) @frame title: "The result of approaches should be equal"
   return (World: switch)
 }
 

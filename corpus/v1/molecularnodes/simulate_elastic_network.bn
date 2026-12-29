@@ -57,13 +57,11 @@ geometry graph "XPBD Init"(
     Drag: Float = 10.0 in -10000.0..10000.0,
     deltaT: Float(force_non_field: true, structure_type: SINGLE) = 1.0 in -10000.0..10000.0
 ) -> Geometry {
-  "New Forces" {
-    vector_math = Force * deltaT * inverse_mass().w
-  }
-  "Drag Force" {
+  vector_math = Force * deltaT * inverse_mass().w @frame title: "New Forces"
+  {
     Velocity = Velocity()
     vector_math_2 = Velocity * Clamp(value: 1.0 - Drag * deltaT)
-  }
+  } @frame title: "Drag Force"
   return Geometry
     |> StoreNamedAttribute[FLOAT_VECTOR](name: "p_i", value: Position())
     |> StoreNamedAttribute[FLOAT_VECTOR](name: "velocity", value: vector_math_2 + vector_math)
@@ -106,9 +104,8 @@ geometry graph "Edge Info"(
 ) {
   edge_vertices = EdgeVertices()
   edges_of_vertex = EdgesOfVertex(vertex_index: vertex_index, sort_index: edge_index)
-  "Check edge exists, or return index -1 and (0, 0, 0) vector" {
-    compare = edge_index < edges_of_vertex.total
-  }
+  compare = edge_index < edges_of_vertex.total @frame(
+    title: "Check edge exists, or return index -1 and (0, 0, 0) vector")
   math = EvaluateAtIndex[EDGE, INT](
       value: edge_vertices.vertex_index_1 + edge_vertices.vertex_index_2,
       index: edges_of_vertex.edge_index)

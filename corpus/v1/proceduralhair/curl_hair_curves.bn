@@ -14,23 +14,23 @@ geometry(is_modifier: true, show_modifier_manage_panel: false) graph "Create Gui
     "Guide Index": Int(attribute_domain: CURVE),
     "Guide Selection": Bool(attribute_domain: CURVE)
 ) {
-  "Input Guide Geometry Points" {
+  {
     separate_components = SeparateComponents(Guides)
     join_geometry = MeshToPoints(separate_components.mesh)
       + separate_components.point_cloud
       + CurveToPoints(separate_components.curve, count: 1).points
-  }
-  "Ensure Data on Input Points" {
-    domain_size = DomainSize[POINTCLOUD](join_geometry) @ hide
+  } @frame title: "Input Guide Geometry Points"
+  {
+    domain_size = DomainSize[POINTCLOUD](join_geometry) @look hide
     compare = domain_size > 0
     capture_attribute_5 = CaptureAttribute(join_geometry, Value: guide_mask)
-  }
+  } @frame title: "Ensure Data on Input Points"
   get_geometry_component = GetGeometryComponent(Geometry, type: Curve)
   capture_attribute = CaptureAttribute[CURVE](get_geometry_component.component, Value: guide_mask)
   capture_attribute_2 = CaptureAttribute[CURVE](capture_attribute.geometry, Value: group_id)
   capture_attribute_3 = CaptureAttribute[CURVE](capture_attribute_2.geometry, Value: Index())
   curve_to_points = CurveToPoints(capture_attribute_3.geometry, count: 1)
-  "Ensure Data on Input Points" .. {
+  {
     capture_attribute_4 = CaptureAttribute(
       capture_attribute_5.geometry,
       Value: SampleIndex[INT](
@@ -41,73 +41,64 @@ geometry(is_modifier: true, show_modifier_manage_panel: false) graph "Create Gui
     integer_math = IntegerMath[ADD](
       Value: capture_attribute_4.value,
       Value_001: capture_attribute_2.value)
-  }
-  "Switch Guide Input" {
-    switch_2 = compare ? capture_attribute_4.geometry : curve_to_points.points
-  }
-  "Isolate Guide Points" {
-    "Merge by Distance" {
-      "Optimization" {
-        compare_3 = guide_distance > 0.0
-      }
-    }
-    "Scramble Indices to Randomize Point Clustering" {
+  } @frame title: "Ensure Data on Input Points", continues
+  switch_2 = compare
+    ? capture_attribute_4.geometry
+    : curve_to_points.points @frame title: "Switch Guide Input"
+  {
+    {
+      compare_3 = guide_distance > 0.0 @frame title: "Optimization"
+    } @frame title: "Merge by Distance"
+    {
       sort_elements = SortElements(
         switch_2,
         group_id: HashValue(value: Index(), seed: HashValue(value: Seed, seed: 398257)))
-      "Optimization" {
-        switch_3 = Seed == 0 ? switch_2 : sort_elements
-      }
-    }
-    "Merge by Distance" .. {
-      merge_points = MergePoints(
-        switch_3,
+      switch_3 = Seed == 0 ? switch_2 : sort_elements @frame title: "Optimization"
+    } @frame title: "Scramble Indices to Randomize Point Clustering"
+    merge_points = MergePoints(
+      switch_3,
+      selection: compare_3,
+      merge_id: ClusterByDistance(
         selection: compare_3,
-        merge_id: ClusterByDistance(
-          selection: compare_3,
-          group_id: integer_math,
-          distance: guide_distance))
-    }
-    "Delete Guide Points Based on Guide Mask" {
-      delete_geometry = DeleteGeometry(
-        merge_points,
-        selection: RandomValue(seed: HashValue(value: Seed, seed: 568746))
-          > SampleIndex(
-            curve_to_points.points,
-            value: switch,
-            index: SampleNearest(curve_to_points.points)))
-    }
-  }
-  "Sample per Group ID" {
-    "Separate Guide Points Based on Their Group ID" {
+        group_id: integer_math,
+        distance: guide_distance)) @frame title: "Merge by Distance", continues
+    delete_geometry = DeleteGeometry(
+      merge_points,
+      selection: RandomValue(seed: HashValue(value: Seed, seed: 568746))
+        > SampleIndex(
+          curve_to_points.points,
+          value: switch,
+          index: SampleNearest(
+            curve_to_points.points))) @frame title: "Delete Guide Points Based on Guide Mask"
+  } @frame title: "Isolate Guide Points"
+  {
+    {
       bounding_box = BoundingBox(switch_2, use_radius: false)
       vector_math = (4.0, 4.0, 4.0) * (length(bounding_box.max - bounding_box.min) * integer_math)
-    }
+    } @frame title: "Separate Guide Points Based on Their Group ID"
     sample_nearest = delete_geometry
       |> SetPosition(offset: vector_math)
       |> SampleNearest(sample_position: Position() + vector_math)
-  }
-  "Sample Guide Index" {
-    capture_attribute_7 = CaptureAttribute[CURVE](
-      capture_attribute_2.geometry,
-      Value: SampleIndex[INT](
-        curve_to_points.points,
+  } @frame title: "Sample per Group ID"
+  capture_attribute_7 = CaptureAttribute[CURVE](
+    capture_attribute_2.geometry,
+    Value: SampleIndex[INT](
+      curve_to_points.points,
+      value: SampleIndex[INT](
+        delete_geometry,
         value: SampleIndex[INT](
-          delete_geometry,
-          value: SampleIndex[INT](
-            curve_to_points.points,
-            value: capture_attribute_3.value,
-            index: SampleNearest(curve_to_points.points)),
-          index: sample_nearest),
-        index: Index()))
-  }
-  compare_2 = capture_attribute_7.value == Index() @ hide
+          curve_to_points.points,
+          value: capture_attribute_3.value,
+          index: SampleNearest(curve_to_points.points)),
+        index: sample_nearest),
+      index: Index())) @frame title: "Sample Guide Index"
+  compare_2 = capture_attribute_7.value == Index() @look hide
   capture_attribute_6 = capture_attribute_7.geometry
     |> StoreNamedAttribute[INT, CURVE](name: "guide_curve_index", value: capture_attribute_7.value)
     |> CaptureAttribute[CURVE](Value: compare_2)
   separate_geometry = SeparateGeometry[CURVE](
     capture_attribute_6.geometry,
-    selection: capture_attribute_6.value) @ hide
+    selection: capture_attribute_6.value) @look hide
   return (
     Geometry: get_geometry_component.geometry + capture_attribute_6.geometry,
     "Guide Curves": separate_geometry.selection,
@@ -168,11 +159,11 @@ geometry graph "Curve Info"() -> (
       description: "Attachment surface UV coordinates of each curve",
       attribute_domain: CURVE)
 ) {
-  evaluate_on_domain = EvaluateOnDomain[CURVE, INT](value: Index()) @ hide
-  "ID per Curve" {
-    evaluate_on_domain_2 = EvaluateOnDomain[CURVE, INT](
-      value: EvaluateAtIndex[INT](value: ID(), index: curve_root().root_index))
-  }
+  evaluate_on_domain = EvaluateOnDomain[CURVE, INT](value: Index()) @look hide
+  evaluate_on_domain_2 = EvaluateOnDomain[CURVE, INT](
+    value: EvaluateAtIndex[INT](
+      value: ID(),
+      index: curve_root().root_index)) @frame title: "ID per Curve"
   return (
     "Curve Index": evaluate_on_domain,
     "Curve ID": evaluate_on_domain_2,
@@ -195,12 +186,12 @@ geometry graph "Curve Segment"() -> (
   evaluate_on_domain_2 = EvaluateOnDomain[CURVE, BOOLEAN](value: boolean)
   offset_point_in_curve = OffsetPointInCurve(offset: -1)
   switch_4 = offset_point_in_curve.is_valid_offset ? offset_point_in_curve.point_index : Index()
-  switch_3 = evaluate_on_domain_2 ? EvaluateOnDomain[INT](value: switch_4) : 0 @ hide
+  switch_3 = evaluate_on_domain_2 ? EvaluateOnDomain[INT](value: switch_4) : 0 @look hide
   position = Position()
   evaluate_on_domain = EvaluateOnDomain[FLOAT_VECTOR](
     value: position - EvaluateAtIndex[FLOAT_VECTOR](value: position, index: switch_4))
-  switch = evaluate_on_domain_2 ? normalize(evaluate_on_domain) : (0.0, 0.0, 0.0) @ hide
-  switch_2 = evaluate_on_domain_2 ? length(evaluate_on_domain) : 0.0 @ hide
+  switch = evaluate_on_domain_2 ? normalize(evaluate_on_domain) : (0.0, 0.0, 0.0) @look hide
+  switch_2 = evaluate_on_domain_2 ? length(evaluate_on_domain) : 0.0 @look hide
   return ("Segment Length": switch_2, "Segment Direction": switch, "Neighbor Index": switch_3)
 }
 
@@ -239,53 +230,49 @@ geometry(show_modifier_manage_panel: false) graph "Curl Hair Curves"(
           attribute_domain: CURVE)
     }
 ) {
-  "Subdivision" {
-    math = pow(2.0, Subdivision) @ hide
-    math_2 = math - 1.0 @ hide
-  }
   {
-    math_3 = pow(
-      MapRange[SMOOTHERSTEP](
-        value: SplineParameter().factor,
-        from_min: -1e-05,
-        from_max: curl_start),
-      0.5)
-  }
-  "Curl Radius" {
-    math_5 = Radius
-      * MapRange(value: SplineParameter().factor, to_min: factor_start, to_max: factor_end)
-  }
-  "Phase" {
-    "Phase (Base)" {
-      math_6 = Frequency * 3.0 @ hide
+    math = pow(2.0, Subdivision) @look hide
+    math_2 = math - 1.0 @look hide
+  } @frame title: "Subdivision"
+  math_3 = pow(
+    MapRange[SMOOTHERSTEP](value: SplineParameter().factor, from_min: -1e-05, from_max: curl_start),
+    0.5) @frame
+  math_5 = Radius
+    * MapRange(
+      value: SplineParameter().factor,
+      to_min: factor_start,
+      to_max: factor_end) @frame title: "Curl Radius"
+  {
+    {
+      math_6 = Frequency * 3.0 @look hide
       accumulate_field = AccumulateField(
         value: curve_segment().segment_length * math_6,
         group_id: CurveOfPoint().curve_index)
-    }
+    } @frame title: "Phase (Base)"
     hash_value = HashValue(value: Seed, seed: 91487)
-    "Random per Curve" {
-      random_value = RandomValue(id: curve_info().curve_id, seed: hash_value) @ hide
-      evaluate_on_domain_2 = EvaluateOnDomain[CURVE](value: random_value * random_offset) @ hide
-    }
-  }
-  "Guide Map Fallback" {
+    {
+      random_value = RandomValue(id: curve_info().curve_id, seed: hash_value) @look hide
+      evaluate_on_domain_2 = EvaluateOnDomain[CURVE](value: random_value * random_offset) @look hide
+    } @frame title: "Random per Curve"
+  } @frame title: "Phase"
+  {
     named_attribute = NamedAttribute[INT](name: "guide_curve_index")
-    accumulate_field_2 = AccumulateField[INT](value: named_attribute.exists) @ hide
+    accumulate_field_2 = AccumulateField[INT](value: named_attribute.exists) @look hide
     compare_2 = guide_index != -987654
-  }
+  } @frame title: "Guide Map Fallback"
   get_geometry_component = GetGeometryComponent(Geometry, type: Curve)
-  "Optimization" {
+  {
     capture_attribute_3 = CaptureAttribute[CURVE](
       get_geometry_component.component,
       Value: SplineResolution())
     set_spline_type = SetSplineType(capture_attribute_3.geometry)
-  }
-  "Guide Map Fallback" .. {
-    sample_index = SampleIndex[INT](set_spline_type, value: accumulate_field_2.total) @ hide
-    compare = sample_index > 0 @ hide
+  } @frame title: "Optimization"
+  {
+    sample_index = SampleIndex[INT](set_spline_type, value: accumulate_field_2.total) @look hide
+    compare = sample_index > 0 @look hide
     sample_index_2 = SampleIndex[BOOLEAN, CURVE](
       set_spline_type,
-      value: AccumulateField[INT, CURVE](value: compare_2).total) @ hide
+      value: AccumulateField[INT, CURVE](value: compare_2).total) @look hide
     capture_attribute_4 = CaptureAttribute[CURVE](
       nimply(compare and existing_guide_map, sample_index_2)
         ? set_spline_type
@@ -295,53 +282,51 @@ geometry(show_modifier_manage_panel: false) graph "Curl Hair Curves"(
           guide_mask: guide_mask,
           seed: guide_map_seed).geometry,
       Value: compare_2 ? guide_index : named_attribute.attribute)
-  }
-  "Subdivision" .. {
-    subdivide_curve = SubdivideCurve(capture_attribute_4.geometry, cuts: math_2)
-  }
+  } @frame title: "Guide Map Fallback", continues
+  subdivide_curve = SubdivideCurve(
+    capture_attribute_4.geometry,
+    cuts: math_2) @frame title: "Subdivision", continues
   sample_curve = SampleCurve[LENGTH](
     capture_attribute_4.geometry,
     length: SplineParameter().length,
     curve_index: capture_attribute_4.value)
   {
-    vector_math_5 = sample_curve.tangent × sample_curve.normal @ hide
-    vector_math_7 = sample_curve.position - Position() @ hide
+    vector_math_5 = sample_curve.tangent × sample_curve.normal @look hide
+    vector_math_7 = sample_curve.position - Position() @look hide
   }
-  "Phase" .. {
-    "Random per Guide" {
-      evaluate_on_domain = EvaluateOnDomain[CURVE](
-        value: RandomValue(
-          max: 3.8999999,
-          id: SampleIndex[INT, CURVE](
-            capture_attribute_4.geometry,
-            value: curve_info().curve_id,
-            index: capture_attribute_4.value),
-          seed: hash_value))
-    }
+  {
+    evaluate_on_domain = EvaluateOnDomain[CURVE](
+      value: RandomValue(
+        max: 3.8999999,
+        id: SampleIndex[INT, CURVE](
+          capture_attribute_4.geometry,
+          value: curve_info().curve_id,
+          index: capture_attribute_4.value),
+        seed: hash_value)) @frame title: "Random per Guide"
     capture_attribute = CaptureAttribute(
       subdivide_curve,
       Value: accumulate_field.leading + (evaluate_on_domain + evaluate_on_domain_2))
-  }
-  "Curl Shape" {
+  } @frame title: "Phase", continues
+  {
     math_4 = capture_attribute.value * 6.2831855
     vector_math_9 = CombineXYZ(x: sin(math_4), y: cos(math_4)) * math_5
-  }
-  capture_attribute_2 = CaptureAttribute(capture_attribute.geometry, Value: vector_math_9) @ hide
-  .. {
-    vector_math = sample_curve.normal * capture_attribute_2.value.x @ hide
-    vector_math_4 = vector_math_5 * capture_attribute_2.value.y @ hide
-    vector_math_6 = vector_math + vector_math_4 @ hide
-    vector_math_8 = vector_math_7 + vector_math_6 @ hide
-    vector_math_2 = vector_math_8 * math_3 @ hide
-    vector_math_3 = vector_math_2 * Factor @ hide
-    set_position = SetPosition(capture_attribute_2.geometry, offset: vector_math_3)
-  }
+  } @frame title: "Curl Shape"
+  capture_attribute_2 = CaptureAttribute(
+    capture_attribute.geometry,
+    Value: vector_math_9) @look hide
   {
-    set_spline_resolution = set_position
-      |> SetSplineType[CATMULL_ROM]()
-      |> SetSplineResolution(
-        resolution: capture_attribute_3.value == 0 ? 12 : capture_attribute_3.value)
-  }
+    vector_math = sample_curve.normal * capture_attribute_2.value.x @look hide
+    vector_math_4 = vector_math_5 * capture_attribute_2.value.y @look hide
+    vector_math_6 = vector_math + vector_math_4 @look hide
+    vector_math_8 = vector_math_7 + vector_math_6 @look hide
+    vector_math_2 = vector_math_8 * math_3 @look hide
+    vector_math_3 = vector_math_2 * Factor @look hide
+    set_position = SetPosition(capture_attribute_2.geometry, offset: vector_math_3)
+  } @frame continues
+  set_spline_resolution = set_position
+    |> SetSplineType[CATMULL_ROM]()
+    |> SetSplineResolution(
+      resolution: capture_attribute_3.value == 0 ? 12 : capture_attribute_3.value) @frame
   return (
     Geometry: get_geometry_component.geometry + set_spline_resolution,
     "Guide Index": capture_attribute_4.value)

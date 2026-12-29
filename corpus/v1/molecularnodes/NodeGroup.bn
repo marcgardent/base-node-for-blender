@@ -114,7 +114,7 @@ geometry(is_modifier: false) graph NodeGroup(
             ? RotateRotation[LOCAL](rotation: switch, rotate_by: (0.0, 0.0, 0.7853982))
             : switch),
         iterations: 84,
-        weight: EndpointSelection(start_size: 4, end_size: 3))) @ mute
+        weight: EndpointSelection(start_size: 4, end_size: 3))) @look mute
   transform_geometry = CurveCircle(resolution: 4, radius: 0.1)
     |> TransformGeometry(
       mode: Matrix,
@@ -136,6 +136,6 @@ geometry(is_modifier: false) graph NodeGroup(
         Round: CurveCircle(resolution: Resolution, radius: Radius)).output,
       fill_caps: true)
     |> SetShadeSmooth(shade_smooth: false)
-    |> Triangulate() @ mute
+    |> Triangulate() @look mute
   return triangulate
 }

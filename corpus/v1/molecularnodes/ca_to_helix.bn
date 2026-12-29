@@ -354,7 +354,7 @@ geometry graph "Offset Point Along Curve"(
     "Index B": Int(description: "The field evaluated at the offset `Index` value")
 ) {
   "Offset along the current point's curve, by a number of points. 1 offsets by a single point on the curve (regardless of how far away they are). 1.5 offsets to half way between `Point Index` + 1 and `Point Index` + 2, returning the `Length` and the `Factor` for this point on the curve"
-  "Clamp the offset to not exceed the points in the spline" {
+  {
     curve_of_point = CurveOfPoint(point_index: point_index)
     integer_math = IntegerMath[NEGATE](value: curve_of_point.index_in_curve)
     integer_math_2 = IntegerMath[SUBTRACT](
@@ -363,7 +363,7 @@ geometry graph "Offset Point Along Curve"(
         Value_001: 1),
       Value_001: curve_of_point.index_in_curve)
     clamp = Clamp(value: Offset, min: integer_math, max: integer_math_2)
-  }
+  } @frame title: "Clamp the offset to not exceed the points in the spline"
   group = index_mixed(index: point_index, offset: clamp)
   spline_parameter = SplineParameter()
   return (
@@ -412,18 +412,15 @@ geometry graph "Curve Split Splines"(
     Normal: Normal[legacy_corner_normals: true]().normal,
     Position: Position(),
     Trailing: AccumulateField[INT](value: not Selection).trailing)
-  "Potentially sample a new interpolated point along the curve" {
-    sample_curve = MenuSwitch(
-        menu: offset_spline_type,
-        Poly: capture_attribute.geometry,
-        Bezier: SetSplineResolution(
-          capture_attribute.geometry,
-          resolution: offset_resolution)).output
-      |> SampleCurve[QUATERNION](
-        value: capture_attribute.rotation,
-        factor: capture_attribute.factor,
-        curve_index: capture_attribute.curve_index)
-  }
+  sample_curve = MenuSwitch(
+      menu: offset_spline_type,
+      Poly: capture_attribute.geometry,
+      Bezier: SetSplineResolution(capture_attribute.geometry, resolution: offset_resolution)).output
+    |> SampleCurve[QUATERNION](
+      value: capture_attribute.rotation,
+      factor: capture_attribute.factor,
+      curve_index: capture_attribute.curve_index) @frame(
+    title: "Potentially sample a new interpolated point along the curve")
   capture_attribute_2 = capture_attribute.geometry
     |> SetSplineType[BEZIER]()
     |> SetHandleType()
@@ -434,10 +431,9 @@ geometry graph "Curve Split Splines"(
     capture_attribute_2.geometry,
     selection: IsSplineCyclic(),
     "Point Count": spline_length.point_count)
-  "Check if we should make the cyclic peptide cyclic again" {
-    boolean_math = capture_attribute_3.selection
-      and spline_length.point_count == capture_attribute_3.point_count
-  }
+  boolean_math = capture_attribute_3.selection
+    and spline_length.point_count == capture_attribute_3.point_count @frame(
+    title: "Check if we should make the cyclic peptide cyclic again")
   set_spline_cyclic = capture_attribute_3.geometry
     |> CurveToPoints[EVALUATED]().points
     |> SeparateGeometry(selection: capture_attribute.selection_2).selection
@@ -561,7 +557,7 @@ geometry(is_modifier: false) graph ".CA to helix"(
     "Profile Resolution": Int = 4 in 3..512,
     Subdivisions: Int = 6 in 1..
 ) -> Geometry {
-  "Creating Helix Cylinders" {
+  {
     group = curve_custom_profile(
       profile_scale: (2.65, 2.65, 2.65),
       profile_resolution: 8,
@@ -600,8 +596,8 @@ geometry(is_modifier: false) graph ".CA to helix"(
         profile_curve: CurveCircle(resolution: profile_resolution * 2.0, radius: 0.31),
         scale: named_attribute.exists ? named_attribute.attribute : 1.0,
         fill_caps: true)
-  }
-  "Creating Alpha-helix Geometry" {
+  } @frame title: "Creating Helix Cylinders"
+  {
     group_5 = curve_rotation()
     sample_curve = SampleCurve[LENGTH, QUATERNION](
       Curve,
@@ -611,10 +607,10 @@ geometry(is_modifier: false) graph ".CA to helix"(
     capture_attribute = CaptureAttribute(
       Curve,
       Value: sample_curve.value,
-      Position: sample_curve.position) @ mute
+      Position: sample_curve.position) @look mute
     set_position = SetPosition(
       capture_attribute.geometry,
-      position: capture_attribute.position) @ mute
+      position: capture_attribute.position) @look mute
     group_6 = set_position
       |> curve_split_splines(
         selection: is_helix(and_: not Boolean).selection,
@@ -637,7 +633,7 @@ geometry(is_modifier: false) graph ".CA to helix"(
         profile_scale: CombineXYZ(x: Thickness, y: Width),
         profile_resolution: profile_resolution,
         profile_rotation_float: 0.0)
-  }
+  } @frame title: "Creating Alpha-helix Geometry"
   evaluate_closure = EvaluateClosure() -> ()
   viewer = Viewer(Curve(auto_remove: true): group_4.curve)
   return group_6 + curve_to_mesh

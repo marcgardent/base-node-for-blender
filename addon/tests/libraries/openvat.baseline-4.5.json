@@ -7,11 +7,11 @@
  "groups": {
   "ov_calculate-position-vs": {
    "status": "ok",
-   "text": "9e5590f132678653"
+   "text": "1628fd238e427167"
   },
   "ov_generated-pos": {
    "status": "ok",
-   "text": "d1f9d5c2977637b1"
+   "text": "d03502dae16a248c"
   },
   "ov_makeSampleVolume": {
    "status": "ok",
@@ -23,11 +23,11 @@
   },
   "ov_sdf": {
    "status": "ok",
-   "text": "58f70437a24c1e4c"
+   "text": "0f5c2cb475d65802"
   },
   "ov_vat-decoder-vs": {
    "status": "ok",
-   "text": "2fdd5a4113bf8b9a"
+   "text": "fee75ab05e6f6262"
   }
  }
 }

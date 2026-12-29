@@ -21,21 +21,21 @@
   },
   ".CA to helix": {
    "status": "ok",
-   "text": "3ccf4f5890dc3344",
+   "text": "e5a9ebc6a627d175",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   ".CA to loops": {
    "status": "ok",
-   "text": "35d4ac95c04e8ce3",
+   "text": "20dd6809236aa87e",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   ".CA to sheet": {
    "status": "ok",
-   "text": "33e30807c6e25a59",
+   "text": "63e231b930927311",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -49,7 +49,7 @@
   },
   ".Check HBond": {
    "status": "ok",
-   "text": "f1b4c3aa9ba78324",
+   "text": "65f8ab70e4725e4b",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -63,14 +63,14 @@
   },
   ".Fix Loop Alignment into AH": {
    "status": "ok",
-   "text": "e4a166c5b8cabb66",
+   "text": "63fcf52002556e7a",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   ".HBond Backbone Check": {
    "status": "ok",
-   "text": "64df3cae5b3ab706",
+   "text": "5350356db7d89be0",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -114,7 +114,7 @@
   },
   ".MN_ensure_ures_id": {
    "status": "ok",
-   "text": "20276f0f2b9792fa",
+   "text": "a42396d54504a3ed",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -188,32 +188,32 @@
   },
   ".MN_surface_smooth_bumps": {
    "status": "ok",
-   "text": "1a947491f878b9e0"
+   "text": "2e4945211da05662"
   },
   ".MN_topo_assign_backbone": {
    "status": "ok",
-   "text": "1994e1aca504872c",
+   "text": "27eac94e1b528b73",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   ".MN_topo_calc_helix": {
    "status": "ok",
-   "text": "8c6f29d7ea84941c",
+   "text": "2e406234688e270e",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   ".MN_topo_calc_sheet": {
    "status": "ok",
-   "text": "a3fc5097d456d138",
+   "text": "a8def5760cf7b0df",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   ".MN_utils_aa_atom_pos": {
    "status": "ok",
-   "text": "a866d8c3ce5a5775",
+   "text": "5379d05dc47486b4",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -227,28 +227,28 @@
   },
   ".MN_utils_rotate_res": {
    "status": "ok",
-   "text": "8384d362d3c6ec89",
+   "text": "2d20bccc367fb30e",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   ".MN_utils_style_cartoon": {
    "status": "ok",
-   "text": "9f39d7b7773d2b53",
+   "text": "571a0bcdbf560bb9",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   ".MN_utils_style_ribbon_nucleic": {
    "status": "ok",
-   "text": "a5915373be122536",
+   "text": "8a0eb17dec7dda80",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   ".MN_utils_style_ribbon_peptide": {
    "status": "ok",
-   "text": "e7b97e8903ca80df",
+   "text": "5185c6f28e6ead96",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -269,7 +269,7 @@
   },
   ".MN_utils_style_sticks": {
    "status": "ok",
-   "text": "1e50478fa674831d",
+   "text": "4b33f43f1a3bc311",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -283,7 +283,7 @@
   },
   ".MN_utils_style_surface_sdf": {
    "status": "ok",
-   "text": "7f2dceadad2691af",
+   "text": "84cd1afff2be7020",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -302,7 +302,7 @@
   },
   ".Relax Surface": {
    "status": "ok",
-   "text": "d8126a576678b57a",
+   "text": "56a1347ea19d9061",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -320,21 +320,21 @@
   },
   ".Sample Colors": {
    "status": "ok",
-   "text": "cc926b4d48fa1cb5",
+   "text": "3b9347a57859bace",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   ".Sample Nucleic Base Values": {
    "status": "ok",
-   "text": "27074c75cfe9a75d",
+   "text": "da9d4a258b31f7cc",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   ".Sample from CA curve": {
    "status": "ok",
-   "text": "00a9f907c1938606",
+   "text": "5adacabae3c833f7",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -348,7 +348,7 @@
   },
   ".Triangulate Mesh": {
    "status": "ok",
-   "text": "02d6bb4b714811fc",
+   "text": "b09d0f02ed5fbce5",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -433,7 +433,7 @@
   },
   "Animate Dihedrals": {
    "status": "ok",
-   "text": "658953c0882ed788",
+   "text": "e69e688d1c5c2c6a",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -447,14 +447,14 @@
   },
   "Animate Frames": {
    "status": "ok",
-   "text": "7aaeda8465f9cf78",
+   "text": "2399752fcaad05c2",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Animate Peptide to Curve": {
    "status": "ok",
-   "text": "a60cb365cf0696ff",
+   "text": "2ae8422bf91a350e",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -475,7 +475,7 @@
   },
   "Animate Wiggle": {
    "status": "ok",
-   "text": "0881cc04db30b7f8",
+   "text": "541129d875795b77",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -503,7 +503,7 @@
   },
   "Assembly Instance": {
    "status": "ok",
-   "text": "6f09c195732cc5ee",
+   "text": "213c0492426960d4",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -531,7 +531,7 @@
   },
   "Atoms to CA Curves": {
    "status": "ok",
-   "text": "979a94bcba8ca8b4",
+   "text": "0a70f4d17b2725ae",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -693,7 +693,7 @@
   },
   "Break Bonds": {
    "status": "ok",
-   "text": "d6307b4c87be0b3c",
+   "text": "8e503e02d9a575b6",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -707,7 +707,7 @@
   },
   "Build Elastic Network": {
    "status": "ok",
-   "text": "eff1aeb7d432899b",
+   "text": "3ea2e722ac5544cb",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -791,7 +791,7 @@
   },
   "Collider": {
    "status": "ok",
-   "text": "ade7e83d0d428d26",
+   "text": "2fe6a5fb62641ce4",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -816,7 +816,7 @@
   },
   "Color Attribute Random": {
    "status": "ok",
-   "text": "bb4ca494479654a4",
+   "text": "034b4979f54ce045",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -844,7 +844,7 @@
   },
   "Color Goodsell": {
    "status": "ok",
-   "text": "fa610fcd34d721dd",
+   "text": "1b41c9e7cfc30bf7",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -865,14 +865,14 @@
   },
   "Color OKLab Offset": {
    "status": "ok",
-   "text": "cfb5dfb952c14163",
+   "text": "ed05bbce7616f5e3",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Color Rainbow": {
    "status": "ok",
-   "text": "aa580c859ad92282",
+   "text": "83c28df7f8c07ae8",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -900,7 +900,7 @@
   },
   "Color to LCh": {
    "status": "ok",
-   "text": "7ac31ae767d2c34b"
+   "text": "1171fb29ab5a0df2"
   },
   "Color to OKLab": {
    "status": "ok",
@@ -922,7 +922,7 @@
   },
   "Convert Space Transform": {
    "status": "ok",
-   "text": "85616f5a20c339ff",
+   "text": "dbbc406aada4cc60",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -976,7 +976,7 @@
   },
   "Curve Split Splines": {
    "status": "ok",
-   "text": "25cc66f3c420e3b3",
+   "text": "ad969fee5e18d8d1",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -991,7 +991,7 @@
   },
   "Curve Visualize": {
    "status": "ok",
-   "text": "ea0cb539398839e9",
+   "text": "eee205f39c0eb18b",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1005,7 +1005,7 @@
   },
   "Custom Force": {
    "status": "ok",
-   "text": "4220c4f57dcbb060",
+   "text": "3f87847d6c5bc377",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1016,7 +1016,7 @@
   },
   "DNA From Curve": {
    "status": "ok",
-   "text": "f66622de841968b1",
+   "text": "3e1241a894b34feb",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1098,7 +1098,7 @@
   },
   "Edge Info": {
    "status": "ok",
-   "text": "c4bfd7e01e7f9a6e",
+   "text": "9a2ab9e3213f67d3",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1109,7 +1109,7 @@
   },
   "Ensemble Instance": {
    "status": "ok",
-   "text": "8c37035794ab445f",
+   "text": "4154c2a9f44beefd",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1123,14 +1123,14 @@
   },
   "Evaluate Custom Effectors": {
    "status": "ok",
-   "text": "f5f6ce3c3557a2b5",
+   "text": "2c6b0801a5018dda",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Evaluate Effector Attributes": {
    "status": "ok",
-   "text": "b424bbedc7a8f2f8",
+   "text": "124755d19b754c95",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1151,28 +1151,28 @@
   },
   "Evaluate Per Group": {
    "status": "ok",
-   "text": "000da317e1adb2e3",
+   "text": "2a4301832047e3eb",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Evaluate on Atoms": {
    "status": "ok",
-   "text": "b3614c7c5c1a5c75",
+   "text": "e550d4b6ed29f205",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Evaluate on Instances": {
    "status": "ok",
-   "text": "5a36d8fb3e426cc5",
+   "text": "b8b0378975f1ee89",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Evluate While Planar": {
    "status": "ok",
-   "text": "12fd972fe1a00967",
+   "text": "67eb04b4c290a9cf",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1256,7 +1256,7 @@
   },
   "Find Bonds": {
    "status": "ok",
-   "text": "749e4e1a9691c0b8",
+   "text": "8d5e2837a670c68f",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1316,7 +1316,7 @@
   },
   "Geoemtry to Planar": {
    "status": "ok",
-   "text": "12d0bee5f17644e0",
+   "text": "8867ab86ee5d372d",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1330,7 +1330,7 @@
   },
   "Geometry Principal Components": {
    "status": "ok",
-   "text": "6fe6f326002baa28",
+   "text": "ba237f1a4d732ad7",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1380,7 +1380,7 @@
   },
   "HBond Energy": {
    "status": "ok",
-   "text": "f3fdc680885d96e8",
+   "text": "c8c082e2058c0fc1",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1570,14 +1570,14 @@
   },
   "LCh to Color": {
    "status": "ok",
-   "text": "411e9fc7dfca1774",
+   "text": "1b3df112f761141b",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "LCh to OKLab": {
    "status": "ok",
-   "text": "61b76c0f213f814e",
+   "text": "046098ff2bbb388c",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1651,7 +1651,7 @@
   },
   "NodeGroup": {
    "status": "ok",
-   "text": "dd5daf0ee06be095",
+   "text": "a75b12661f1db38b",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1665,7 +1665,7 @@
   },
   "Nucleic Chi": {
    "status": "ok",
-   "text": "69295b48e6c24c00",
+   "text": "36719760172d0b04",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1679,7 +1679,7 @@
   },
   "OKLab Offset LCh": {
    "status": "ok",
-   "text": "f2a47ca926ca98f7",
+   "text": "ef147ee25acd58fe",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1690,7 +1690,7 @@
   },
   "OKLab to LCh": {
    "status": "ok",
-   "text": "2e7ab15634c321f8"
+   "text": "127e83c3b7cc78da"
   },
   "Object Effector": {
    "status": "ok",
@@ -1716,7 +1716,7 @@
   },
   "Offset Curve": {
    "status": "ok",
-   "text": "4b8c17d11e063718",
+   "text": "cf880c027da042b7",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1748,7 +1748,7 @@
   },
   "Offset Point Along Curve": {
    "status": "ok",
-   "text": "1b957b2c920cc62f",
+   "text": "2e35968911cdef34",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1787,14 +1787,14 @@
   },
   "Periodic Array": {
    "status": "ok",
-   "text": "091321ae0261a4fb",
+   "text": "479917bcb7d0fe3d",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Periodic Box": {
    "status": "ok",
-   "text": "eb8c1aecaa0fa0de",
+   "text": "483fa676995a9cce",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1816,21 +1816,21 @@
   },
   "Plexus": {
    "status": "ok",
-   "text": "bd97b2da5fee0c27",
+   "text": "d3f530a74b7fe1a9",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Point Edge Angle": {
    "status": "ok",
-   "text": "dd532976c298fa27",
+   "text": "71f9257f43f107ba",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Points of Edge": {
    "status": "ok",
-   "text": "3408df89dad3cfc1",
+   "text": "29faf0926ca3c4ab",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1851,14 +1851,14 @@
   },
   "Principal Components": {
    "status": "ok",
-   "text": "87b2f68162cea527",
+   "text": "8bb44a76927289b3",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Random Color": {
    "status": "ok",
-   "text": "0a79ca91f6049bdf",
+   "text": "58bbd21ef1969409",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -1925,14 +1925,14 @@
   },
   "Rod Bend/Twist Constraint": {
    "status": "ok",
-   "text": "c5b68ff8f7a3a9c9",
+   "text": "e04b534aea0bbda6",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Rod Stretch/Shear Constraint": {
    "status": "ok",
-   "text": "cf4ac64c09ce6e3e",
+   "text": "c343d4788944c66d",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -2069,7 +2069,7 @@
   },
   "Select Proximity": {
    "status": "ok",
-   "text": "631ad89fd9bec8a4",
+   "text": "0501f321d228129f",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -2104,7 +2104,7 @@
   },
   "Select Res Whole": {
    "status": "ok",
-   "text": "6bb134c88c3663b2",
+   "text": "ff92d99dc8e2cc3e",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -2125,7 +2125,7 @@
   },
   "Separate Atoms": {
    "status": "ok",
-   "text": "69cffaff317e3d86",
+   "text": "c3621cb37bc4d132",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -2146,7 +2146,7 @@
   },
   "Set Chi Angle": {
    "status": "ok",
-   "text": "a7725e1276e9cb46",
+   "text": "17cb02bfa2a13871",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -2189,7 +2189,7 @@
   },
   "Set Mass": {
    "status": "ok",
-   "text": "d6647cfd7b4ce752",
+   "text": "5bc55a766ddee0a9",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -2217,7 +2217,7 @@
   },
   "Set URes ID": {
    "status": "ok",
-   "text": "5b73b46098cfad17",
+   "text": "955b30345d0a88c5",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -2235,35 +2235,35 @@
   },
   "Simplify Cached Collider Info": {
    "status": "ok",
-   "text": "b76b52a1a1d4b0d7",
+   "text": "5bd189c90ce69d19",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Simulate Curve": {
    "status": "ok",
-   "text": "f20d75defc6d3bd5",
+   "text": "c015f41b7b2b1a22",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Simulate DNA Guide": {
    "status": "ok",
-   "text": "9197075b49a34fb0",
+   "text": "902f6e17bbab5b8f",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Simulate Elastic Network": {
    "status": "ok",
-   "text": "a1c07fe04369f657",
+   "text": "0b14515d8008697d",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Simulate on Faces": {
    "status": "ok",
-   "text": "85a1d0697765bee2",
+   "text": "6127fbbf6886e34f",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -2295,21 +2295,21 @@
   },
   "Split Curves": {
    "status": "ok",
-   "text": "ca402a5111606efe",
+   "text": "cfeff4954d7269fb",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Split to Centred Instances": {
    "status": "ok",
-   "text": "2731f26a0d3cff89",
+   "text": "f8549091650cf091",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Starfile Instances": {
    "status": "ok",
-   "text": "880de3a611d4f593",
+   "text": "7f35bfc46ffa0a68",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -2339,49 +2339,49 @@
   },
   "Structure Parameter": {
    "status": "ok",
-   "text": "cf8359db1ad25664",
+   "text": "f7ab8ca614322418",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Style Ball and Stick": {
    "status": "ok",
-   "text": "b6d2cdb867a90dbb",
+   "text": "9457b4537f3e2a97",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Style Cartoon": {
    "status": "ok",
-   "text": "7c836bddc4c3eaf9",
+   "text": "957ad64b0d051a3f",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Style Ribbon": {
    "status": "ok",
-   "text": "4dfb40ec03d1bd01",
+   "text": "9727ab3369cea435",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Style Spheres": {
    "status": "ok",
-   "text": "711726ad65cd2575",
+   "text": "3db64a5098e8b1b6",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Style Sticks": {
    "status": "ok",
-   "text": "63fa1428f34a7432",
+   "text": "6d8aad354ce8780f",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "Style Surface": {
    "status": "ok",
-   "text": "7f0602352a568ca8",
+   "text": "03a94fe78460085a",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -2423,7 +2423,7 @@
   },
   "Topology DSSP": {
    "status": "ok",
-   "text": "d736aacbce98d6a9",
+   "text": "7b37bc665c5df3d6",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -2486,7 +2486,7 @@
   },
   "Unique Residue ID": {
    "status": "ok",
-   "text": "67a6c4ad00885d5f",
+   "text": "fed23012acc0f4cb",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -2575,14 +2575,14 @@
   },
   "XPBD Init": {
    "status": "ok",
-   "text": "417d0aa59ce96b7d",
+   "text": "f50a5d8baf1f64c9",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "XPBD Simulation": {
    "status": "ok",
-   "text": "baf9daae119242dc",
+   "text": "9bae5dd6c4df7bfb",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -2596,7 +2596,7 @@
   },
   "XPBD Solve Edges": {
    "status": "ok",
-   "text": "075d7ce280b6de1e",
+   "text": "c2082b6e8061f6ee",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
@@ -2631,28 +2631,28 @@
   },
   "XPBD Solver": {
    "status": "ok",
-   "text": "8b637fa3e6f80a82",
+   "text": "646a92648b84cccc",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "oxDNA Realize Vectors": {
    "status": "ok",
-   "text": "f4d5e98d4fc458e1",
+   "text": "1167a521bf9cf6b6",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "oxDNA Recover Vectors": {
    "status": "ok",
-   "text": "d7c252bcaa988bdd",
+   "text": "076ac885d4b489a9",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]
   },
   "oxDNA Style Ribbon": {
    "status": "ok",
-   "text": "bc2699497fe0fc4e",
+   "text": "36e05cb5cf8a9c7b",
    "warnings": [
     "appearance of Group Input not exported: label"
    ]

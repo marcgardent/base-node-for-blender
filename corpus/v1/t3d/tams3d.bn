@@ -3,17 +3,13 @@ geometry(is_modifier: true) graph "Align Islands"(
     Selection: Bool(hide_value: true, hide_in_modifier: true) = true,
     Strength: Vector = (1.0, 0.0, 0.0) in 0.0..1.0
 ) -> (Mesh: Geometry) {
-  {
-    sample_index = Mesh
-      |> ScaleElements(selection: Selection, scale: 0.0)
-      |> SampleIndex[FLOAT_VECTOR, clamp: true](value: Position(), index: Index())
-  }
-  {
-    set_position = SetPosition(
-      Mesh,
-      selection: Selection,
-      position: Position() - Strength * sample_index)
-  }
+  sample_index = Mesh
+    |> ScaleElements(selection: Selection, scale: 0.0)
+    |> SampleIndex[FLOAT_VECTOR, clamp: true](value: Position(), index: Index()) @frame
+  set_position = SetPosition(
+    Mesh,
+    selection: Selection,
+    position: Position() - Strength * sample_index) @frame
   return (Mesh: set_position)
 }
 
@@ -27,34 +23,30 @@ geometry(is_modifier: true, is_tool: true) graph "Align To Spline"(
     "Preview Curve": Bool(description: "Preview Spline in Viewport") = true,
     Strength: Vector(description: "Per Axis Strength") = (1.0, 1.0, 1.0) in 0.0..1.0
 ) -> Geometry {
-  "Sampling Curves" {
-    sample_curve = Curve
-      |> ResampleCurve[keep_last_segment: false](mode: Evaluated)
-      |> SampleCurve[use_all_curves: true](factor: Factor)
-  }
-  "Axis Rotation" {
+  sample_curve = Curve
+    |> ResampleCurve[keep_last_segment: false](mode: Evaluated)
+    |> SampleCurve[use_all_curves: true](factor: Factor) @frame title: "Sampling Curves"
+  {
     align_rotation_to_vector = AlignRotationToVector[axis: X](
       rotation: AlignRotationToVector[axis: X](vector: sample_curve.normal),
       vector: sample_curve.tangent)
     align_rotation_to_vector_2 = AlignRotationToVector[axis: X](
       rotation: AlignRotationToVector[axis: X](vector: sample_curve.normal * 1.25),
       vector: sample_curve.tangent * 1.25)
-  }
-  "Position Offset" {
-    set_position = SetPosition(
-      Geometry,
-      position: VectorRotate[EULER_XYZ](
-          vector: Position(),
-          rotation: Strength
-            * (VectorMath[ADD](
-                Vector: align_rotation_to_vector,
-                Vector_001: align_rotation_to_vector_2)
-              * 0.5))
-        + sample_curve.position)
-  }
-  "Preview Curve" {
-    switch = preview_curve and IsViewport() ? Curve + set_position : set_position
-  }
+  } @frame title: "Axis Rotation"
+  set_position = SetPosition(
+    Geometry,
+    position: VectorRotate[EULER_XYZ](
+        vector: Position(),
+        rotation: Strength
+          * (VectorMath[ADD](
+              Vector: align_rotation_to_vector,
+              Vector_001: align_rotation_to_vector_2)
+            * 0.5))
+      + sample_curve.position) @frame title: "Position Offset"
+  switch = preview_curve and IsViewport()
+    ? Curve + set_position
+    : set_position @frame title: "Preview Curve"
   return switch
 }
 
@@ -74,35 +66,35 @@ geometry(is_modifier: true) graph Bend(
       ? CombineXYZ(x: separate_xyz.z, y: separate_xyz.y, z: separate_xyz.x)
       : x_y_z == 2 ? CombineXYZ(x: position.y, y: position.x, z: position.z) : position
   }
-  "Bending" {
-    named_attribute = NamedAttribute(name: "Center") @ "Center"
-    named_attribute_2 = NamedAttribute(name: "Center") @ "Center"
-    named_attribute_3 = NamedAttribute(name: "Z Length") @ "Z Length"
+  {
+    named_attribute = NamedAttribute(name: "Center") @look label: "Center"
+    named_attribute_2 = NamedAttribute(name: "Center") @look label: "Center"
+    named_attribute_3 = NamedAttribute(name: "Z Length") @look label: "Z Length"
     math = 1.0 / named_attribute_3.attribute
-  }
-  "Position Defomed At Angle" {
-    named_attribute_4 = NamedAttribute[FLOAT_VECTOR](name: "Position") @ "Position"
+  } @frame title: "Bending"
+  {
+    named_attribute_4 = NamedAttribute[FLOAT_VECTOR](name: "Position") @look label: "Position"
     vector_rotate_2 = VectorRotate[Z_AXIS, invert: true](
       vector: named_attribute_4.attribute,
       angle: Angle)
-  }
-  "Bending" .. {
+  } @frame title: "Position Defomed At Angle"
+  {
     math_2 = named_attribute_3.attribute * (vector_rotate_2.z - named_attribute.attribute)
     math_7 = vector_rotate_2.y - math
     math_3 = math + math_7 * cos(math_2)
     math_4 = -(math_7 * sin(math_2)) + named_attribute_2.attribute
-  }
-  "Tilt" {
+  } @frame title: "Bending", continues
+  {
     vector_rotate = VectorRotate[Z_AXIS](
       vector: CombineXYZ(x: vector_rotate_2.x, y: math_3),
       angle: Angle)
     combine_xyz = CombineXYZ(x: vector_rotate.x, y: vector_rotate.y, z: math_4)
-  }
-  {
-    switch_2 = x_y_z == 3
-      ? CombineXYZ(x: combine_xyz.z, y: combine_xyz.y, z: combine_xyz.x)
-      : x_y_z == 2 ? CombineXYZ(x: combine_xyz.y, y: combine_xyz.x, z: combine_xyz.z) : combine_xyz
-  }
+  } @frame title: "Tilt"
+  switch_2 = x_y_z == 3
+    ? CombineXYZ(x: combine_xyz.z, y: combine_xyz.y, z: combine_xyz.x)
+    : x_y_z == 2
+      ? CombineXYZ(x: combine_xyz.y, y: combine_xyz.x, z: combine_xyz.z)
+      : combine_xyz @frame
   {
     vector_rotate_3 = VectorRotate[Z_AXIS](
       vector: VectorMath[MULTIPLY](Vector: Expansion, Vector_001: (0.0, 1.0, 0.0)),
@@ -117,48 +109,32 @@ geometry(is_modifier: true) graph Bend(
         ? CombineXYZ(x: vector_rotate_3.y, y: vector_rotate_3.x, z: vector_rotate_3.z)
         : vector_rotate_3)
   }
-  "Store Position" {
-    store_named_attribute_2 = StoreNamedAttribute[FLOAT_VECTOR](
-      Geometry,
-      name: "Position",
-      value: vector_math)
-  }
+  store_named_attribute_2 = StoreNamedAttribute[FLOAT_VECTOR](
+    Geometry,
+    name: "Position",
+    value: vector_math) @frame title: "Store Position"
   bounding_box = BoundingBox(store_named_attribute_2)
-  {
-    switch_3 = x_y_z == 3 ? bounding_box.max.x : bounding_box.max.z
-  }
-  {
-    switch_4 = x_y_z == 3 ? bounding_box.min.x : bounding_box.min.z
-  }
-  {
-    math_5 = switch_3 * mid_level + (1.0 - mid_level) * switch_4
-  }
-  {
-    math_6 = Strength / abs(switch_4 - switch_3)
-  }
+  switch_3 = x_y_z == 3 ? bounding_box.max.x : bounding_box.max.z @frame
+  switch_4 = x_y_z == 3 ? bounding_box.min.x : bounding_box.min.z @frame
+  math_5 = switch_3 * mid_level + (1.0 - mid_level) * switch_4 @frame
+  math_6 = Strength / abs(switch_4 - switch_3) @frame
   store_named_attribute = store_named_attribute_2
     |> StoreNamedAttribute(name: "Center", value: math_5)
     |> StoreNamedAttribute(name: "Z Length", value: math_6)
-  {
-    set_position = SetPosition(
-      store_named_attribute,
-      selection: Selection and Strength != 0.0,
-      position: switch_2,
-      offset: vector_math_2)
-  }
-  "Removing Attributes" {
-    remove_named_attribute = set_position
-      |> RemoveNamedAttribute(name: "Center")
-      |> RemoveNamedAttribute(name: "Z Length")
-      |> RemoveNamedAttribute(name: "Position")
-  }
+  set_position = SetPosition(
+    store_named_attribute,
+    selection: Selection and Strength != 0.0,
+    position: switch_2,
+    offset: vector_math_2) @frame
+  remove_named_attribute = set_position
+    |> RemoveNamedAttribute(name: "Center")
+    |> RemoveNamedAttribute(name: "Z Length")
+    |> RemoveNamedAttribute(name: "Position") @frame title: "Removing Attributes"
   return remove_named_attribute
 }
 
 geometry graph "Boundary Edge Selection"() -> (Selection: Bool) {
-  "Boundary Edge" {
-    compare = EdgeNeighbors() == 1
-  }
+  compare = EdgeNeighbors() == 1 @frame title: "Boundary Edge"
   return (Selection: compare)
 }
 
@@ -168,13 +144,12 @@ geometry graph "Box Field"(
     Rotation: Rotation,
     Scale: Vector = (1.0, 1.0, 1.0) in -10000.0..10000.0
 ) -> (Factor: Float) {
-  "Transformation" {
-    vector_math = abs(RotateVector(vector: Position() - Location, rotation: Rotation)) - Scale * 0.5
-  }
-  "Box Field" {
+  vector_math = abs(RotateVector(vector: Position() - Location, rotation: Rotation))
+    - Scale * 0.5 @frame title: "Transformation"
+  {
     math = 0.0 - max(max(vector_math.x, vector_math.y), vector_math.z)
     switch = Clamp ? Clamp(value: math) : math
-  }
+  } @frame title: "Box Field"
   return (Factor: switch)
 }
 
@@ -188,41 +163,39 @@ geometry(is_modifier: true) graph Bulge(
     "Limit Higher": Float(subtype: FACTOR) = 1.0 in 0.0..1.0,
     Smoothness: Float(subtype: FACTOR) in 0.0..1.0
 ) -> Geometry {
-  "Center" {
+  {
     bounding_box = BoundingBox(Geometry)
     store_named_attribute = StoreNamedAttribute[FLOAT_VECTOR](
       Geometry,
       name: "Center",
       value: Mix[VECTOR](factor: 0.5, a: bounding_box.min, b: bounding_box.max) - Offset)
-  }
-  "Vector" {
-    named_attribute = NamedAttribute[FLOAT_VECTOR](name: "Center") @ "Center"
-    named_attribute_2 = NamedAttribute[FLOAT_VECTOR](name: "Rotation") @ "Rotation"
-    named_attribute_5 = NamedAttribute[FLOAT_VECTOR](name: "Center") @ "Center"
+  } @frame title: "Center"
+  {
+    named_attribute = NamedAttribute[FLOAT_VECTOR](name: "Center") @look label: "Center"
+    named_attribute_2 = NamedAttribute[FLOAT_VECTOR](name: "Rotation") @look label: "Rotation"
+    named_attribute_5 = NamedAttribute[FLOAT_VECTOR](name: "Center") @look label: "Center"
     vector_math = VectorRotate[EULER_XYZ](
         vector: Position(),
         center: named_attribute_5.attribute,
         rotation: named_attribute_2.attribute)
       - named_attribute.attribute
-  }
+  } @frame title: "Vector"
   separate_xyz = SeparateXYZ(vector: vector_math)
-  "Adding Offsets" {
-    named_attribute_3 = NamedAttribute[FLOAT_VECTOR](name: "Center") @ "Center"
-    named_attribute_4 = NamedAttribute[FLOAT_VECTOR](name: "Rotation") @ "Rotation"
-  }
-  "Axis" {
-    store_named_attribute_2 = StoreNamedAttribute[FLOAT_VECTOR](
-      store_named_attribute,
-      name: "Rotation",
-      value: RotationToEuler(
-        rotation: AlignRotationToVector(
-          vector: CombineXYZ(x: x_y_z == 1, y: x_y_z == 2, z: x_y_z == 3))))
-  }
-  "Limits" {
+  {
+    named_attribute_3 = NamedAttribute[FLOAT_VECTOR](name: "Center") @look label: "Center"
+    named_attribute_4 = NamedAttribute[FLOAT_VECTOR](name: "Rotation") @look label: "Rotation"
+  } @frame title: "Adding Offsets"
+  store_named_attribute_2 = StoreNamedAttribute[FLOAT_VECTOR](
+    store_named_attribute,
+    name: "Rotation",
+    value: RotationToEuler(
+      rotation: AlignRotationToVector(
+        vector: CombineXYZ(x: x_y_z == 1, y: x_y_z == 2, z: x_y_z == 3)))) @frame title: "Axis"
+  {
     attribute_statistic = AttributeStatistic(store_named_attribute_2, attribute: vector_math.z)
     mix = Mix(factor: limit_lower, a: attribute_statistic.min, b: attribute_statistic.max)
     mix_2 = Mix(factor: limit_higher, a: attribute_statistic.min, b: attribute_statistic.max)
-  }
+  } @frame title: "Limits"
   {
     math_3 = attribute_statistic.range / 2.0
     math_2 = attribute_statistic.min / math_3
@@ -242,55 +215,47 @@ geometry(is_modifier: true) graph Bulge(
         to_min: math_2,
         to_max: math_4))
   }
-  "Deforming" {
+  {
     math = Math[MULTIPLY_ADD](
       Value: Math[MULTIPLY_ADD](Value: mix_3, Value_001: -mix_3, Value_002: 1.0),
       Value_001: Strength,
       Value_002: 1.0)
     combine_xyz = CombineXYZ(x: separate_xyz.x * math, y: separate_xyz.y * math, z: separate_xyz.z)
-  }
-  "Adding Offsets" .. {
-    vector_rotate = VectorRotate[EULER_XYZ, invert: true](
-      vector: combine_xyz + named_attribute_3.attribute,
-      center: named_attribute_3.attribute,
-      rotation: named_attribute_4.attribute)
-  }
-  {
-    set_position = SetPosition(
-      store_named_attribute_2,
-      selection: Selection,
-      position: vector_rotate)
-  }
-  "Removing Attributes" {
-    remove_named_attribute = set_position
-      |> RemoveNamedAttribute(name: "Center")
-      |> RemoveNamedAttribute(name: "Rotation")
-  }
+  } @frame title: "Deforming"
+  vector_rotate = VectorRotate[EULER_XYZ, invert: true](
+    vector: combine_xyz + named_attribute_3.attribute,
+    center: named_attribute_3.attribute,
+    rotation: named_attribute_4.attribute) @frame title: "Adding Offsets", continues
+  set_position = SetPosition(
+    store_named_attribute_2,
+    selection: Selection,
+    position: vector_rotate) @frame
+  remove_named_attribute = set_position
+    |> RemoveNamedAttribute(name: "Center")
+    |> RemoveNamedAttribute(name: "Rotation") @frame title: "Removing Attributes"
   return remove_named_attribute
 }
 
 geometry graph "Cartesian to Cylindrical"(
     "x,y,z": Vector in -10000.0..10000.0
 ) -> ("r, θ, z": Vector) {
-  "To Cylindrical" {
-    combine_xyz = CombineXYZ(
-      x: length(x_y_z * (1.0, 1.0, 0.0)),
-      y: atan2(x_y_z.y, x_y_z.x),
-      z: x_y_z.z)
-  }
+  combine_xyz = CombineXYZ(
+    x: length(x_y_z * (1.0, 1.0, 0.0)),
+    y: atan2(x_y_z.y, x_y_z.x),
+    z: x_y_z.z) @frame title: "To Cylindrical"
   return ("r, θ, z": combine_xyz)
 }
 
 geometry graph "Cartesian to Spherical"(
     "x,y,z": Vector in -10000.0..10000.0
 ) -> ("ρ, θ, φ": Vector) {
-  "To Spherical" {
+  {
     vector_math = length(x_y_z)
     combine_xyz = CombineXYZ(
       x: vector_math,
       y: atan2(x_y_z.y, x_y_z.x),
       z: acos(x_y_z.z / vector_math))
-  }
+  } @frame title: "To Spherical"
   return ("ρ, θ, φ": combine_xyz)
 }
 
@@ -319,18 +284,14 @@ geometry(is_modifier: true) graph "Center Elements"(
       |> CaptureAttribute(Value: true)
     join_geometry = separate_components.mesh + capture_attribute.geometry
   }
-  {
-    set_position = SetPosition(
-      join_geometry,
-      selection: Selection,
-      offset: Center
-        - (join_geometry
-          |> ScaleElements[EDGE](scale: 0.0)
-          |> SampleIndex[FLOAT_VECTOR](value: Position(), index: Index())))
-  }
-  {
-    separate_geometry = SeparateGeometry(set_position, selection: capture_attribute.value)
-  }
+  set_position = SetPosition(
+    join_geometry,
+    selection: Selection,
+    offset: Center
+      - (join_geometry
+        |> ScaleElements[EDGE](scale: 0.0)
+        |> SampleIndex[FLOAT_VECTOR](value: Position(), index: Index()))) @frame
+  separate_geometry = SeparateGeometry(set_position, selection: capture_attribute.value) @frame
   {
     bounding_box = BoundingBox(separate_components.point_cloud)
     set_position_2 = SetPosition(
@@ -339,11 +300,9 @@ geometry(is_modifier: true) graph "Center Elements"(
         - Mix[VECTOR, clamp_factor: false](factor: 0.5, a: bounding_box.min, b: bounding_box.max),
       offset: Center)
   }
-  {
-    join_geometry_2 = set_position_2
-      + separate_geometry.inverted
-      + MeshToCurve(separate_geometry.selection)
-  }
+  join_geometry_2 = set_position_2
+    + separate_geometry.inverted
+    + MeshToCurve(separate_geometry.selection) @frame
   return MenuSwitch(
     menu: Menu,
     "Bound Center": set_position_3,
@@ -377,7 +336,7 @@ geometry(is_modifier: true) graph "Curve Ellipse"(
     "Trim Start": Float(subtype: FACTOR) in 0.0..1.0,
     "Trim End": Float(subtype: FACTOR) = 1.0 in 0.0..1.0
 ) -> (Curve: Geometry) {
-  "Index On Trim" {
+  {
     map_range = MapRange[clamp: false](
       value: Index() / (Resolution - 1.0),
       to_min: MapRange[clamp: false](value: trim_start, to_max: 6.2831855),
@@ -385,29 +344,24 @@ geometry(is_modifier: true) graph "Curve Ellipse"(
     switch = Index() == Resolution
       ? (0.0, 0.0, 0.0)
       : CombineXYZ(x: sin(map_range), y: cos(map_range))
-  }
-  "Radius" {
-    vector_math = switch * CombineXYZ(x: radius_x, y: radius_y)
-  }
-  "Trim" {
-    compare = Compare[EQUAL](
-      a: MapRange[clamp: false](value: trim_end, to_max: 6.2831855)
-        - MapRange[clamp: false](value: trim_start, to_max: 6.2831855),
-      b: 6.2831855,
-      epsilon: 0.0)
-  }
-  "Resampling" {
-    resample_curve = CurveCircle(resolution: Resolution)
-      |> ResampleCurve[keep_last_segment: false](
-        count: Switch[INT](switch: compare, false_: Resolution + 1.0, true_: Resolution))
-  }
-  "Output" {
-    mesh_to_curve = resample_curve
-      |> SetPosition(position: vector_math)
-      |> CurveToMesh()
-      |> MergeByDistance()
-      |> MeshToCurve()
-  }
+  } @frame title: "Index On Trim"
+  vector_math = switch * CombineXYZ(x: radius_x, y: radius_y) @frame title: "Radius"
+  compare = Compare[EQUAL](
+    a: MapRange[clamp: false](value: trim_end, to_max: 6.2831855)
+      - MapRange[clamp: false](value: trim_start, to_max: 6.2831855),
+    b: 6.2831855,
+    epsilon: 0.0) @frame title: "Trim"
+  resample_curve = CurveCircle(resolution: Resolution)
+    |> ResampleCurve[keep_last_segment: false](
+      count: Switch[INT](
+        switch: compare,
+        false_: Resolution + 1.0,
+        true_: Resolution)) @frame title: "Resampling"
+  mesh_to_curve = resample_curve
+    |> SetPosition(position: vector_math)
+    |> CurveToMesh()
+    |> MergeByDistance()
+    |> MeshToCurve() @frame title: "Output"
   return (Curve: mesh_to_curve)
 }
 
@@ -417,27 +371,27 @@ geometry graph "Cylinder Field"(
     Rotation: Rotation,
     Scale: Vector = (1.0, 1.0, 1.0)
 ) -> (Factor: Float) {
-  "Transformation" {
-    vector_math = RotateVector(vector: Position() - Location, rotation: Rotation) / (Scale * 0.5)
-  }
-  "Parameters" {
+  vector_math = RotateVector(vector: Position() - Location, rotation: Rotation)
+    / (Scale * 0.5) @frame title: "Transformation"
+  {
     math = abs(vector_math.z) - 1.0
     math_2 = length(vector_math * (1.0, 1.0, 0.0)) - 1.0
-  }
-  "Cylinderical Field" {
+  } @frame title: "Parameters"
+  {
     combine_xyz = CombineXYZ(x: math_2, y: math)
     math_3 = -(length(max(combine_xyz, 0.0)) + min(max(combine_xyz.x, combine_xyz.y), 0.0))
     switch = Clamp ? Clamp(value: math_3) : math_3
-  }
+  } @frame title: "Cylinderical Field"
   return (Factor: switch)
 }
 
 geometry graph "Cylindrical to Cartesian"(
     "r, θ, z": Vector in -10000.0..10000.0
 ) -> ("x,y,z": Vector) {
-  "To cartesian" {
-    combine_xyz = CombineXYZ(x: cos(r_θ_z.y) * r_θ_z.x, y: r_θ_z.x * sin(r_θ_z.y), z: r_θ_z.z)
-  }
+  combine_xyz = CombineXYZ(
+    x: cos(r_θ_z.y) * r_θ_z.x,
+    y: r_θ_z.x * sin(r_θ_z.y),
+    z: r_θ_z.z) @frame title: "To cartesian"
   return ("x,y,z": combine_xyz)
 }
 
@@ -468,9 +422,7 @@ geometry(is_modifier: true) graph "Delete Islands"(
       Smaller: Switch[BOOLEAN](false_: mix <= Factor, true_: compare),
       Larger: compare)
   }
-  {
-    return (Mesh: DeleteGeometry(Mesh, selection: menu_switch.output))
-  }
+  return (Mesh: DeleteGeometry(Mesh, selection: menu_switch.output)) @frame
 }
 
 geometry graph "Diagonal Matrix"(Matrix: Matrix) -> Matrix {
@@ -493,7 +445,7 @@ geometry(is_modifier: true) graph Displacer(
     "Mid-level": Float(subtype: FACTOR) in 0.0..1.0,
     Strength: Float = 1.0
 ) -> Geometry {
-  "Output" {
+  {
     separate_components = SeparateComponents(Geometry)
     vector_math = (Texture - mid_level) * (Normal * Strength)
     join_geometry = SetPosition(
@@ -501,16 +453,14 @@ geometry(is_modifier: true) graph Displacer(
         selection: Selection,
         offset: vector_math)
       + SetPosition(separate_components.point_cloud, selection: Selection, offset: vector_math)
-  }
+  } @frame title: "Output"
   return join_geometry
 }
 
 geometry graph "Edge Angle Selection"(
     Angle: Float(subtype: ANGLE) = 0.5235988
 ) -> (Selection: Bool) {
-  "Edge Angle" {
-    return (Selection: EdgeAngle().unsigned_angle > Angle)
-  }
+  return (Selection: EdgeAngle().unsigned_angle > Angle) @frame title: "Edge Angle"
 }
 
 geometry graph "Edge Path Selection"(
@@ -542,18 +492,14 @@ geometry(is_modifier: true) graph "Extend Curve"(
       * (-start_point * nimply(endpoint_selection, endpoint_selection_2)
         + nimply(endpoint_selection_2, endpoint_selection) * end_point)
   }
-  {
-    set_position = Curve
-      |> ResampleCurve[keep_last_segment: false](mode: Evaluated)
-      |> SetPosition(selection: Selection, offset: vector_math)
-  }
+  set_position = Curve
+    |> ResampleCurve[keep_last_segment: false](mode: Evaluated)
+    |> SetPosition(selection: Selection, offset: vector_math) @frame
   return (Curve: set_position)
 }
 
 geometry graph "Face Sides Selection"(Sides: Int = 3 in 3..) -> (Selection: Bool) {
-  "Face Sides" {
-    compare = FaceNeighbors().vertex_count == Sides
-  }
+  compare = FaceNeighbors().vertex_count == Sides @frame title: "Face Sides"
   return (Selection: compare)
 }
 
@@ -562,12 +508,8 @@ geometry graph "Flip UV"(
     "Flip U": Bool(description: "Flip U (also use as selection if needed)") = true,
     "Flip V": Bool(description: "Flip V (also use as selection if needed)")
 ) -> (" UV Map": Vector(attribute_domain: CORNER)) {
-  {
-    switch = flip_u ? (uv_map + (-1.0, 0.0, 0.0)) * (-1.0, 1.0, 1.0) : uv_map
-  }
-  {
-    switch_2 = flip_v ? (switch + (0.0, -1.0, 0.0)) * (1.0, -1.0, 1.0) : switch
-  }
+  switch = flip_u ? (uv_map + (-1.0, 0.0, 0.0)) * (-1.0, 1.0, 1.0) : uv_map @frame
+  switch_2 = flip_v ? (switch + (0.0, -1.0, 0.0)) * (1.0, -1.0, 1.0) : switch @frame
   return (" UV Map": switch_2)
 }
 
@@ -594,15 +536,11 @@ geometry(is_modifier: true) graph "Geometry To Spline"(
     mesh_to_points = MeshToPoints(separate_components.mesh, selection: Selection)
     curve_to_points = CurveToPoints[EVALUATED](separate_components.curve)
   }
-  {
-    points_to_curves = PointsToCurves(curve_to_points.points + mesh_to_points)
-  }
-  "Spline Resolution & Cyclic" {
-    set_handle_type = points_to_curves
-      |> SetSplineCyclic(cyclic: true)
-      |> SetSplineType[BEZIER]()
-      |> SetHandleType()
-  }
+  points_to_curves = PointsToCurves(curve_to_points.points + mesh_to_points) @frame
+  set_handle_type = points_to_curves
+    |> SetSplineCyclic(cyclic: true)
+    |> SetSplineType[BEZIER]()
+    |> SetHandleType() @frame title: "Spline Resolution & Cyclic"
   return (Curve: set_handle_type)
 }
 
@@ -618,7 +556,7 @@ geometry(is_modifier: true) graph "Grid Instancer"(
         "Instance Index": Int(hide_value: true)
     }
 ) -> (Instances: Geometry) {
-  "X" {
+  {
     duplicate_elements = Points()
       |> DuplicateElements(amount: count_x)
     set_position = SetPosition(
@@ -626,37 +564,35 @@ geometry(is_modifier: true) graph "Grid Instancer"(
       offset: VectorMath[MULTIPLY](
         Vector: duplicate_elements.duplicate_index,
         Vector_001: Spacing * (1.0, 0.0, 0.0)))
-  }
-  "Y" {
+  } @frame title: "X"
+  {
     duplicate_elements_2 = DuplicateElements(set_position, amount: count_y)
     set_position_2 = SetPosition(
       duplicate_elements_2.geometry,
       offset: VectorMath[MULTIPLY](
         Vector: duplicate_elements_2.duplicate_index,
         Vector_001: Spacing * (0.0, 1.0, 0.0)))
-  }
-  "Z" {
+  } @frame title: "Y"
+  {
     duplicate_elements_3 = DuplicateElements(set_position_2, amount: count_z)
     set_position_3 = SetPosition(
       duplicate_elements_3.geometry,
       offset: VectorMath[MULTIPLY](
         Vector: duplicate_elements_3.duplicate_index,
         Vector_001: Spacing * (0.0, 0.0, 1.0)))
-  }
-  "Center" {
+  } @frame title: "Z"
+  {
     bounding_box = BoundingBox(set_position_3)
     set_position_4 = SetPosition(
       set_position_3,
       offset: -Mix[VECTOR](factor: 0.5, a: bounding_box.min, b: bounding_box.max))
-  }
-  "Instancing" {
-    instance_on_points = InstanceOnPoints(
-      set_position_4,
-      selection: Selection,
-      instance: Geometry,
-      pick_instance: pick_instance,
-      instance_index: instance_index)
-  }
+  } @frame title: "Center"
+  instance_on_points = InstanceOnPoints(
+    set_position_4,
+    selection: Selection,
+    instance: Geometry,
+    pick_instance: pick_instance,
+    instance_index: instance_index) @frame title: "Instancing"
   return (Instances: instance_on_points)
 }
 
@@ -677,14 +613,13 @@ geometry(is_modifier: true) graph "Inset Faces"(
     "Outer Face": Bool(attribute_domain: FACE),
     "Unselected Face": Bool(attribute_domain: FACE)
 ) {
-  {
-    capture_attribute = CaptureAttribute[FACE](
-      Mesh,
-      Normal: Normal[legacy_corner_normals: true]().normal)
-  }
-  {
-    extrude_mesh = ExtrudeMesh(capture_attribute.geometry, selection: Selection, offset_scale: 0.0)
-  }
+  capture_attribute = CaptureAttribute[FACE](
+    Mesh,
+    Normal: Normal[legacy_corner_normals: true]().normal) @frame
+  extrude_mesh = ExtrudeMesh(
+    capture_attribute.geometry,
+    selection: Selection,
+    offset_scale: 0.0) @frame
   {
     edge_vertices = EdgeVertices()
     evaluate_on_domain = EvaluateOnDomain[EDGE, FLOAT_VECTOR](
@@ -697,27 +632,19 @@ geometry(is_modifier: true) graph "Inset Faces"(
             - 1.5707964)
         * Inset)
   }
-  {
-    boolean_math = not EvaluateOnDomain[FACE, BOOLEAN](value: Selection)
-  }
-  {
-    menu_switch = MenuSwitch(
-      menu: Menu,
-      Relative: ScaleElements(extrude_mesh.mesh, selection: extrude_mesh.top, scale: 1.0 - Inset),
-      Even: SetPosition(extrude_mesh.mesh, selection: extrude_mesh.top, offset: vector_math))
-  }
-  {
-    set_position = SetPosition(
-      menu_switch.output,
-      selection: extrude_mesh.top,
-      offset: capture_attribute.normal * Depth)
-  }
-  {
-    delete_geometry = DeleteGeometry[FACE](
-      set_position,
-      selection: boolean_math and delete_umselected
-        or (delete_inner_face and extrude_mesh.top or delete_outer_face and extrude_mesh.side))
-  }
+  boolean_math = not EvaluateOnDomain[FACE, BOOLEAN](value: Selection) @frame
+  menu_switch = MenuSwitch(
+    menu: Menu,
+    Relative: ScaleElements(extrude_mesh.mesh, selection: extrude_mesh.top, scale: 1.0 - Inset),
+    Even: SetPosition(extrude_mesh.mesh, selection: extrude_mesh.top, offset: vector_math)) @frame
+  set_position = SetPosition(
+    menu_switch.output,
+    selection: extrude_mesh.top,
+    offset: capture_attribute.normal * Depth) @frame
+  delete_geometry = DeleteGeometry[FACE](
+    set_position,
+    selection: boolean_math and delete_umselected
+      or (delete_inner_face and extrude_mesh.top or delete_outer_face and extrude_mesh.side)) @frame
   return (
     Mesh: delete_geometry,
     "Inner Face": extrude_mesh.top,
@@ -726,20 +653,16 @@ geometry(is_modifier: true) graph "Inset Faces"(
 }
 
 geometry graph "Is Empty Geometry"() -> ("Is Empty Geometry": Bool) {
-  "Index = 0" {
-    return ("Is Empty Geometry": Index() < 0)
-  }
+  return ("Is Empty Geometry": Index() < 0) @frame title: "Index = 0"
 }
 
 geometry graph "Is Inside Volume"(Mesh: Geometry) -> ("Is Volume": Bool) {
-  "Is Inside Volume" {
-    boolean_math = Raycast(Mesh).is_hit
-      and Raycast(Mesh, ray_direction: (0.0, 0.0, 1.0)).is_hit
-      and (Raycast(Mesh, ray_direction: (0.0, -1.0, 0.0)).is_hit
-        and Raycast(Mesh, ray_direction: (0.0, 1.0, 0.0)).is_hit)
-      and (Raycast(Mesh, ray_direction: (-1.0, 0.0, 0.0)).is_hit
-        and Raycast(Mesh, ray_direction: (1.0, 0.0, 0.0)).is_hit)
-  }
+  boolean_math = Raycast(Mesh).is_hit
+    and Raycast(Mesh, ray_direction: (0.0, 0.0, 1.0)).is_hit
+    and (Raycast(Mesh, ray_direction: (0.0, -1.0, 0.0)).is_hit
+      and Raycast(Mesh, ray_direction: (0.0, 1.0, 0.0)).is_hit)
+    and (Raycast(Mesh, ray_direction: (-1.0, 0.0, 0.0)).is_hit
+      and Raycast(Mesh, ray_direction: (1.0, 0.0, 0.0)).is_hit) @frame title: "Is Inside Volume"
   return ("Is Volume": boolean_math)
 }
 
@@ -749,37 +672,37 @@ geometry graph "Is Symmetric Matrix"(Matrix: Matrix) -> (Symmentric: Bool) {
     separate_matrix_2 = SeparateMatrix(matrix: TransposeMatrix(matrix: Matrix))
   }
   {
-    compare = separate_matrix.column_1_row_1 == separate_matrix_2.column_1_row_1 @ hide
-    compare_2 = separate_matrix.column_1_row_2 == separate_matrix_2.column_1_row_2 @ hide
-    compare_3 = separate_matrix.column_1_row_3 == separate_matrix_2.column_1_row_3 @ hide
-    compare_4 = separate_matrix.column_1_row_4 == separate_matrix_2.column_1_row_4 @ hide
-    compare_5 = separate_matrix.column_2_row_1 == separate_matrix_2.column_2_row_1 @ hide
-    compare_6 = separate_matrix.column_2_row_2 == separate_matrix_2.column_2_row_2 @ hide
-    compare_7 = separate_matrix.column_2_row_3 == separate_matrix_2.column_2_row_3 @ hide
-    compare_8 = separate_matrix.column_2_row_4 == separate_matrix_2.column_2_row_4 @ hide
-    compare_9 = separate_matrix.column_3_row_1 == separate_matrix_2.column_3_row_1 @ hide
-    compare_10 = separate_matrix.column_3_row_2 == separate_matrix_2.column_3_row_2 @ hide
-    compare_11 = separate_matrix.column_3_row_3 == separate_matrix_2.column_3_row_3 @ hide
-    compare_12 = separate_matrix.column_3_row_4 == separate_matrix_2.column_3_row_4 @ hide
-    compare_13 = separate_matrix.column_4_row_1 == separate_matrix_2.column_4_row_1 @ hide
-    compare_14 = separate_matrix.column_4_row_2 == separate_matrix_2.column_4_row_2 @ hide
-    compare_15 = separate_matrix.column_4_row_3 == separate_matrix_2.column_4_row_3 @ hide
-    compare_16 = separate_matrix.column_4_row_4 == separate_matrix_2.column_4_row_4 @ hide
-    boolean_math = compare and compare_2 @ hide
-    boolean_math_2 = compare_3 and compare_4 @ hide
-    boolean_math_3 = compare_5 and compare_6 @ hide
-    boolean_math_4 = compare_7 and compare_8 @ hide
-    boolean_math_5 = compare_9 and compare_10 @ hide
-    boolean_math_6 = compare_11 and compare_12 @ hide
-    boolean_math_7 = compare_13 and compare_14 @ hide
-    boolean_math_8 = compare_15 and compare_16 @ hide
-    boolean_math_9 = boolean_math and boolean_math_2 @ hide
-    boolean_math_10 = boolean_math_3 and boolean_math_4 @ hide
-    boolean_math_11 = boolean_math_5 and boolean_math_6 @ hide
-    boolean_math_12 = boolean_math_7 and boolean_math_8 @ hide
-    boolean_math_13 = boolean_math_9 and boolean_math_10 @ hide
-    boolean_math_14 = boolean_math_11 and boolean_math_12 @ hide
-    boolean_math_15 = boolean_math_13 and boolean_math_14 @ hide
+    compare = separate_matrix.column_1_row_1 == separate_matrix_2.column_1_row_1 @look hide
+    compare_2 = separate_matrix.column_1_row_2 == separate_matrix_2.column_1_row_2 @look hide
+    compare_3 = separate_matrix.column_1_row_3 == separate_matrix_2.column_1_row_3 @look hide
+    compare_4 = separate_matrix.column_1_row_4 == separate_matrix_2.column_1_row_4 @look hide
+    compare_5 = separate_matrix.column_2_row_1 == separate_matrix_2.column_2_row_1 @look hide
+    compare_6 = separate_matrix.column_2_row_2 == separate_matrix_2.column_2_row_2 @look hide
+    compare_7 = separate_matrix.column_2_row_3 == separate_matrix_2.column_2_row_3 @look hide
+    compare_8 = separate_matrix.column_2_row_4 == separate_matrix_2.column_2_row_4 @look hide
+    compare_9 = separate_matrix.column_3_row_1 == separate_matrix_2.column_3_row_1 @look hide
+    compare_10 = separate_matrix.column_3_row_2 == separate_matrix_2.column_3_row_2 @look hide
+    compare_11 = separate_matrix.column_3_row_3 == separate_matrix_2.column_3_row_3 @look hide
+    compare_12 = separate_matrix.column_3_row_4 == separate_matrix_2.column_3_row_4 @look hide
+    compare_13 = separate_matrix.column_4_row_1 == separate_matrix_2.column_4_row_1 @look hide
+    compare_14 = separate_matrix.column_4_row_2 == separate_matrix_2.column_4_row_2 @look hide
+    compare_15 = separate_matrix.column_4_row_3 == separate_matrix_2.column_4_row_3 @look hide
+    compare_16 = separate_matrix.column_4_row_4 == separate_matrix_2.column_4_row_4 @look hide
+    boolean_math = compare and compare_2 @look hide
+    boolean_math_2 = compare_3 and compare_4 @look hide
+    boolean_math_3 = compare_5 and compare_6 @look hide
+    boolean_math_4 = compare_7 and compare_8 @look hide
+    boolean_math_5 = compare_9 and compare_10 @look hide
+    boolean_math_6 = compare_11 and compare_12 @look hide
+    boolean_math_7 = compare_13 and compare_14 @look hide
+    boolean_math_8 = compare_15 and compare_16 @look hide
+    boolean_math_9 = boolean_math and boolean_math_2 @look hide
+    boolean_math_10 = boolean_math_3 and boolean_math_4 @look hide
+    boolean_math_11 = boolean_math_5 and boolean_math_6 @look hide
+    boolean_math_12 = boolean_math_7 and boolean_math_8 @look hide
+    boolean_math_13 = boolean_math_9 and boolean_math_10 @look hide
+    boolean_math_14 = boolean_math_11 and boolean_math_12 @look hide
+    boolean_math_15 = boolean_math_13 and boolean_math_14 @look hide
   }
   return (Symmentric: boolean_math_15)
 }
@@ -790,9 +713,9 @@ geometry graph "Is Vector Coplanar"(
     "Vector 3": Vector in -10000.0..10000.0
 ) -> (Coplanar: Bool) {
   {
-    separate_xyz = SeparateXYZ(vector: vector_1) @ hide
-    separate_xyz_2 = SeparateXYZ(vector: vector_2) @ hide
-    separate_xyz_3 = SeparateXYZ(vector: vector_3) @ hide
+    separate_xyz = SeparateXYZ(vector: vector_1) @look hide
+    separate_xyz_2 = SeparateXYZ(vector: vector_2) @look hide
+    separate_xyz_3 = SeparateXYZ(vector: vector_3) @look hide
     compare = Compare[EQUAL](
       a: MatrixDeterminant(
         matrix: CombineMatrix(
@@ -811,12 +734,10 @@ geometry graph "Is Vector Coplanar"(
 }
 
 geometry graph "Island Center"(Mesh: Geometry, " Merge Connected": Bool) -> (Center: Vector) {
-  {
-    sample_index = Mesh
-      |> ScaleElements(scale: 0.0)
-      |> MergeByDistance(selection: merge_connected, mode: Connected)
-      |> SampleIndex[FLOAT_VECTOR, clamp: true](value: Position(), index: Index())
-  }
+  sample_index = Mesh
+    |> ScaleElements(scale: 0.0)
+    |> MergeByDistance(selection: merge_connected, mode: Connected)
+    |> SampleIndex[FLOAT_VECTOR, clamp: true](value: Position(), index: Index()) @frame
   return (Center: sample_index)
 }
 
@@ -833,9 +754,7 @@ geometry(is_modifier: true) graph "Lathe Curve"(
         profile_curve: ResampleCurve[keep_last_segment: false](Transform, mode: Evaluated),
         scale: named_attribute.exists ? named_attribute.attribute : 1.0)
   }
-  {
-    switch = preview_curve and IsViewport() ? curve_to_mesh + Curve : curve_to_mesh
-  }
+  switch = preview_curve and IsViewport() ? curve_to_mesh + Curve : curve_to_mesh @frame
   return (Mesh: switch)
 }
 
@@ -845,13 +764,13 @@ geometry graph "Linear Field"(
     Rotation: Rotation,
     Scale: Vector = (1.0, 1.0, 1.0) in -10000.0..10000.0
 ) -> (Factor: Float) {
-  "Field" {
+  {
     vector_math = RotateVector(
         vector: Position() - Location,
         rotation: InvertRotation(rotation: Rotation))
       / Scale
     switch = Clamp ? Clamp(value: vector_math.x) : vector_math.x
-  }
+  } @frame title: "Field"
   return (Factor: switch)
 }
 
@@ -866,21 +785,19 @@ geometry(is_modifier: true) graph "Linear Instancer"(
         "Instance Index": Int(hide_value: true)
     }
 ) -> (Instances: Geometry) {
-  "Duplication" {
+  {
     duplicate_elements = Points(position: start_location)
       |> DuplicateElements(amount: Count)
     set_position = SetPosition(
       duplicate_elements.geometry,
       offset: VectorMath[MULTIPLY](Vector: duplicate_elements.duplicate_index, Vector_001: Offset))
-  }
-  "Instancing" {
-    instance_on_points = InstanceOnPoints(
-      set_position,
-      selection: Selection,
-      instance: Geometry,
-      pick_instance: pick_instance,
-      instance_index: instance_index)
-  }
+  } @frame title: "Duplication"
+  instance_on_points = InstanceOnPoints(
+    set_position,
+    selection: Selection,
+    instance: Geometry,
+    pick_instance: pick_instance,
+    instance_index: instance_index) @frame title: "Instancing"
   return (Instances: instance_on_points)
 }
 
@@ -891,23 +808,19 @@ geometry(is_modifier: true) graph "Logarithmic Spiral"(
     k: Float = 0.17 in 0.0..10000.0,
     "Connect Center": Bool
 ) -> (Curve: Geometry) {
-  "Resolution & Angle" {
+  {
     float_to_integer = FloatToInteger[FLOOR](float: Resolution * Rotation)
     arc = Arc(resolution: float_to_integer, sweep_angle: 5.75435, connect_center: connect_center)
-  }
-  "Angle On Index" {
-    math = Index() / float_to_integer * (radians(Rotation) * 360.0)
-  }
-  "Formula" {
-    vector_rotate = VectorRotate[Z_AXIS](vector: CombineXYZ(x: -a + a * exp(k * math)), angle: math)
-  }
+  } @frame title: "Resolution & Angle"
+  math = Index() / float_to_integer * (radians(Rotation) * 360.0) @frame title: "Angle On Index"
+  vector_rotate = VectorRotate[Z_AXIS](
+    vector: CombineXYZ(x: -a + a * exp(k * math)),
+    angle: math) @frame title: "Formula"
   return (Curve: SetPosition(arc, position: vector_rotate))
 }
 
 geometry graph "Loose Edge Selection"() -> (Selection: Bool) {
-  "Disconnnected Edge" {
-    return (Selection: EdgeNeighbors() == 0)
-  }
+  return (Selection: EdgeNeighbors() == 0) @frame title: "Disconnnected Edge"
 }
 
 geometry(is_modifier: true) graph "Match Topology"(
@@ -925,9 +838,7 @@ geometry(is_modifier: true) graph "Match Topology"(
       a: GeometryProximity[POINTS](realize_instances).position,
       b: geometry_proximity.position)
   }
-  {
-    sample_nearest_surface = SampleNearestSurface[FLOAT_VECTOR](sample_mesh, value: Position())
-  }
+  sample_nearest_surface = SampleNearestSurface[FLOAT_VECTOR](sample_mesh, value: Position()) @frame
   {
     mix_2 = Mix[VECTOR](factor: Stiffness, a: mix, b: sample_nearest_surface.value)
     set_position = SetPosition(
@@ -951,177 +862,171 @@ geometry graph "Matrix Viewer"(
     separate_matrix = SeparateMatrix(matrix: TransposeMatrix(matrix: Matrix))
     value_to_string = ValueToString(
       value: separate_matrix.column_1_row_1,
-      decimals: Decimals) @ hide
+      decimals: Decimals) @look hide
     string_to_curves = StringToCurves(
       string: value_to_string,
       align_x: Center,
-      align_y: Middle) @ hide
-    geometry_to_instance = GeometryToInstance(string_to_curves.curve_instances) @ hide
+      align_y: Middle) @look hide
+    geometry_to_instance = GeometryToInstance(string_to_curves.curve_instances) @look hide
     value_to_string_2 = ValueToString(
       value: separate_matrix.column_1_row_2,
-      decimals: Decimals) @ hide
+      decimals: Decimals) @look hide
     string_to_curves_2 = StringToCurves(
       string: value_to_string_2,
       align_x: Center,
-      align_y: Middle) @ hide
-    geometry_to_instance_2 = GeometryToInstance(string_to_curves_2.curve_instances) @ hide
+      align_y: Middle) @look hide
+    geometry_to_instance_2 = GeometryToInstance(string_to_curves_2.curve_instances) @look hide
     value_to_string_3 = ValueToString(
       value: separate_matrix.column_1_row_3,
-      decimals: Decimals) @ hide
+      decimals: Decimals) @look hide
     string_to_curves_3 = StringToCurves(
       string: value_to_string_3,
       align_x: Center,
-      align_y: Middle) @ hide
-    geometry_to_instance_3 = GeometryToInstance(string_to_curves_3.curve_instances) @ hide
+      align_y: Middle) @look hide
+    geometry_to_instance_3 = GeometryToInstance(string_to_curves_3.curve_instances) @look hide
     value_to_string_4 = ValueToString(
       value: separate_matrix.column_1_row_4,
-      decimals: Decimals) @ hide
+      decimals: Decimals) @look hide
     string_to_curves_4 = StringToCurves(
       string: value_to_string_4,
       align_x: Center,
-      align_y: Middle) @ hide
-    geometry_to_instance_4 = GeometryToInstance(string_to_curves_4.curve_instances) @ hide
+      align_y: Middle) @look hide
+    geometry_to_instance_4 = GeometryToInstance(string_to_curves_4.curve_instances) @look hide
     value_to_string_5 = ValueToString(
       value: separate_matrix.column_2_row_1,
-      decimals: Decimals) @ hide
+      decimals: Decimals) @look hide
     string_to_curves_5 = StringToCurves(
       string: value_to_string_5,
       align_x: Center,
-      align_y: Middle) @ hide
-    geometry_to_instance_5 = GeometryToInstance(string_to_curves_5.curve_instances) @ hide
+      align_y: Middle) @look hide
+    geometry_to_instance_5 = GeometryToInstance(string_to_curves_5.curve_instances) @look hide
     value_to_string_6 = ValueToString(
       value: separate_matrix.column_2_row_2,
-      decimals: Decimals) @ hide
+      decimals: Decimals) @look hide
     string_to_curves_6 = StringToCurves(
       string: value_to_string_6,
       align_x: Center,
-      align_y: Middle) @ hide
-    geometry_to_instance_6 = GeometryToInstance(string_to_curves_6.curve_instances) @ hide
+      align_y: Middle) @look hide
+    geometry_to_instance_6 = GeometryToInstance(string_to_curves_6.curve_instances) @look hide
     value_to_string_7 = ValueToString(
       value: separate_matrix.column_2_row_3,
-      decimals: Decimals) @ hide
+      decimals: Decimals) @look hide
     string_to_curves_7 = StringToCurves(
       string: value_to_string_7,
       align_x: Center,
-      align_y: Middle) @ hide
-    geometry_to_instance_7 = GeometryToInstance(string_to_curves_7.curve_instances) @ hide
+      align_y: Middle) @look hide
+    geometry_to_instance_7 = GeometryToInstance(string_to_curves_7.curve_instances) @look hide
     value_to_string_8 = ValueToString(
       value: separate_matrix.column_2_row_4,
-      decimals: Decimals) @ hide
+      decimals: Decimals) @look hide
     string_to_curves_8 = StringToCurves(
       string: value_to_string_8,
       align_x: Center,
-      align_y: Middle) @ hide
-    geometry_to_instance_8 = GeometryToInstance(string_to_curves_8.curve_instances) @ hide
+      align_y: Middle) @look hide
+    geometry_to_instance_8 = GeometryToInstance(string_to_curves_8.curve_instances) @look hide
     value_to_string_9 = ValueToString(
       value: separate_matrix.column_3_row_1,
-      decimals: Decimals) @ hide
+      decimals: Decimals) @look hide
     string_to_curves_9 = StringToCurves(
       string: value_to_string_9,
       align_x: Center,
-      align_y: Middle) @ hide
-    geometry_to_instance_9 = GeometryToInstance(string_to_curves_9.curve_instances) @ hide
+      align_y: Middle) @look hide
+    geometry_to_instance_9 = GeometryToInstance(string_to_curves_9.curve_instances) @look hide
     value_to_string_10 = ValueToString(
       value: separate_matrix.column_3_row_2,
-      decimals: Decimals) @ hide
+      decimals: Decimals) @look hide
     string_to_curves_10 = StringToCurves(
       string: value_to_string_10,
       align_x: Center,
-      align_y: Middle) @ hide
-    geometry_to_instance_10 = GeometryToInstance(string_to_curves_10.curve_instances) @ hide
+      align_y: Middle) @look hide
+    geometry_to_instance_10 = GeometryToInstance(string_to_curves_10.curve_instances) @look hide
     value_to_string_11 = ValueToString(
       value: separate_matrix.column_3_row_3,
-      decimals: Decimals) @ hide
+      decimals: Decimals) @look hide
     string_to_curves_11 = StringToCurves(
       string: value_to_string_11,
       align_x: Center,
-      align_y: Middle) @ hide
-    geometry_to_instance_11 = GeometryToInstance(string_to_curves_11.curve_instances) @ hide
+      align_y: Middle) @look hide
+    geometry_to_instance_11 = GeometryToInstance(string_to_curves_11.curve_instances) @look hide
     value_to_string_12 = ValueToString(
       value: separate_matrix.column_3_row_4,
-      decimals: Decimals) @ hide
+      decimals: Decimals) @look hide
     string_to_curves_12 = StringToCurves(
       string: value_to_string_12,
       align_x: Center,
-      align_y: Middle) @ hide
-    geometry_to_instance_12 = GeometryToInstance(string_to_curves_12.curve_instances) @ hide
+      align_y: Middle) @look hide
+    geometry_to_instance_12 = GeometryToInstance(string_to_curves_12.curve_instances) @look hide
     value_to_string_13 = ValueToString(
       value: separate_matrix.column_4_row_1,
-      decimals: Decimals) @ hide
+      decimals: Decimals) @look hide
     string_to_curves_13 = StringToCurves(
       string: value_to_string_13,
       align_x: Center,
-      align_y: Middle) @ hide
-    geometry_to_instance_13 = GeometryToInstance(string_to_curves_13.curve_instances) @ hide
+      align_y: Middle) @look hide
+    geometry_to_instance_13 = GeometryToInstance(string_to_curves_13.curve_instances) @look hide
     value_to_string_14 = ValueToString(
       value: separate_matrix.column_4_row_2,
-      decimals: Decimals) @ hide
+      decimals: Decimals) @look hide
     string_to_curves_14 = StringToCurves(
       string: value_to_string_14,
       align_x: Center,
-      align_y: Middle) @ hide
-    geometry_to_instance_14 = GeometryToInstance(string_to_curves_14.curve_instances) @ hide
+      align_y: Middle) @look hide
+    geometry_to_instance_14 = GeometryToInstance(string_to_curves_14.curve_instances) @look hide
     value_to_string_15 = ValueToString(
       value: separate_matrix.column_4_row_3,
-      decimals: Decimals) @ hide
+      decimals: Decimals) @look hide
     string_to_curves_15 = StringToCurves(
       string: value_to_string_15,
       align_x: Center,
-      align_y: Middle) @ hide
-    geometry_to_instance_15 = GeometryToInstance(string_to_curves_15.curve_instances) @ hide
+      align_y: Middle) @look hide
+    geometry_to_instance_15 = GeometryToInstance(string_to_curves_15.curve_instances) @look hide
     value_to_string_16 = ValueToString(
       value: separate_matrix.column_4_row_4,
-      decimals: Decimals) @ hide
+      decimals: Decimals) @look hide
     string_to_curves_16 = StringToCurves(
       string: value_to_string_16,
       align_x: Center,
-      align_y: Middle) @ hide
-    geometry_to_instance_16 = GeometryToInstance(string_to_curves_16.curve_instances) @ hide
+      align_y: Middle) @look hide
+    geometry_to_instance_16 = GeometryToInstance(string_to_curves_16.curve_instances) @look hide
   }
   {
-    combine_xyz = CombineXYZ(x: X, y: Y) @ hide
-    vector_math = Position() * combine_xyz @ hide
-    rotate_vector = RotateVector(vector: vector_math, rotation: (0.0, 0.0, -1.5707964)) @ hide
+    combine_xyz = CombineXYZ(x: X, y: Y) @look hide
+    vector_math = Position() * combine_xyz @look hide
+    rotate_vector = RotateVector(vector: vector_math, rotation: (0.0, 0.0, -1.5707964)) @look hide
     set_position = Grid(size_x: 1.5, size_y: 1.5, vertices_x: 4, vertices_y: 4).mesh
       |> SetPosition(position: rotate_vector)
   }
-  {
-    instance_on_points = InstanceOnPoints(
-      set_position,
-      instance: geometry_to_instance
-        + geometry_to_instance_2
-        + geometry_to_instance_3
-        + geometry_to_instance_4
-        + geometry_to_instance_5
-        + geometry_to_instance_6
-        + geometry_to_instance_7
-        + geometry_to_instance_8
-        + geometry_to_instance_9
-        + geometry_to_instance_10
-        + geometry_to_instance_11
-        + geometry_to_instance_12
-        + geometry_to_instance_13
-        + geometry_to_instance_14
-        + geometry_to_instance_15
-        + geometry_to_instance_16,
-      pick_instance: true,
-      scale: Scale)
-  }
+  instance_on_points = InstanceOnPoints(
+    set_position,
+    instance: geometry_to_instance
+      + geometry_to_instance_2
+      + geometry_to_instance_3
+      + geometry_to_instance_4
+      + geometry_to_instance_5
+      + geometry_to_instance_6
+      + geometry_to_instance_7
+      + geometry_to_instance_8
+      + geometry_to_instance_9
+      + geometry_to_instance_10
+      + geometry_to_instance_11
+      + geometry_to_instance_12
+      + geometry_to_instance_13
+      + geometry_to_instance_14
+      + geometry_to_instance_15
+      + geometry_to_instance_16,
+    pick_instance: true,
+    scale: Scale) @frame
   return (Instances: instance_on_points)
 }
 
 geometry graph "Mesh To Field"(Mesh: Geometry) -> (Factor: Float) {
-  {
-    boolean_math = Raycast(Mesh).is_hit
-      and Raycast(Mesh, ray_direction: (0.0, 0.0, 1.0)).is_hit
-      and (Raycast(Mesh, ray_direction: (0.0, -1.0, 0.0)).is_hit
-        and Raycast(Mesh, ray_direction: (0.0, 1.0, 0.0)).is_hit)
-      and (Raycast(Mesh, ray_direction: (-1.0, 0.0, 0.0)).is_hit
-        and Raycast(Mesh, ray_direction: (1.0, 0.0, 0.0)).is_hit)
-  }
-  "Field" {
-    math = -((boolean_math ? -1.0 : 1.0) * GeometryProximity(Mesh).distance)
-  }
+  boolean_math = Raycast(Mesh).is_hit
+    and Raycast(Mesh, ray_direction: (0.0, 0.0, 1.0)).is_hit
+    and (Raycast(Mesh, ray_direction: (0.0, -1.0, 0.0)).is_hit
+      and Raycast(Mesh, ray_direction: (0.0, 1.0, 0.0)).is_hit)
+    and (Raycast(Mesh, ray_direction: (-1.0, 0.0, 0.0)).is_hit
+      and Raycast(Mesh, ray_direction: (1.0, 0.0, 0.0)).is_hit) @frame
+  math = -((boolean_math ? -1.0 : 1.0) * GeometryProximity(Mesh).distance) @frame title: "Field"
   return (Factor: math)
 }
 
@@ -1129,11 +1034,11 @@ geometry graph "Non-Manifold Edge Selection"() -> (
     "Non-Manifold Edge": Bool,
     "Manifold Edge": Bool
 ) {
-  "Manifold / Non-Manifold" {
+  {
     edge_neighbors = EdgeNeighbors()
     boolean_math = edge_neighbors > 2 or edge_neighbors == 1
     boolean_math_2 = not boolean_math
-  }
+  } @frame title: "Manifold / Non-Manifold"
   return ("Non-Manifold Edge": boolean_math, "Manifold Edge": boolean_math_2)
 }
 
@@ -1144,23 +1049,19 @@ geometry(is_modifier: true) graph "Parent To Object"(
     Rotation: Bool = true,
     Scale: Bool = true
 ) -> Geometry {
-  {
-    object_info = ObjectInfo[RELATIVE](object: Parent)
-  }
+  object_info = ObjectInfo[RELATIVE](object: Parent) @frame
   {
     vector_math = object_info.location * Location
     vector_math_2 = VectorMath[SCALE](vector: object_info.rotation, scale: Rotation)
     vector_math_3 = object_info.scale * Scale
   }
-  "Transformation" {
-    set_position = SetPosition(
-      Children,
-      position: VectorRotate[EULER_XYZ](
-          vector: Position() + vector_math,
-          center: object_info.location,
-          rotation: vector_math_2)
-        * vector_math_3)
-  }
+  set_position = SetPosition(
+    Children,
+    position: VectorRotate[EULER_XYZ](
+        vector: Position() + vector_math,
+        center: object_info.location,
+        rotation: vector_math_2)
+      * vector_math_3) @frame title: "Transformation"
   return set_position
 }
 
@@ -1173,43 +1074,31 @@ geometry(is_modifier: true) graph Phyllotaxis(
     Falloff: Float = 1.0 in 1.0..10000.0,
     "Point Radius": Float(subtype: DISTANCE) = 0.025 in 0.0..
 ) -> (Points: Geometry, Normal: Vector, Rotation: Rotation) {
-  "Radius" {
+  {
     math_2 = sqrt(Index())
     math = math_2 * Radius + (inner_radius + math_2)
-  }
-  {
-    math_4 = Index() * -Angle
-  }
-  "X" {
-    math_3 = cos(math_4) * math
-  }
-  "Y" {
-    math_5 = sin(math_4) * math
-  }
-  "Depth & Falloff" {
-    math_6 = Depth * pow(1.0 - Index() / (Points - 1.0), Falloff)
-  }
-  "Z" {
-    switch = math_6 < 0.0 ? -math_6 : math_6
-  }
-  "Radius & Angle" {
-    resample_curve = CurveLine(end: (0.0, 0.0, 0.0))
-      |> ResampleCurve[keep_last_segment: false](count: Points)
-  }
+  } @frame title: "Radius"
+  math_4 = Index() * -Angle @frame
+  math_3 = cos(math_4) * math @frame title: "X"
+  math_5 = sin(math_4) * math @frame title: "Y"
+  math_6 = Depth * pow(1.0 - Index() / (Points - 1.0), Falloff) @frame title: "Depth & Falloff"
+  switch = math_6 < 0.0 ? -math_6 : math_6 @frame title: "Z"
+  resample_curve = CurveLine(end: (0.0, 0.0, 0.0))
+    |> ResampleCurve[keep_last_segment: false](count: Points) @frame title: "Radius & Angle"
   set_position = SetPosition(resample_curve, position: CombineXYZ(x: math_3, y: math_5, z: switch))
-  "Accurate Size" {
+  {
     bounding_box = BoundingBox(set_position)
     vector_math = CombineXYZ(x: Radius, y: Radius, z: Depth)
       * (2.0, 2.0, 1.0)
       / (bounding_box.max - bounding_box.min)
       * Position()
-  }
-  "Point Radius" {
+  } @frame title: "Accurate Size"
+  {
     curve_to_points = set_position
       |> SetPosition(position: vector_math)
       |> CurveToPoints[EVALUATED]()
     set_point_radius = SetPointRadius(curve_to_points.points, radius: point_radius)
-  }
+  } @frame title: "Point Radius"
   return (
     Points: set_point_radius,
     Normal: curve_to_points.normal,
@@ -1223,7 +1112,7 @@ geometry(is_modifier: true) graph "Point Grid"(
     Spacing: Vector = (1.0, 1.0, 1.0),
     "Point Radius": Float(subtype: DISTANCE) = 0.25 in 0.0..
 ) -> (Points: Geometry) {
-  "Points X" {
+  {
     duplicate_elements = Points(radius: point_radius)
       |> DuplicateElements(amount: count_x)
     set_position = SetPosition(
@@ -1231,29 +1120,29 @@ geometry(is_modifier: true) graph "Point Grid"(
       offset: VectorMath[MULTIPLY](
         Vector: duplicate_elements.duplicate_index,
         Vector_001: Spacing * (1.0, 0.0, 0.0)))
-  }
-  "Points Y" {
+  } @frame title: "Points X"
+  {
     duplicate_elements_2 = DuplicateElements(set_position, amount: count_y)
     set_position_2 = SetPosition(
       duplicate_elements_2.geometry,
       offset: VectorMath[MULTIPLY](
         Vector: duplicate_elements_2.duplicate_index,
         Vector_001: Spacing * (0.0, 1.0, 0.0)))
-  }
-  "Points Z" {
+  } @frame title: "Points Y"
+  {
     duplicate_elements_3 = DuplicateElements(set_position_2, amount: count_z)
     set_position_3 = SetPosition(
       duplicate_elements_3.geometry,
       offset: VectorMath[MULTIPLY](
         Vector: duplicate_elements_3.duplicate_index,
         Vector_001: Spacing * (0.0, 0.0, 1.0)))
-  }
-  "Center At Origin" {
+  } @frame title: "Points Z"
+  {
     bounding_box = BoundingBox(set_position_3)
     set_position_4 = SetPosition(
       set_position_3,
       offset: -Mix[VECTOR](factor: 0.5, a: bounding_box.min, b: bounding_box.max))
-  }
+  } @frame title: "Center At Origin"
   return (Points: set_position_4)
 }
 
@@ -1266,7 +1155,7 @@ geometry(is_modifier: true) graph "Point Honeycomb"(
     "Offset Y": Float(subtype: FACTOR) in 0.0..1.0,
     "Point Radius": Float(subtype: DISTANCE) = 0.25 in 0.0..
 ) -> (Points: Geometry) {
-  "Points X" {
+  {
     duplicate_elements_2 = Points(radius: 0.0)
       |> DuplicateElements(amount: count_x)
     set_position_3 = SetPosition(
@@ -1274,32 +1163,28 @@ geometry(is_modifier: true) graph "Point Honeycomb"(
       offset: VectorMath[MULTIPLY](
         Vector: duplicate_elements_2.duplicate_index,
         Vector_001: CombineXYZ(x: spacing_x)))
-  }
-  "Points Y" {
+  } @frame title: "Points X"
+  {
     duplicate_elements = DuplicateElements(set_position_3, amount: count_y)
     set_position = SetPosition(
       duplicate_elements.geometry,
       offset: VectorMath[MULTIPLY](
         Vector: duplicate_elements.duplicate_index,
         Vector_001: CombineXYZ(y: spacing_y)))
-  }
+  } @frame title: "Points Y"
   bounding_box = BoundingBox(set_position)
   set_position_5 = SetPosition(set_position, offset: (bounding_box.max - bounding_box.min) * -0.5)
-  "Offset X" {
-    set_position_2 = SetPosition(
-      set_position_5,
-      selection: mod(duplicate_elements.duplicate_index, 2.0),
-      offset: CombineXYZ(x: MapRange[clamp: false](value: offset_x, to_max: spacing_x)))
-  }
-  "Offset y" {
-    set_position_4 = SetPosition(
-      set_position_2,
-      selection: mod(duplicate_elements_2.duplicate_index, 2.0),
-      offset: CombineXYZ(y: MapRange[clamp: false](value: offset_y, to_max: spacing_y)))
-  }
-  {
-    set_point_radius = SetPointRadius(set_position_4, radius: point_radius)
-  }
+  set_position_2 = SetPosition(
+    set_position_5,
+    selection: mod(duplicate_elements.duplicate_index, 2.0),
+    offset: CombineXYZ(
+      x: MapRange[clamp: false](value: offset_x, to_max: spacing_x))) @frame title: "Offset X"
+  set_position_4 = SetPosition(
+    set_position_2,
+    selection: mod(duplicate_elements_2.duplicate_index, 2.0),
+    offset: CombineXYZ(
+      y: MapRange[clamp: false](value: offset_y, to_max: spacing_y))) @frame title: "Offset y"
+  set_point_radius = SetPointRadius(set_position_4, radius: point_radius) @frame
   return (Points: set_point_radius)
 }
 
@@ -1308,10 +1193,8 @@ geometry(is_modifier: true) graph "Poke Faces"(
     Selection: Bool(hide_value: true, hide_in_modifier: true) = true,
     Depth: Float(subtype: DISTANCE)
 ) -> (Mesh: Geometry, "New Vertices": Bool) {
-  "Initial Index" {
-    capture_attribute = CaptureAttribute(Mesh, Value: Index())
-  }
-  "Poke" {
+  capture_attribute = CaptureAttribute(Mesh, Value: Index()) @frame title: "Initial Index"
+  {
     extrude_mesh = ExtrudeMesh(
       capture_attribute.geometry,
       selection: Selection,
@@ -1319,12 +1202,10 @@ geometry(is_modifier: true) graph "Poke Faces"(
     merge_by_distance = extrude_mesh.mesh
       |> ScaleElements(selection: extrude_mesh.top, scale: 0.0)
       |> MergeByDistance(selection: extrude_mesh.top, mode: Connected, distance: 0.0005)
-  }
-  "New Vertices" {
-    capture_attribute_2 = CaptureAttribute(
-      merge_by_distance,
-      Value: Index() - capture_attribute.value > 0.0)
-  }
+  } @frame title: "Poke"
+  capture_attribute_2 = CaptureAttribute(
+    merge_by_distance,
+    Value: Index() - capture_attribute.value > 0.0) @frame title: "New Vertices"
   return (Mesh: capture_attribute_2.geometry, "New Vertices": capture_attribute_2.value)
 }
 
@@ -1334,13 +1215,11 @@ geometry graph "Prism Field"(
     Rotation: Rotation,
     Scale: Vector = (1.0, 1.0, 1.0) in -10000.0..10000.0
 ) -> (Factor: Float) {
-  "Transformation" {
-    vector_math = RotateVector(
-        vector: Position() - Location,
-        rotation: InvertRotation(rotation: Rotation))
-      / (Scale * 0.5)
-  }
-  "SDF Prism" {
+  vector_math = RotateVector(
+      vector: Position() - Location,
+      rotation: InvertRotation(rotation: Rotation))
+    / (Scale * 0.5) @frame title: "Transformation"
+  {
     vector_math_2 = vector_math / (0.866025, 0.866025, 1.0)
     math_2 = abs(vector_math_2.z) - Scale.z * 0.5
     combine_xyz = CombineXYZ(x: abs(vector_math_2.x) - 1.0, y: vector_math_2.y + 0.57735026)
@@ -1355,7 +1234,7 @@ geometry graph "Prism Field"(
       * sign(-mix.y)
     math_4 = -(length(max(CombineXYZ(x: math, y: math_2), 0.0)) + min(max(math, math_2), 0.0))
     switch = Clamp ? Clamp(value: math_4) : math_4
-  }
+  } @frame title: "SDF Prism"
   return (Factor: switch)
 }
 
@@ -1373,7 +1252,7 @@ geometry(is_modifier: true) graph "Radial Instancer"(
         "Instance Index": Int(hide_value: true)
     }
 ) -> (Instances: Geometry) {
-  "Point Ellipse" {
+  {
     duplicate_elements = Points()
       |> DuplicateElements(amount: Count)
     map_range = MapRange[clamp: false](
@@ -1386,16 +1265,16 @@ geometry(is_modifier: true) graph "Radial Instancer"(
     set_position = SetPosition(
       duplicate_elements.geometry,
       offset: vector_rotate * CombineXYZ(x: radius_x, y: radius_y))
-  }
-  "Instancing" {
-    instance_on_points = InstanceOnPoints(
-      set_position,
-      selection: Selection,
-      instance: Geometry,
-      pick_instance: pick_instance,
-      instance_index: instance_index,
-      rotation: AlignRotationToVector[axis: X](factor: align_rotation, vector: vector_rotate))
-  }
+  } @frame title: "Point Ellipse"
+  instance_on_points = InstanceOnPoints(
+    set_position,
+    selection: Selection,
+    instance: Geometry,
+    pick_instance: pick_instance,
+    instance_index: instance_index,
+    rotation: AlignRotationToVector[axis: X](
+      factor: align_rotation,
+      vector: vector_rotate)) @frame title: "Instancing"
   return (Instances: instance_on_points)
 }
 
@@ -1404,22 +1283,20 @@ geometry graph "Replace Vector"(
     Vector: Vector(hide_value: true),
     Value: Float
 ) -> Vector {
-  {
-    menu_switch = MenuSwitch(
-      menu: Menu,
-      X: VectorMath[MULTIPLY_ADD](
-        Vector: Vector,
-        Vector_001: (0.0, 1.0, 1.0),
-        Vector_002: CombineXYZ(x: Value)),
-      Y: VectorMath[MULTIPLY_ADD](
-        Vector: Vector,
-        Vector_001: (1.0, 0.0, 1.0),
-        Vector_002: CombineXYZ(y: Value)),
-      Z: VectorMath[MULTIPLY_ADD](
-        Vector: Vector,
-        Vector_001: (1.0, 1.0, 0.0),
-        Vector_002: CombineXYZ(z: Value)))
-  }
+  menu_switch = MenuSwitch(
+    menu: Menu,
+    X: VectorMath[MULTIPLY_ADD](
+      Vector: Vector,
+      Vector_001: (0.0, 1.0, 1.0),
+      Vector_002: CombineXYZ(x: Value)),
+    Y: VectorMath[MULTIPLY_ADD](
+      Vector: Vector,
+      Vector_001: (1.0, 0.0, 1.0),
+      Vector_002: CombineXYZ(y: Value)),
+    Z: VectorMath[MULTIPLY_ADD](
+      Vector: Vector,
+      Vector_001: (1.0, 1.0, 0.0),
+      Vector_002: CombineXYZ(z: Value))) @frame
   return menu_switch.output
 }
 
@@ -1434,11 +1311,11 @@ geometry graph "Scalar Matrix"(Value: Float = 1.0) -> Matrix {
 geometry graph "Seamless Vector"(
     Position: Vector(hide_value: true) = Position() in -10000.0..10000.0
 ) -> (Vector: Vector, W: Float) {
-  "Loop" {
+  {
     vector_math = Position * 6.2831855
     combine_xyz = CombineXYZ(x: sin(vector_math.x), y: cos(vector_math.x), z: sin(vector_math.y))
     math = cos(vector_math.y)
-  }
+  } @frame title: "Loop"
   return (Vector: combine_xyz, W: math)
 }
 
@@ -1446,22 +1323,22 @@ geometry graph "Select Similar Edges"(
     Index: Int = 1 in 0..,
     Threshold: Float = 0.001 in 0.0..1.0
 ) -> (Length: Bool, Direction: Bool, "Adjacent Faces": Bool, "Edge Angle": Bool) {
-  "Direction" {
+  {
     edge_vertices = EdgeVertices()
     vector_math = edge_vertices.position_1 - edge_vertices.position_2
     compare = Compare[EQUAL](
       a: EvaluateAtIndex[FLOAT_VECTOR](value: vector_math, index: Index) ⋅ vector_math,
       b: 1.0,
       epsilon: Threshold)
-  }
-  "Length" {
+  } @frame title: "Direction"
+  {
     edge_vertices_2 = EdgeVertices()
     vector_math_2 = distance(edge_vertices_2.position_1, edge_vertices_2.position_2)
     compare_2 = Compare[EQUAL](
       a: EvaluateAtIndex(value: vector_math_2, index: Index),
       b: vector_math_2,
       epsilon: Threshold)
-  }
+  } @frame title: "Length"
   {
     edge_angle = EdgeAngle()
     compare_3 = Compare[EQUAL](
@@ -1491,42 +1368,42 @@ geometry graph "Select Similar Faces"(
     Coplanar: Bool,
     "Flat / Smooth": Bool(attribute_domain: FACE)
 ) {
-  "Material" {
+  {
     material_index = MaterialIndex()
     compare_3 = material_index == EvaluateAtIndex[FACE, INT](value: material_index, index: Index)
-  }
-  "Face Area" {
+  } @frame title: "Material"
+  {
     face_area = FaceArea()
     compare = Compare[EQUAL](
       a: face_area,
       b: EvaluateAtIndex[FACE](value: face_area, index: Index),
       epsilon: Thershold)
-  }
-  "Polygon Sides" {
+  } @frame title: "Face Area"
+  {
     face_neighbors = FaceNeighbors()
     compare_2 = face_neighbors.vertex_count
       == EvaluateAtIndex[FACE, INT](value: face_neighbors.vertex_count, index: Index)
-  }
-  "Normal" {
+  } @frame title: "Polygon Sides"
+  {
     normal = Normal[legacy_corner_normals: true]()
     evaluate_at_index = EvaluateAtIndex[FACE, FLOAT_VECTOR](value: normal.normal, index: Index)
     compare_4 = Compare[EQUAL](a: evaluate_at_index ⋅ normal.normal, b: 1.0, epsilon: Thershold)
-  }
-  "Coplanar" {
+  } @frame title: "Normal"
+  {
     position = Position()
     boolean_math = compare_4
       and Compare[EQUAL](
         a: (EvaluateAtIndex[FACE, FLOAT_VECTOR](value: position, index: Index) - position)
           ⋅ evaluate_at_index,
         epsilon: Thershold)
-  }
-  "Flat / Smooth" {
+  } @frame title: "Coplanar"
+  {
     is_face_smooth = IsFaceSmooth()
     evaluate_on_domain = EvaluateOnDomain[FACE, BOOLEAN](
       value: Compare[EQUAL, INT](
         a: EvaluateAtIndex[FACE, BOOLEAN](value: is_face_smooth, index: Index),
         b: is_face_smooth))
-  }
+  } @frame title: "Flat / Smooth"
   return (
     Material: compare_3,
     "Face Area": compare,
@@ -1609,12 +1486,8 @@ geometry(is_modifier: true) graph "Set Geometry Visibility"(
     Render: Geometry,
     "Preview Render": Bool
 ) -> Geometry {
-  "Viewport" {
-    switch = IsViewport() ? Viewport : Render
-  }
-  "Render View" {
-    switch_2 = preview_render ? Render : switch
-  }
+  switch = IsViewport() ? Viewport : Render @frame title: "Viewport"
+  switch_2 = preview_render ? Render : switch @frame title: "Render View"
   return switch_2
 }
 
@@ -1629,15 +1502,15 @@ geometry(is_modifier: true) graph Shear(
     "Limit Higher": Float(subtype: FACTOR) = 1.0 in 0.0..1.0,
     Smoothness: Float(subtype: FACTOR) in 0.0..1.0
 ) -> Geometry {
-  "Strength" {
+  {
     bounding_box = BoundingBox(Geometry)
     math_2 = Strength * -1.0000001
     math = VectorRotate[Y_AXIS, invert: true](vector: Position(), angle: 1.5707964).x * math_2
       + math_2
         * (MapRange[clamp: false](value: mid_level, to_min: -1.0)
           * ((bounding_box.max - bounding_box.min) * 0.5).z)
-  }
-  "Limits" {
+  } @frame title: "Strength"
+  {
     attribute_statistic = AttributeStatistic(Geometry, attribute: math)
     mix = Mix(factor: limit_lower, a: attribute_statistic.min, b: attribute_statistic.max)
     mix_2 = Mix(factor: limit_higher, a: attribute_statistic.min, b: attribute_statistic.max)
@@ -1655,18 +1528,12 @@ geometry(is_modifier: true) graph Shear(
         from_max: mix_2,
         to_min: attribute_statistic.min,
         to_max: attribute_statistic.max))
-  }
-  "Axis" {
-    combine_xyz = CombineXYZ(x: x_y_z == 1, y: x_y_z == 2, z: x_y_z == 3)
-  }
-  "Angle" {
-    vector_rotate = VectorRotate[Z_AXIS](
-      vector: VectorMath[MULTIPLY](Vector: mix_3, Vector_001: combine_xyz),
-      angle: Angle)
-  }
-  {
-    set_position = SetPosition(Geometry, selection: Selection, offset: vector_rotate)
-  }
+  } @frame title: "Limits"
+  combine_xyz = CombineXYZ(x: x_y_z == 1, y: x_y_z == 2, z: x_y_z == 3) @frame title: "Axis"
+  vector_rotate = VectorRotate[Z_AXIS](
+    vector: VectorMath[MULTIPLY](Vector: mix_3, Vector_001: combine_xyz),
+    angle: Angle) @frame title: "Angle"
+  set_position = SetPosition(Geometry, selection: Selection, offset: vector_rotate) @frame
   return set_position
 }
 
@@ -1691,12 +1558,8 @@ geometry(is_modifier: true) graph "Smooth Geometry"(
         a: blur_attribute,
         b: (blur_attribute + EvaluateOnDomain[FACE, FLOAT_VECTOR](value: position)) * 0.5))
   }
-  {
-    separate_components = SeparateComponents(Geometry)
-  }
-  {
-    separate_components_2 = SeparateComponents(Geometry)
-  }
+  separate_components = SeparateComponents(Geometry) @frame
+  separate_components_2 = SeparateComponents(Geometry) @frame
   {
     capture_attribute_2 = CaptureAttribute(
       separate_components_2.curve,
@@ -1711,15 +1574,11 @@ geometry(is_modifier: true) graph "Smooth Geometry"(
       |> SetSplineType[BEZIER]()
       |> SetHandleType()
   }
-  {
-    set_position = SetPosition(separate_components_2.mesh, selection: Selection, position: mix)
-  }
-  {
-    join_geometry = set_position
-      + set_handle_type
-      + separate_components.point_cloud
-      + separate_components.volume
-  }
+  set_position = SetPosition(separate_components_2.mesh, selection: Selection, position: mix) @frame
+  join_geometry = set_position
+    + set_handle_type
+    + separate_components.point_cloud
+    + separate_components.volume @frame
   return join_geometry
 }
 
@@ -1729,16 +1588,14 @@ geometry graph "Spherical Field"(
     Rotation: Rotation,
     Scale: Vector = (1.0, 1.0, 1.0) in -10000.0..10000.0
 ) -> (Factor: Float) {
-  "Transformation" {
-    vector_math = RotateVector(
-        vector: Position() - Location,
-        rotation: InvertRotation(rotation: Rotation))
-      / (Scale * 0.5)
-  }
-  "SDF Sphere" {
+  vector_math = RotateVector(
+      vector: Position() - Location,
+      rotation: InvertRotation(rotation: Rotation))
+    / (Scale * 0.5) @frame title: "Transformation"
+  {
     gradient_texture = GradientTexture[SPHERICAL](vector: vector_math)
     switch = Clamp ? Clamp(value: gradient_texture.factor) : gradient_texture.factor
-  }
+  } @frame title: "SDF Sphere"
   return (Factor: switch)
 }
 
@@ -1754,13 +1611,13 @@ geometry(is_modifier: true) graph "Spherical Instancer"(
         "Instance Index": Int(hide_value: true)
     }
 ) -> (Instances: Geometry) {
-  "Spiral Curve" {
+  {
     math = Rotations * SplineParameter().factor
     vector_rotate = VectorRotate[EULER_XYZ](
       vector: CombineXYZ(x: sin(math), y: cos(math)),
       rotation: AlignEulerToVector[axis: Z](vector: CurveTangent()))
-  }
-  "Spherical Spiral" {
+  } @frame title: "Spiral Curve"
+  {
     vector_math_2 = Position() + (vector_rotate + (0.0, 0.0, -1.57))
     math_2 = cos(vector_math_2.z)
     vector_math = CombineXYZ(
@@ -1768,38 +1625,32 @@ geometry(is_modifier: true) graph "Spherical Instancer"(
         y: math_2 * vector_math_2.y,
         z: sin(vector_math_2.z))
       * Radius
-  }
-  "Count" {
-    resample_curve = CurveLine(end: (0.0, 0.0, 3.1415927))
-      |> ResampleCurve[keep_last_segment: false](count: Count)
-  }
+  } @frame title: "Spherical Spiral"
+  resample_curve = CurveLine(end: (0.0, 0.0, 3.1415927))
+    |> ResampleCurve[keep_last_segment: false](count: Count) @frame title: "Count"
   set_position = SetPosition(resample_curve, position: vector_math)
-  "Align Rotation" {
-    align_rotation_to_vector = AlignRotationToVector[axis: Y](
-      factor: align_rotation,
-      vector: -Normal[legacy_corner_normals: true]().normal)
-  }
-  "Instancing" {
-    instance_on_points = InstanceOnPoints(
-      set_position,
-      selection: Selection,
-      instance: Geometry,
-      pick_instance: pick_instance,
-      instance_index: instance_index,
-      rotation: align_rotation_to_vector)
-  }
+  align_rotation_to_vector = AlignRotationToVector[axis: Y](
+    factor: align_rotation,
+    vector: -Normal[legacy_corner_normals: true]().normal) @frame title: "Align Rotation"
+  instance_on_points = InstanceOnPoints(
+    set_position,
+    selection: Selection,
+    instance: Geometry,
+    pick_instance: pick_instance,
+    instance_index: instance_index,
+    rotation: align_rotation_to_vector) @frame title: "Instancing"
   return (Instances: instance_on_points)
 }
 
 geometry graph "Spherical to Cartesian"(
     "ρ, θ, φ": Vector in -10000.0..10000.0
 ) -> ("x,y,z": Vector) {
-  "to cartesian" {
+  {
     math = ρ_θ_φ.x * (sin(ρ_θ_φ.y) * sin(ρ_θ_φ.z))
     separate_xyz = SeparateXYZ(vector: ρ_θ_φ)
     math_2 = separate_xyz.x * (cos(separate_xyz.y) * sin(separate_xyz.z))
     math_3 = ρ_θ_φ.x * cos(ρ_θ_φ.z)
-  }
+  } @frame title: "to cartesian"
   return ("x,y,z": CombineXYZ(x: math_2, y: math, z: math_3))
 }
 
@@ -1809,36 +1660,29 @@ geometry(is_modifier: true) graph Spherify(
     Strength: Float(subtype: FACTOR) = 1.0 in 0.0..1.0,
     "Preserve Area": Bool = true
 ) -> (Mesh: Geometry) {
-  "Input" {
-    split_edges = SplitEdges(Mesh, selection: Selection)
-  }
-  "Preserve Face Area" {
-    face_area = FaceArea()
-  }
-  "Boundary Edge" {
-    compare = EdgeNeighbors() == 1
-  }
-  "Field Sphere" {
+  split_edges = SplitEdges(Mesh, selection: Selection) @frame title: "Input"
+  face_area = FaceArea() @frame title: "Preserve Face Area"
+  compare = EdgeNeighbors() == 1 @frame title: "Boundary Edge"
+  {
     bounding_box = BoundingBox(split_edges)
     vector_math = normalize(Position())
       * Math[INVERSE_SQRT](value: abs(bounding_box.min - bounding_box.max))
-  }
-  "Deform Position " {
-    set_position = SetPosition(
-      split_edges,
-      selection: Selection,
-      position: Mix[VECTOR](factor: Strength, a: Position(), b: vector_math))
-  }
-  "Preserve Face Area" .. {
-    merge_by_distance = set_position
-      |> SetPosition(
-        selection: preserve_area,
-        position: Position()
-          * sqrt(
-            AttributeStatistic[FACE](split_edges, attribute: face_area).sum
-              / AttributeStatistic[FACE](set_position, attribute: face_area).sum))
-      |> MergeByDistance(selection: compare)
-  }
+  } @frame title: "Field Sphere"
+  set_position = SetPosition(
+    split_edges,
+    selection: Selection,
+    position: Mix[VECTOR](
+      factor: Strength,
+      a: Position(),
+      b: vector_math)) @frame title: "Deform Position "
+  merge_by_distance = set_position
+    |> SetPosition(
+      selection: preserve_area,
+      position: Position()
+        * sqrt(
+          AttributeStatistic[FACE](split_edges, attribute: face_area).sum
+            / AttributeStatistic[FACE](set_position, attribute: face_area).sum))
+    |> MergeByDistance(selection: compare) @frame title: "Preserve Face Area", continues
   return (Mesh: merge_by_distance)
 }
 
@@ -1848,27 +1692,21 @@ geometry(is_modifier: true) graph Spirograph(
     Radius: Float(subtype: DISTANCE) = 1.0 in 0.0..,
     "Inner Radius": Float = 0.5 in 0.0..10000.0
 ) -> (Curve: Geometry) {
-  "Turns " {
-    value = 6.28319 @ "tau"
+  {
+    value = 6.28319 @look label: "tau"
     math = Index() * (value / Resolution)
     math_2 = math * (-Turns + 1.0)
     math_3 = value / 10.0 + math
-  }
-  "Inner & Outer Radius" {
-    vector_math = VectorMath[MULTIPLY](
-      Vector: CombineXYZ(x: sin(math_3), y: cos(math_3))
-        + VectorMath[MULTIPLY](
-          Vector: CombineXYZ(x: sin(math_2), y: cos(math_2)),
-          Vector_001: inner_radius),
-      Vector_001: Radius / (inner_radius + 1.0))
-  }
-  "Output" {
-    set_position = CurveCircle(resolution: Resolution)
-      |> SetPosition(position: vector_math)
-  }
-  "Inner & Outer Radius" .. {
-    return (Curve: set_position)
-  }
+  } @frame title: "Turns "
+  vector_math = VectorMath[MULTIPLY](
+    Vector: CombineXYZ(x: sin(math_3), y: cos(math_3))
+      + VectorMath[MULTIPLY](
+        Vector: CombineXYZ(x: sin(math_2), y: cos(math_2)),
+        Vector_001: inner_radius),
+    Vector_001: Radius / (inner_radius + 1.0)) @frame title: "Inner & Outer Radius"
+  set_position = CurveCircle(resolution: Resolution)
+    |> SetPosition(position: vector_math) @frame title: "Output"
+  return (Curve: set_position) @frame title: "Inner & Outer Radius", continues
 }
 
 geometry graph Stretch(
@@ -1878,15 +1716,9 @@ geometry graph Stretch(
     Offset: Vector in -1.0..1.0,
     "Mid-Level": Float(subtype: FACTOR) = 0.5 in 0.0..1.0
 ) -> Geometry {
-  {
-    vector_math = Strength * (1.0, 0.0, 0.0) * 0.5
-  }
-  {
-    vector_math_2 = Strength * (0.0, 1.0, 0.0) * 0.5
-  }
-  {
-    vector_math_3 = Strength * (0.0, 0.0, 1.0) * 0.5
-  }
+  vector_math = Strength * (1.0, 0.0, 0.0) * 0.5 @frame
+  vector_math_2 = Strength * (0.0, 1.0, 0.0) * 0.5 @frame
+  vector_math_3 = Strength * (0.0, 0.0, 1.0) * 0.5 @frame
   {
     bounding_box = BoundingBox(Geometry)
     map_range = MapRange[FLOAT_VECTOR](
@@ -1895,24 +1727,14 @@ geometry graph Stretch(
       from_max: bounding_box.max,
       to_min: (-1.0, -1.0, -1.0))
   }
-  {
-    switch = map_range.x >= Offset.x ? vector_math : -vector_math
-  }
-  {
-    switch_2 = map_range.y >= Offset.y ? vector_math_2 : -vector_math_2
-  }
-  {
-    switch_3 = map_range.z >= Offset.z ? vector_math_3 : -vector_math_3
-  }
-  {
-    vector_math_4 = switch
-      + switch_2
-      + switch_3
-      + Strength * Math[MULTIPLY_ADD](Value: mid_level, Value_001: -1.0)
-  }
-  {
-    return SetPosition(Geometry, selection: Selection, offset: vector_math_4)
-  }
+  switch = map_range.x >= Offset.x ? vector_math : -vector_math @frame
+  switch_2 = map_range.y >= Offset.y ? vector_math_2 : -vector_math_2 @frame
+  switch_3 = map_range.z >= Offset.z ? vector_math_3 : -vector_math_3 @frame
+  vector_math_4 = switch
+    + switch_2
+    + switch_3
+    + Strength * Math[MULTIPLY_ADD](Value: mid_level, Value_001: -1.0) @frame
+  return SetPosition(Geometry, selection: Selection, offset: vector_math_4) @frame
 }
 
 geometry(is_modifier: true) graph "Sweep Curve"(
@@ -1945,15 +1767,13 @@ geometry(is_modifier: true) graph "Sweep Curve"(
     vector_math_3 = normalize(vector_math + vector_math_2)
     math = 2.0 / distance(vector_math, vector_math_2) - 1.0
   }
-  {
-    capture_attribute = CaptureAttribute(
-      Curve,
-      Position: position,
-      Direction: vector_math_3,
-      "Scale Factor": math,
-      Factor: spline_parameter.factor,
-      Index: spline_parameter.index)
-  }
+  capture_attribute = CaptureAttribute(
+    Curve,
+    Position: position,
+    Direction: vector_math_3,
+    "Scale Factor": math,
+    Factor: spline_parameter.factor,
+    Index: spline_parameter.index) @frame
   {
     evaluate_on_domain = EvaluateOnDomain[FACE, INT](value: capture_attribute_2.index)
     evaluate_on_domain_2 = EvaluateOnDomain[FACE, INT](value: capture_attribute.index)
@@ -1961,19 +1781,17 @@ geometry(is_modifier: true) graph "Sweep Curve"(
       x: evaluate_on_domain_2 > 1 and evaluate_on_domain_2 == 0 ? 1.0 : capture_attribute.factor,
       y: evaluate_on_domain > 1 and evaluate_on_domain == 0 ? 1.0 : capture_attribute_2.factor)
   }
-  {
-    capture_attribute_3 = capture_attribute.geometry
-      |> CurveToMesh(
-        profile_curve: capture_attribute_2.geometry,
-        scale: named_attribute.exists ? named_attribute.attribute : 1.0,
-        fill_caps: fill_caps)
-      |> SetPosition(
-        offset: capture_attribute.direction
-          * (((position - capture_attribute.position) ⋅ capture_attribute.direction)
-            * capture_attribute.scale_factor))
-      |> SetShadeSmooth(shade_smooth: false)
-      |> CaptureAttribute[CORNER](Vector: combine_xyz)
-  }
+  capture_attribute_3 = capture_attribute.geometry
+    |> CurveToMesh(
+      profile_curve: capture_attribute_2.geometry,
+      scale: named_attribute.exists ? named_attribute.attribute : 1.0,
+      fill_caps: fill_caps)
+    |> SetPosition(
+      offset: capture_attribute.direction
+        * (((position - capture_attribute.position) ⋅ capture_attribute.direction)
+          * capture_attribute.scale_factor))
+    |> SetShadeSmooth(shade_smooth: false)
+    |> CaptureAttribute[CORNER](Vector: combine_xyz) @frame
   return (Mesh: capture_attribute_3.geometry, UV: capture_attribute_3.vector)
 }
 
@@ -1987,19 +1805,19 @@ geometry(is_modifier: true) graph Taper(
     "Limit Higher": Float(subtype: FACTOR) = 1.0 in 0.0..1.0,
     Smoothing: Float(subtype: FACTOR) in 0.0..1.0
 ) -> Geometry {
-  "Limits" {
+  {
     math = factor_lower + 1.0
     math_2 = factor_higher + 1.0
-  }
-  "Axis" {
+  } @frame title: "Limits"
+  {
     rotation_to_euler = RotationToEuler(
       rotation: AlignRotationToVector(
         vector: CombineXYZ(x: x_y_z == 1, y: x_y_z == 2, z: x_y_z == 3)))
     vector_rotate_2 = VectorRotate[EULER_XYZ, invert: true](
       vector: Position(),
       rotation: rotation_to_euler)
-  }
-  "Limits" .. {
+  } @frame title: "Axis"
+  {
     attribute_statistic = AttributeStatistic(Geometry, attribute: vector_rotate_2.z)
     mix = Mix(factor: limit_lower, a: attribute_statistic.min, b: attribute_statistic.max)
     mix_2 = Mix(factor: limit_higher, a: attribute_statistic.min, b: attribute_statistic.max)
@@ -2017,18 +1835,14 @@ geometry(is_modifier: true) graph Taper(
         from_max: mix_2,
         to_min: math,
         to_max: math_2))
-  }
-  "Deformation" {
-    vector_rotate = VectorRotate[EULER_XYZ](
-      vector: VectorMath[MULTIPLY_ADD](
-        Vector: vector_rotate_2 * (1.0, 1.0, 0.0),
-        Vector_001: mix_3,
-        Vector_002: vector_rotate_2 * (0.0, 0.0, 1.0)),
-      rotation: rotation_to_euler)
-  }
-  {
-    set_position = SetPosition(Geometry, selection: Selection, position: vector_rotate)
-  }
+  } @frame title: "Limits", continues
+  vector_rotate = VectorRotate[EULER_XYZ](
+    vector: VectorMath[MULTIPLY_ADD](
+      Vector: vector_rotate_2 * (1.0, 1.0, 0.0),
+      Vector_001: mix_3,
+      Vector_002: vector_rotate_2 * (0.0, 0.0, 1.0)),
+    rotation: rotation_to_euler) @frame title: "Deformation"
+  set_position = SetPosition(Geometry, selection: Selection, position: vector_rotate) @frame
   return set_position
 }
 
@@ -2040,22 +1854,20 @@ geometry graph "Torus Field"(
     Rotation: Rotation,
     Scale: Vector = (1.0, 1.0, 1.0) in -10000.0..10000.0
 ) -> (Factor: Float) {
-  "Transformation" {
-    rotate_vector = RotateVector(
-      vector: RotateVector(
-          vector: Position() - Location,
-          rotation: InvertRotation(rotation: Rotation))
-        / (Scale * 0.4999999),
-      rotation: (1.5707964, 0.0, 0.0))
-  }
-  "Torus Field" {
+  rotate_vector = RotateVector(
+    vector: RotateVector(
+        vector: Position() - Location,
+        rotation: InvertRotation(rotation: Rotation))
+      / (Scale * 0.4999999),
+    rotation: (1.5707964, 0.0, 0.0)) @frame title: "Transformation"
+  {
     math = -(length(
         CombineXYZ(
           x: length(CombineXYZ(x: rotate_vector.x, z: rotate_vector.z)) - major_radius,
           y: rotate_vector.y))
       - minor_radius)
     switch = Clamp ? Clamp(value: math) : math
-  }
+  } @frame title: "Torus Field"
   return (Factor: switch)
 }
 
@@ -2112,13 +1924,11 @@ geometry(is_modifier: true) graph Twist(
     "Limit Higher": Float(subtype: FACTOR) = 1.0 in 0.0..1.0,
     Smoothness: Float(subtype: FACTOR) in 0.0..1.0
 ) -> Geometry {
-  "Axis" {
-    switch = x_y_z == 3 ? CombineXYZ(z: 1.0) : x_y_z == 2 ? CombineXYZ(y: 1.0) : CombineXYZ(x: 1.0)
-  }
+  switch = x_y_z == 3
+    ? CombineXYZ(z: 1.0)
+    : x_y_z == 2 ? CombineXYZ(y: 1.0) : CombineXYZ(x: 1.0) @frame title: "Axis"
+  vector_math = switch ⋅ Position() @frame
   {
-    vector_math = switch ⋅ Position()
-  }
-  "Limits" {
     attribute_statistic = AttributeStatistic(Geometry, attribute: vector_math)
     mix = Mix(factor: limit_higher, a: attribute_statistic.min, b: attribute_statistic.max)
     mix_2 = Mix(factor: limit_lower, a: attribute_statistic.min, b: attribute_statistic.max)
@@ -2136,13 +1946,11 @@ geometry(is_modifier: true) graph Twist(
         from_max: mix,
         to_min: angle_lower,
         to_max: angle_higher))
-  }
-  "Deform" {
-    set_position = SetPosition(
-      Geometry,
-      selection: Selection,
-      position: VectorRotate(vector: Position(), angle: mix_3))
-  }
+  } @frame title: "Limits"
+  set_position = SetPosition(
+    Geometry,
+    selection: Selection,
+    position: VectorRotate(vector: Position(), angle: mix_3)) @frame title: "Deform"
   return set_position
 }
 
@@ -2173,20 +1981,16 @@ geometry graph "UV Displace"(
     "U Strength": Float(subtype: FACTOR) = 1.0 in 0.0..1.0,
     "V Strength": Float(subtype: FACTOR) = 1.0 in 0.0..1.0
 ) -> ("UV Map": Vector(attribute_domain: CORNER)) {
-  {
-    vector_math = uv_map
-      * MapRange[SMOOTHSTEP, FLOAT_VECTOR](
-        vector: Displacement,
-        from_min: (-1.0, -1.0, 0.0),
-        from_max: (1.0, 1.0, 0.0),
-        to_max: (1.0, 1.0, 0.0))
-  }
-  {
-    mix = Mix[VECTOR, NON_UNIFORM](
-      factor: CombineXYZ(x: u_strength, y: v_strength),
-      a: uv_map,
-      b: vector_math)
-  }
+  vector_math = uv_map
+    * MapRange[SMOOTHSTEP, FLOAT_VECTOR](
+      vector: Displacement,
+      from_min: (-1.0, -1.0, 0.0),
+      from_max: (1.0, 1.0, 0.0),
+      to_max: (1.0, 1.0, 0.0)) @frame
+  mix = Mix[VECTOR, NON_UNIFORM](
+    factor: CombineXYZ(x: u_strength, y: v_strength),
+    a: uv_map,
+    b: vector_math) @frame
   return ("UV Map": mix)
 }
 
@@ -2195,14 +1999,12 @@ geometry(is_modifier: true) graph "UV Project"(
     Selection: Bool(hide_value: true, hide_in_modifier: true) = true,
     Rotation: Rotation
 ) -> (Mesh: Geometry, "UV Map": Vector(attribute_domain: CORNER)) {
+  set_position = Mesh
+    |> SplitEdges(selection: Selection)
+    |> SetPosition(
+      selection: Selection,
+      position: RotateVector(vector: Position(), rotation: Rotation) * (1.0, 1.0, 0.0)) @frame
   {
-    set_position = Mesh
-      |> SplitEdges(selection: Selection)
-      |> SetPosition(
-        selection: Selection,
-        position: RotateVector(vector: Position(), rotation: Rotation) * (1.0, 1.0, 0.0))
-  }
-  "Size" {
     bounding_box = BoundingBox(set_position)
     vector_math = bounding_box.max - bounding_box.min
     set_position_2 = SetPosition(
@@ -2211,7 +2013,7 @@ geometry(is_modifier: true) graph "UV Project"(
       position: VectorMath[MULTIPLY](
         Vector: 1.0 / max(max(vector_math.x, vector_math.y), vector_math.z),
         Vector_001: Position()))
-  }
+  } @frame title: "Size"
   {
     capture_attribute = CaptureAttribute[CORNER](
       Mesh,
@@ -2230,43 +2032,32 @@ geometry(is_modifier: true) graph "UV To Mesh"(
     "Preserve Area": Bool = true,
     "Center At Origin": Bool = true
 ) -> (Mesh: Geometry, "UV Map": Vector(attribute_domain: CORNER)) {
-  "Preserve Face Area" {
-    face_area = FaceArea()
-  }
-  "Edge Split" {
-    capture_attribute = Mesh
-      |> SplitEdges(selection: Selection)
-      |> CaptureAttribute[CORNER](Value: uv_map)
-  }
-  "Preserve Face Area" .. {
-    vector_math_2 = capture_attribute.value
-      * sqrt(
-        AttributeStatistic(capture_attribute.geometry, attribute: face_area).sum
-          / (capture_attribute.geometry
-            |> SetPosition(position: capture_attribute.value)
-            |> AttributeStatistic(attribute: face_area).sum))
-  }
-  {
-    set_position_2 = SetPosition(
-      capture_attribute.geometry,
-      position: preserve_area ? vector_math_2 : capture_attribute.value)
-  }
+  face_area = FaceArea() @frame title: "Preserve Face Area"
+  capture_attribute = Mesh
+    |> SplitEdges(selection: Selection)
+    |> CaptureAttribute[CORNER](Value: uv_map) @frame title: "Edge Split"
+  vector_math_2 = capture_attribute.value
+    * sqrt(
+      AttributeStatistic(capture_attribute.geometry, attribute: face_area).sum
+        / (capture_attribute.geometry
+          |> SetPosition(position: capture_attribute.value)
+          |> AttributeStatistic(
+            attribute: face_area).sum)) @frame title: "Preserve Face Area", continues
+  set_position_2 = SetPosition(
+    capture_attribute.geometry,
+    position: preserve_area ? vector_math_2 : capture_attribute.value) @frame
   {
     bounding_box = BoundingBox(set_position_2)
     vector_math = Position()
       + Mix[VECTOR](factor: 0.5, a: bounding_box.min, b: bounding_box.max) * -center_at_origin
   }
-  {
-    sample_index = SampleIndex[FLOAT_VECTOR, clamp: true](
-      capture_attribute.geometry,
-      value: Position(),
-      index: Index())
-  }
-  {
-    set_position = SetPosition(
-      set_position_2,
-      position: Mix[VECTOR](factor: Strength, a: sample_index, b: vector_math))
-  }
+  sample_index = SampleIndex[FLOAT_VECTOR, clamp: true](
+    capture_attribute.geometry,
+    value: Position(),
+    index: Index()) @frame
+  set_position = SetPosition(
+    set_position_2,
+    position: Mix[VECTOR](factor: Strength, a: sample_index, b: vector_math)) @frame
   return (Mesh: set_position, "UV Map": capture_attribute.value)
 }
 
@@ -2275,12 +2066,10 @@ geometry graph "Vector Clamp"(
     Min: Vector in -10000.0..10000.0,
     Max: Vector = (1.0, 1.0, 1.0) in -10000.0..10000.0
 ) -> Vector {
-  "Clamping" {
-    combine_xyz = CombineXYZ(
-      x: Clamp(value: Vector.x, min: Min.x, max: Max.x),
-      y: Clamp(value: Vector.y, min: Min.y, max: Max.y),
-      z: Clamp(value: Vector.z, min: Min.z, max: Max.z))
-  }
+  combine_xyz = CombineXYZ(
+    x: Clamp(value: Vector.x, min: Min.x, max: Max.x),
+    y: Clamp(value: Vector.y, min: Min.y, max: Max.y),
+    z: Clamp(value: Vector.z, min: Min.z, max: Max.z)) @frame title: "Clamping"
   return combine_xyz
 }
 
@@ -2291,12 +2080,10 @@ geometry graph "Vector Mapping"(
     Rotation: Rotation,
     Scale: Vector(subtype: XYZ) = (1.0, 1.0, 1.0)
 ) -> Vector {
-  "Mapping" {
-    switch = Invert
-      ? RotateVector(vector: Vector - Translation, rotation: InvertRotation(rotation: Rotation))
-        / Scale
-      : RotateVector(vector: Vector + Translation, rotation: Rotation) * Scale
-  }
+  switch = Invert
+    ? RotateVector(vector: Vector - Translation, rotation: InvertRotation(rotation: Rotation))
+      / Scale
+    : RotateVector(vector: Vector + Translation, rotation: Rotation) * Scale @frame title: "Mapping"
   return switch
 }
 
@@ -2306,24 +2093,16 @@ geometry(is_modifier: true) graph "Vertex Slide"(
     "Vertex Index": Int in 0..,
     Value: Int
 ) -> (Mesh: Geometry) {
-  {
-    compare = Index() == vertex_index
-  }
-  {
-    position = Position()
-  }
+  compare = Index() == vertex_index @frame
+  position = Position() @frame
   math = DomainSize(Mesh).point_count - 1.0
-  .. {
-    mix = Mix[VECTOR, clamp_factor: false](
-      factor: Factor,
-      a: position,
-      b: EvaluateAtIndex[FLOAT_VECTOR](
-        value: position,
-        index: IndexOfNearest().index + mod(Value, math)))
-  }
-  {
-    set_position = SetPosition(Mesh, selection: compare, position: mix)
-  }
+  mix = Mix[VECTOR, clamp_factor: false](
+    factor: Factor,
+    a: position,
+    b: EvaluateAtIndex[FLOAT_VECTOR](
+      value: position,
+      index: IndexOfNearest().index + mod(Value, math))) @frame continues
+  set_position = SetPosition(Mesh, selection: compare, position: mix) @frame
   return (Mesh: set_position)
 }
 
@@ -2349,23 +2128,19 @@ geometry graph easeBack(
     EaseIn: Bool = true,
     EaseOut: Bool
 ) -> (Value: Float) {
-  boolean_math = EaseIn and EaseOut @ hide
+  boolean_math = EaseIn and EaseOut @look hide
+  math = pow(Value, 3.0) * 2.70158 - pow(Value, 2.0) * 1.70158 @frame
+  switch = EaseIn ? math : Value @look hide
+  math_2 = Math[MULTIPLY_ADD](
+    Value: pow(Value - 1.0, 2.0),
+    Value_001: 1.70158,
+    Value_002: Math[MULTIPLY_ADD](
+      Value: pow(Value - 1.0, 3.0),
+      Value_001: 2.70158,
+      Value_002: 1.0)) @frame
+  switch_2 = EaseOut ? math_2 : switch @look hide
   {
-    math = pow(Value, 3.0) * 2.70158 - pow(Value, 2.0) * 1.70158
-  }
-  switch = EaseIn ? math : Value @ hide
-  {
-    math_2 = Math[MULTIPLY_ADD](
-      Value: pow(Value - 1.0, 2.0),
-      Value_001: 1.70158,
-      Value_002: Math[MULTIPLY_ADD](
-        Value: pow(Value - 1.0, 3.0),
-        Value_001: 2.70158,
-        Value_002: 1.0))
-  }
-  switch_2 = EaseOut ? math_2 : switch @ hide
-  {
-    compare = Value < 0.5 @ hide
+    compare = Value < 0.5 @look hide
     switch_4 = compare
       ? (Value * 7.18982 - 2.59491) * pow(Value * 2.0, 2.0) / 2.0
       : Math[MULTIPLY_ADD](
@@ -2377,7 +2152,7 @@ geometry graph easeBack(
           Value_002: 2.0)
         / 2.0
   }
-  switch_3 = boolean_math ? switch_4 : switch_2 @ hide
+  switch_3 = boolean_math ? switch_4 : switch_2 @look hide
   return (Value: switch_3)
 }
 
@@ -2386,11 +2161,11 @@ geometry graph easeBounce(
     EaseIn: Bool = true,
     EaseOut: Bool
 ) -> (Value: Float) {
-  boolean_math = EaseIn and EaseOut @ hide
+  boolean_math = EaseIn and EaseOut @look hide
   {
-    compare = Value < 0.36363637 @ hide
-    compare_2 = Value < 0.72727275 @ hide
-    compare_3 = Value < 0.90909094 @ hide
+    compare = Value < 0.36363637 @look hide
+    compare_2 = Value < 0.72727275 @look hide
+    compare_3 = Value < 0.90909094 @look hide
     math = Value - 0.818182
     switch_4 = compare
       ? pow(Value, 2.0) * 7.5625
@@ -2408,9 +2183,9 @@ geometry graph easeBounce(
   }
   {
     math_3 = 1.0000001 - Value
-    compare_4 = math_3 < 0.36363637 @ hide
-    compare_5 = math_3 < 0.72727275 @ hide
-    compare_6 = math_3 < 0.90909094 @ hide
+    compare_4 = math_3 < 0.36363637 @look hide
+    compare_5 = math_3 < 0.72727275 @look hide
+    compare_6 = math_3 < 0.90909094 @look hide
     math_2 = math_3 - 0.818182
     math_4 = 1.0
       - (compare_4
@@ -2427,14 +2202,14 @@ geometry graph easeBounce(
               Value_001: math_3 - 0.954545,
               Value_002: 0.984375))
   }
-  switch = EaseIn ? math_4 : Value @ hide
-  switch_2 = EaseOut ? switch_4 : switch @ hide
-  compare_10 = Value < 0.5 @ hide
+  switch = EaseIn ? math_4 : Value @look hide
+  switch_2 = EaseOut ? switch_4 : switch @look hide
+  compare_10 = Value < 0.5 @look hide
   {
     math_6 = 1.0 - Value * 2.0
-    compare_7 = math_6 < 0.36363637 @ hide
-    compare_8 = math_6 < 0.72727275 @ hide
-    compare_9 = math_6 < 0.90909094 @ hide
+    compare_7 = math_6 < 0.36363637 @look hide
+    compare_8 = math_6 < 0.72727275 @look hide
+    compare_9 = math_6 < 0.90909094 @look hide
     math_5 = math_6 - 0.818182
     math_7 = 1.0
       - (compare_7
@@ -2453,8 +2228,8 @@ geometry graph easeBounce(
   }
   {
     math_10 = Value * 2.0 - 1.0
-    compare_11 = math_10 < 0.36363637 @ hide
-    compare_12 = math_10 < 0.90909094 @ hide
+    compare_11 = math_10 < 0.36363637 @look hide
+    compare_12 = math_10 < 0.90909094 @look hide
     math_8 = math_10 - 0.818182
     math_9 = (compare_11
         ? pow(math_10, 2.0) * 7.5625
@@ -2471,7 +2246,7 @@ geometry graph easeBounce(
               Value_002: 0.984375))
       + 1.0
   }
-  switch_3 = boolean_math ? (compare_10 ? math_7 : math_9) / 2.0 : switch_2 @ hide
+  switch_3 = boolean_math ? (compare_10 ? math_7 : math_9) / 2.0 : switch_2 @look hide
   return (Value: switch_3)
 }
 
@@ -2480,24 +2255,20 @@ geometry graph easeCirc(
     EaseIn: Bool = true,
     EaseOut: Bool
 ) -> (Value: Float) {
+  math = 1.0 - sqrt(1.0 - pow(Value, 2.0)) @frame
+  math_2 = sqrt(1.0 - pow(Value - 1.0, 2.0)) @frame
   {
-    math = 1.0 - sqrt(1.0 - pow(Value, 2.0))
-  }
-  {
-    math_2 = sqrt(1.0 - pow(Value - 1.0, 2.0))
-  }
-  {
-    compare = Value < 0.5 @ hide
+    compare = Value < 0.5 @look hide
     switch = compare
       ? (1.0 - sqrt(1.0 - pow(Value * 2.0, 2.0))) / 2.0
       : (sqrt(1.0 - pow(Math[MULTIPLY_ADD](Value: Value, Value_001: -2.0, Value_002: 2.0), 2.0))
           + 1.0)
         / 2.0
   }
-  switch_2 = EaseIn ? math : Value @ hide
-  switch_3 = EaseOut ? math_2 : switch_2 @ hide
-  boolean_math = EaseIn and EaseOut @ hide
-  switch_4 = boolean_math ? switch : switch_3 @ hide
+  switch_2 = EaseIn ? math : Value @look hide
+  switch_3 = EaseOut ? math_2 : switch_2 @look hide
+  boolean_math = EaseIn and EaseOut @look hide
+  switch_4 = boolean_math ? switch : switch_3 @look hide
   return (Value: switch_4)
 }
 
@@ -2506,19 +2277,17 @@ geometry graph easeCubic(
     EaseIn: Bool = true,
     EaseOut: Bool
 ) -> (Value: Float) {
-  switch = EaseIn ? pow(Value, 3.0) : Value @ hide
-  boolean_math = EaseIn and EaseOut @ hide
+  switch = EaseIn ? pow(Value, 3.0) : Value @look hide
+  boolean_math = EaseIn and EaseOut @look hide
+  math = 1.0 - pow(1.0 - Value, 3.0) @frame
+  switch_2 = EaseOut ? math : switch @look hide
   {
-    math = 1.0 - pow(1.0 - Value, 3.0)
-  }
-  switch_2 = EaseOut ? math : switch @ hide
-  {
-    compare = Value < 0.5 @ hide
+    compare = Value < 0.5 @look hide
     switch_4 = compare
       ? pow(Value, 3.0) * 4.0
       : 1.0 - pow(Math[MULTIPLY_ADD](Value: Value, Value_001: -2.0, Value_002: 2.0), 3.0) / 2.0
   }
-  switch_3 = boolean_math ? switch_4 : switch_2 @ hide
+  switch_3 = boolean_math ? switch_4 : switch_2 @look hide
   return (Value: switch_3)
 }
 
@@ -2531,19 +2300,17 @@ geometry graph easeElastic(
     math = Value * 10.0
     switch_2 = EaseIn ? -pow(2.0, math - 10.0) * sin((math - 10.75) * 2.0943952) : Value
   }
-  {
-    math_2 = pow(2.0, Value * -10.0) * sin((Value * 10.0 - 0.75) * 2.0943952) + 1.0
-  }
+  math_2 = pow(2.0, Value * -10.0) * sin((Value * 10.0 - 0.75) * 2.0943952) + 1.0 @frame
   {
     math_3 = Value * 20.0
     switch = Value < 0.5
       ? -(pow(2.0, math_3 - 10.0) * sin((math_3 - 11.125) * 1.4959965) / 2.0)
       : pow(2.0, Value * -20.0 + 10.0) * sin((Value * 20.0 - 11.125) * 1.3962634) / 2.0 + 1.0
   }
-  switch_3 = EaseIn ? switch_2 : Value @ hide
-  switch_4 = EaseOut ? math_2 : switch_3 @ hide
-  boolean_math = EaseIn and EaseOut @ hide
-  switch_5 = boolean_math ? switch : switch_4 @ hide
+  switch_3 = EaseIn ? switch_2 : Value @look hide
+  switch_4 = EaseOut ? math_2 : switch_3 @look hide
+  boolean_math = EaseIn and EaseOut @look hide
+  switch_5 = boolean_math ? switch : switch_4 @look hide
   return (Value: switch_5)
 }
 
@@ -2552,25 +2319,21 @@ geometry graph easeExpo(
     EaseIn: Bool = true,
     EaseOut: Bool
 ) -> (Value: Float) {
-  boolean_math = EaseIn and EaseOut @ hide
+  boolean_math = EaseIn and EaseOut @look hide
+  switch_4 = Value == 0.0 ? 0.0 : pow(2.0, Value * 10.0 - 10.0) @frame
+  switch = EaseIn ? switch_4 : Value @look hide
+  switch_5 = Value == 1.0 ? 1.0 : 1.0 - pow(2.0, Value * -10.0) @frame
+  switch_2 = EaseOut ? switch_5 : switch @look hide
   {
-    switch_4 = Value == 0.0 ? 0.0 : pow(2.0, Value * 10.0 - 10.0)
-  }
-  switch = EaseIn ? switch_4 : Value @ hide
-  {
-    switch_5 = Value == 1.0 ? 1.0 : 1.0 - pow(2.0, Value * -10.0)
-  }
-  switch_2 = EaseOut ? switch_5 : switch @ hide
-  {
-    compare = Value == 0.0 @ hide
-    compare_2 = Value == 1.0 @ hide
-    compare_3 = Value < 0.5 @ hide
-    boolean_math_2 = not compare_3 @ hide
+    compare = Value == 0.0 @look hide
+    compare_2 = Value == 1.0 @look hide
+    compare_3 = Value < 0.5 @look hide
+    boolean_math_2 = not compare_3 @look hide
     switch_6 = boolean_math_2
       ? (2.0 - pow(2.0, Math[MULTIPLY_ADD](Value: Value, Value_001: -20.0, Value_002: 10.0))) / 2.0
       : compare_3 ? pow(2.0, Value * 20.0 - 10.0) / 2.0 : compare_2 ? 1.0 : compare ? 0.0 : Value
   }
-  switch_3 = boolean_math ? switch_6 : switch_2 @ hide
+  switch_3 = boolean_math ? switch_6 : switch_2 @look hide
   return (Value: switch_3)
 }
 
@@ -2579,19 +2342,17 @@ geometry graph easeQuad(
     EaseIn: Bool = true,
     EaseOut: Bool
 ) -> (Value: Float) {
-  switch = EaseIn ? pow(Value, 2.0) : Value @ hide
-  boolean_math = EaseIn and EaseOut @ hide
+  switch = EaseIn ? pow(Value, 2.0) : Value @look hide
+  boolean_math = EaseIn and EaseOut @look hide
+  math = 1.0 - pow(1.0 - Value, 2.0) @frame
+  switch_2 = EaseOut ? math : switch @look hide
   {
-    math = 1.0 - pow(1.0 - Value, 2.0)
-  }
-  switch_2 = EaseOut ? math : switch @ hide
-  {
-    compare = Value < 0.5 @ hide
+    compare = Value < 0.5 @look hide
     switch_4 = compare
       ? pow(Value, 2.0) * 2.0
       : 1.0 - pow(Math[MULTIPLY_ADD](Value: Value, Value_001: -2.0, Value_002: 2.0), 2.0) / 2.0
   }
-  switch_3 = boolean_math ? switch_4 : switch_2 @ hide
+  switch_3 = boolean_math ? switch_4 : switch_2 @look hide
   return (Value: switch_3)
 }
 
@@ -2600,18 +2361,14 @@ geometry graph easeQuart(
     EaseIn: Bool = true,
     EaseOut: Bool
 ) -> (Value: Float) {
-  switch = EaseIn ? pow(Value, 4.0) : Value @ hide
-  boolean_math = EaseIn and EaseOut @ hide
-  {
-    math = 1.0 - pow(1.0 - Value, 4.0)
-  }
-  switch_2 = EaseOut ? math : switch @ hide
-  {
-    switch_4 = Value < 0.5
-      ? pow(Value, 4.0) * 8.0
-      : 1.0 - pow(Math[MULTIPLY_ADD](Value: Value, Value_001: -2.0, Value_002: 2.0), 4.0) / 2.0
-  }
-  switch_3 = boolean_math ? switch_4 : switch_2 @ hide
+  switch = EaseIn ? pow(Value, 4.0) : Value @look hide
+  boolean_math = EaseIn and EaseOut @look hide
+  math = 1.0 - pow(1.0 - Value, 4.0) @frame
+  switch_2 = EaseOut ? math : switch @look hide
+  switch_4 = Value < 0.5
+    ? pow(Value, 4.0) * 8.0
+    : 1.0 - pow(Math[MULTIPLY_ADD](Value: Value, Value_001: -2.0, Value_002: 2.0), 4.0) / 2.0 @frame
+  switch_3 = boolean_math ? switch_4 : switch_2 @look hide
   return (Value: switch_3)
 }
 
@@ -2620,19 +2377,17 @@ geometry graph easeQuint(
     EaseIn: Bool = true,
     EaseOut: Bool
 ) -> (Value: Float) {
-  switch = EaseIn ? pow(Value, 5.0) : Value @ hide
-  boolean_math = EaseIn and EaseOut @ hide
+  switch = EaseIn ? pow(Value, 5.0) : Value @look hide
+  boolean_math = EaseIn and EaseOut @look hide
+  math = 1.0 - pow(1.0 - Value, 5.0) @frame
+  switch_2 = EaseOut ? math : switch @look hide
   {
-    math = 1.0 - pow(1.0 - Value, 5.0)
-  }
-  switch_2 = EaseOut ? math : switch @ hide
-  {
-    compare = Value < 0.5 @ hide
+    compare = Value < 0.5 @look hide
     switch_4 = compare
       ? pow(Value, 5.0) * 16.0
       : 1.0 - pow(Math[MULTIPLY_ADD](Value: Value, Value_001: -2.0, Value_002: 2.0), 5.0) / 2.0
   }
-  switch_3 = boolean_math ? switch_4 : switch_2 @ hide
+  switch_3 = boolean_math ? switch_4 : switch_2 @look hide
   return (Value: switch_3)
 }
 
@@ -2641,24 +2396,18 @@ geometry graph easeSine(
     EaseIn: Bool = true,
     EaseOut: Bool
 ) -> (Value: Float) {
-  {
-    math = 1.0 - cos(Value * 3.1415927 / 2.0)
-  }
-  switch = EaseIn ? math : Value @ hide
-  {
-    math_2 = sin(Value * 3.1415927 / 2.0)
-  }
-  switch_2 = EaseOut ? math_2 : switch @ hide
-  boolean_math = EaseIn and EaseOut @ hide
-  {
-    math_3 = -(cos(Value * 3.1415927) - 1.0) / 2.0
-  }
-  switch_3 = boolean_math ? math_3 : switch_2 @ hide
+  math = 1.0 - cos(Value * 3.1415927 / 2.0) @frame
+  switch = EaseIn ? math : Value @look hide
+  math_2 = sin(Value * 3.1415927 / 2.0) @frame
+  switch_2 = EaseOut ? math_2 : switch @look hide
+  boolean_math = EaseIn and EaseOut @look hide
+  math_3 = -(cos(Value * 3.1415927) - 1.0) / 2.0 @frame
+  switch_3 = boolean_math ? math_3 : switch_2 @look hide
   return (Value: switch_3)
 }
 
 geometry graph tams3d(Geometry: Geometry) -> Geometry {
-  "Deformers" {
+  {
     group = Twist()
     group_45 = Bend(x_y_z: 3)
     group_46 = Bulge(strength: 1.0)
@@ -2668,8 +2417,8 @@ geometry graph tams3d(Geometry: Geometry) -> Geometry {
     group_50 = Taper()
     group_51 = Spherify()
     group_78 = Stretch()
-  }
-  "Easing" {
+  } @frame title: "Deformers"
+  {
     group_2 = easeQuad()
     group_3 = easeCubic()
     group_4 = easeQuart()
@@ -2680,16 +2429,16 @@ geometry graph tams3d(Geometry: Geometry) -> Geometry {
     group_9 = easeSine()
     group_79 = easeBack()
     group_80 = easeBounce()
-  }
-  "Fields" {
+  } @frame title: "Easing"
+  {
     group_10 = prism_field()
     group_11 = spherical_field()
     group_12 = cylinder_field()
     group_13 = linear_field()
     group_14 = torus_field()
     group_52 = box_field()
-  }
-  "Input" {
+  } @frame title: "Fields"
+  {
     group_15 = non_manifold_edge_selection()
     group_16 = loose_edge_selection()
     group_17 = edge_angle_selection()
@@ -2704,16 +2453,16 @@ geometry graph tams3d(Geometry: Geometry) -> Geometry {
     group_26 = select_similar_faces()
     group_35 = is_empty_geometry()
     group_36 = island_center()
-  }
-  "Mesh" {
+  } @frame title: "Input"
+  {
     group_27 = poke_faces()
     group_37 = inset_faces()
     group_68 = match_topology()
     group_69 = delete_islands()
     group_70 = align_islands()
     group_76 = vertex_of_edge()
-  }
-  "Vector" {
+  } @frame title: "Mesh"
+  {
     group_28 = cartesian_to_spherical()
     group_29 = cartesian_to_cylindrical()
     group_30 = cylindrical_to_cartesian()
@@ -2723,56 +2472,54 @@ geometry graph tams3d(Geometry: Geometry) -> Geometry {
     group_58 = vector_clamp()
     group_59 = vector_mapping()
     group_77 = is_vector_coplanar()
-  }
-  "UV" {
+  } @frame title: "Vector"
+  {
     group_34 = flip_uv()
     group_60 = uv_displace()
     group_61 = uv_project()
     group_62 = uv_deform()
     group_63 = uv_to_mesh()
-  }
-  "Curve" {
+  } @frame title: "UV"
+  {
     group_38 = align_to_spline()
     group_39 = extend_curve()
     group_40 = lathe_curve()
     group_41 = sweep_curve()
-  }
-  "Curve Primitives" {
+  } @frame title: "Curve"
+  {
     group_42 = curve_ellipse()
     group_43 = logarithmic_spiral()
     group_44 = Spirograph()
-  }
-  "Geometry" {
+  } @frame title: "Curve Primitives"
+  {
     group_53 = center_elements()
     group_54 = set_geometry_size()
     group_55 = parent_to_object()
     group_56 = set_geometry_visibility()
     group_57 = geometry_to_spline()
-  }
-  "Instancers" {
+  } @frame title: "Geometry"
+  {
     group_64 = grid_instancer()
     group_65 = linear_instancer()
     group_66 = radial_instancer()
     group_67 = spherical_instancer()
-  }
-  "Point Primitives" {
+  } @frame title: "Instancers"
+  {
     group_71 = point_grid()
     group_72 = point_honeycomb()
     group_73 = Phyllotaxis()
-  }
-  "Depreciated" #4f0000 {
+  } @frame title: "Point Primitives"
+  {
     group_74 = mesh_to_field()
     group_75 = vertex_slide()
-  }
-  "Matrix" {
+  } @frame title: "Depreciated", color: #4f0000
+  {
     group_81 = matrix_viewer()
     group_82 = scalar_matrix()
     group_83 = diagonal_matrix()
     group_84 = triangular_matrix(socket: "Lower Triangular")
     group_85 = is_symmetric_matrix()
     group_86 = trace_matrix()
-  }
-  "T3D GN Presets" {
-    return Geometry
-  }
+  } @frame title: "Matrix"
+  return Geometry @frame title: "T3D GN Presets"
 }
