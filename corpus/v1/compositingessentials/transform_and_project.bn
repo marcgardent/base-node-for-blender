@@ -7,9 +7,7 @@ compositor graph "Transform and Project"(
   vector_math = VectorMath[MULTIPLY_ADD](
     Vector: ProjectPoint(vector: transform_point, transform: Projection),
     Vector_001: (0.5, 0.5, 0.5),
-    Vector_002: (0.5, 0.5, 0.5)) @ "[0, 1] range unclamped"
-  "Depth in scene units" {
-    math = abs(transform_point.z)
-  }
+    Vector_002: (0.5, 0.5, 0.5)) @look label: "[0, 1] range unclamped"
+  math = abs(transform_point.z) @frame title: "Depth in scene units"
   return (Normalized: vector_math, Depth: math)
 }

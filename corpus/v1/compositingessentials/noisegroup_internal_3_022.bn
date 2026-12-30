@@ -66,37 +66,37 @@ compositor graph ".Halation 3.021"(
   "Needs Gamma maped input γ=2.2"
   math = Math[COMPARE](Value: mtf_sharpen, Value_001: 0.0, Value_002: 0.02)
   white_noise_texture = WhiteNoiseTexture(vector: image_coodinaes)
-  "Box-Muller Transform" {
-    "Radial Distance" {
-      math_2 = log(white_noise_texture.color.y, 2.7182817) @ "this is danger! ln(0) = NaN"
-      math_4 = sqrt(math_2 * -2.0) @ "prob. fixes NaN"
-    }
-    "Angle " {
+  {
+    {
+      math_2 = log(
+        white_noise_texture.color.y,
+        2.7182817) @look label: "this is danger! ln(0) = NaN"
+      math_4 = sqrt(math_2 * -2.0) @look label: "prob. fixes NaN"
+    } @frame title: "Radial Distance"
+    {
       math_3 = white_noise_texture.color.z * 6.28319
       math_5 = cos(math_3)
       math_6 = sin(math_3)
-    }
-  }
+    } @frame title: "Angle "
+  } @frame title: "Box-Muller Transform"
   math_7 = halation_scale * 0.3
-  "Box-Muller Transform" .. {
-    combine_xyz = CombineXYZ(x: math_4 * math_6 * math_7, y: math_4 * math_5 * math_7)
-  }
-  "displecment" {
-    mix_2 = Mix[RGBA](
-      factor: 0.25,
-      a: multisample_displace_group_2_010(
-        image_gamma_mapped,
-        x_image_dimensions: x_image_dimensions,
-        y_image_dimensions: y_image_dimensions,
-        displacement: combine_xyz,
-        sample_per_pixel: displacement_sampels_per_pixel),
-      b: multisample_displace_group_2_010(
-        image_gamma_mapped,
-        x_image_dimensions: x_image_dimensions,
-        y_image_dimensions: y_image_dimensions,
-        displacement: combine_xyz * 1.15734,
-        sample_per_pixel: displacement_sampels_per_pixel * 0.5555556))
-  }
+  combine_xyz = CombineXYZ(
+    x: math_4 * math_6 * math_7,
+    y: math_4 * math_5 * math_7) @frame title: "Box-Muller Transform", continues
+  mix_2 = Mix[RGBA](
+    factor: 0.25,
+    a: multisample_displace_group_2_010(
+      image_gamma_mapped,
+      x_image_dimensions: x_image_dimensions,
+      y_image_dimensions: y_image_dimensions,
+      displacement: combine_xyz,
+      sample_per_pixel: displacement_sampels_per_pixel),
+    b: multisample_displace_group_2_010(
+      image_gamma_mapped,
+      x_image_dimensions: x_image_dimensions,
+      y_image_dimensions: y_image_dimensions,
+      displacement: combine_xyz * 1.15734,
+      sample_per_pixel: displacement_sampels_per_pixel * 0.5555556)) @frame title: "displecment"
   gamma = Gamma(image_gamma_mapped, gamma: 0.5)
   group = cheap_blur_2_001(gamma, size: pow(halation_scale * 0.5, 0.8000001))
   math_8 = RelativeToPixel[Smaller](
@@ -130,12 +130,10 @@ compositor graph ".Halation 3.021"(
   mix_4 = Math[GREATER_THAN](Value: float_curve, Value_001: 0.0)
     ? float_curve * pow(0.85, film_gauge)
     : float_curve
-  "Unsharp mask" {
-    mix_3 = Mix[RGBA, ADD, clamp_factor: false](
-      factor: mix_4,
-      a: group,
-      b: Mix[RGBA, SUBTRACT](a: group, b: mix))
-  }
+  mix_3 = Mix[RGBA, ADD, clamp_factor: false](
+    factor: mix_4,
+    a: group,
+    b: Mix[RGBA, SUBTRACT](a: group, b: mix)) @frame title: "Unsharp mask"
   return (
     Result: Mix[RGBA](
       factor: Math[MULTIPLY_ADD](
@@ -155,8 +153,10 @@ compositor graph ".Noise Maschine 3.022"(
     "L2 Scale": Float = 0.1 in -1000.0..1000.0,
     "L3 Scale": Float(description: "Scale of the base noise octave") = 0.0005 in -1000.0..1000.0
 ) -> ("Lvl 1": Color, "Lvl 1" as lvl_1_float: Float, "Lvl 2": Float, llvl3: Float) {
-  voronoi_texture = VoronoiTexture(vector: image_coordinates, scale: l1_scale) @ "Level 1"
-  "lvl 1 noise, small scale, base grain, " {
+  voronoi_texture = VoronoiTexture(
+    vector: image_coordinates,
+    scale: l1_scale) @look label: "Level 1"
+  {
     hue_correct = HueCorrect[
       mapping: Curves(
         h: Curve(
@@ -183,16 +183,16 @@ compositor graph ".Noise Maschine 3.022"(
           (0.83232486, 0.3194441),
           (0.9588378, 0.47537),
           (1.0, 0.48)))](voronoi_texture.color)
-    "Change the color profile without changing the withepoint" {}
-    "color corection is very specific to the type/ brand of film" {}
-    "This here looks a bit like codac gold or color plus " {}
-  }
-  "lvl2 Noise, med scale, Coarsness 170ms" {
+    {} @frame title: "Change the color profile without changing the withepoint"
+    {} @frame title: "color corection is very specific to the type/ brand of film"
+    {} @frame title: "This here looks a bit like codac gold or color plus "
+  } @frame title: "lvl 1 noise, small scale, base grain, "
+  {
     voronoi_texture_2 = VoronoiTexture(
       vector: image_coordinates,
       scale: l2_scale,
       roughness: 0.0,
-      lacunarity: 0.0) @ "Level 2"
+      lacunarity: 0.0) @look label: "Level 2"
     mix = Mix[clamp_factor: false](
       factor: 0.5,
       a: voronoi_texture_2.distance,
@@ -207,9 +207,9 @@ compositor graph ".Noise Maschine 3.022"(
         type: Feather),
       b: mix)
     mix_3 = Mix(factor: 0.29090908, a: mix_2, b: pow(mix_2, 0.5) * 0.70000005 * 0.8)
-  }
-  "lvl 3 noise, large scale, low Unifomity" {
-    "10ms" {
+  } @frame title: "lvl2 Noise, med scale, Coarsness 170ms"
+  {
+    {
       math = Math[DIVIDE, use_clamp: true](Value: 1000.0, Value_001: image_lemght)
       noise_texture = NoiseTexture(
         vector: Scale(
@@ -222,7 +222,7 @@ compositor graph ".Noise Maschine 3.022"(
         detail: 6.0,
         roughness: 0.95,
         lacunarity: 2.7182817,
-        distortion: 0.1) @ "Level 3"
+        distortion: 0.1) @look label: "Level 3"
       math_2 = 1.0 / math
       float_curve = FloatCurve[
         mapping: Curve(
@@ -243,9 +243,9 @@ compositor graph ".Noise Maschine 3.022"(
           y: math_2,
           extension_x: Repeat,
           extension_y: Repeat))
-    }
-  }
-  "not affected by text scale " {}
+    } @frame title: "10ms"
+  } @frame title: "lvl 3 noise, large scale, low Unifomity"
+  {} @frame title: "not affected by text scale "
   return (
     lvl_1: hue_correct,
     lvl_1_float: voronoi_texture.distance,
@@ -304,7 +304,7 @@ compositor graph ".Noisegroup Internal 3.022"(
 ) -> (Result: Color) {
   "Made for Blender 5.1 by Selman Vorhoff"
   image_coordinates = ImageCoordinates(input_image)
-  "slight final softening" #33001f {
+  {
     math = Math[CEIL, use_clamp: true](value: final_softening_softnes_slider)
     math_4 = math
       * MapRange[clamp: false](
@@ -314,15 +314,13 @@ compositor graph ".Noisegroup Internal 3.022"(
         to_min: 0.0003,
         to_max: 0.0006)
       * final_softness_factor
-  }
+  } @frame title: "slight final softening", color: #33001f
   white_noise_texture = WhiteNoiseTexture["1D"](w: SceneTime().frame)
   map_range = MapRange(value: white_noise_texture.color.z, to_max: 6.28318)
-  "Rotate and shift " {
-    vector_rotate = VectorRotate[Z_AXIS](
-      vector: image_coordinates.uniform,
-      center: CombineXYZ(x: white_noise_texture.color.x, y: white_noise_texture.color.y),
-      angle: map_range) @ "Rotate on Z Axis "
-  }
+  vector_rotate = VectorRotate[Z_AXIS](
+    vector: image_coordinates.uniform,
+    center: CombineXYZ(x: white_noise_texture.color.x, y: white_noise_texture.color.y),
+    angle: map_range) @look label: "Rotate on Z Axis " @frame title: "Rotate and shift "
   index_switch = IndexSwitch(animated, image_coordinates.uniform, vector_rotate)
   group = noise_maschine_3_022(
     image_coordinates: index_switch,
@@ -332,69 +330,61 @@ compositor graph ".Noisegroup Internal 3.022"(
     l1_scale: lvl_1_noise_scale,
     l2_scale: lvl_2_noise_scale,
     l3_scale: lvl_3_noise_scale)
-  "noise Pre Mixing " {
+  {
     separate_color = SeparateColor[HSV](group.lvl_1)
-    "Add L2" #332e00 {
-      mix_4 = Mix[clamp_factor: false](
-        factor: FloatCurve[
-          mapping: Curve((0.0, 0.0), (1.0, 0.5, VECTOR), (3.9792917, 1.029049), use_clip: false)](
-          value: lvl_2_noise_factor),
-        a: separate_color.green,
-        b: separate_color.green
-          * MapRange(
-            value: group.lvl_2,
-            from_min: 0.7,
-            from_max: 0.25,
-            to_min: 0.19999999,
-            to_max: 1.3000001))
-    }
-    {
-      math_11 = separate_color.blue * ((1.0 - group.lvl_1_float) * 1.8)
-    }
-    "Multiply L2" #332e00 {
-      mix = Mix[clamp_factor: false](
-        factor: lvl_2_inter_factor,
-        a: math_11,
-        b: math_11 * (1.01 - group.lvl_2))
-    }
-    "Multiply L3" #21330f {
-      mix_3 = Mix[clamp_factor: false](factor: lvl_3_noise_factor, a: mix, b: mix * group.llvl3)
-    }
-    "Add L2" .. {
-      mix_2 = Mix[clamp_factor: false](factor: lvl_2_noise_factor, a: mix_3, b: mix_3 + group.lvl_2)
-    }
-    "Subtractive Saturation " #133332 {
-      math_12 = Math[MULTIPLY, use_clamp: true](Value: mix_4, Value_001: noise_chroma_saturation)
-    }
+    mix_4 = Mix[clamp_factor: false](
+      factor: FloatCurve[
+        mapping: Curve((0.0, 0.0), (1.0, 0.5, VECTOR), (3.9792917, 1.029049), use_clip: false)](
+        value: lvl_2_noise_factor),
+      a: separate_color.green,
+      b: separate_color.green
+        * MapRange(
+          value: group.lvl_2,
+          from_min: 0.7,
+          from_max: 0.25,
+          to_min: 0.19999999,
+          to_max: 1.3000001)) @frame title: "Add L2", color: #332e00
+    math_11 = separate_color.blue * ((1.0 - group.lvl_1_float) * 1.8) @frame
+    mix = Mix[clamp_factor: false](
+      factor: lvl_2_inter_factor,
+      a: math_11,
+      b: math_11 * (1.01 - group.lvl_2)) @frame title: "Multiply L2", color: #332e00
+    mix_3 = Mix[clamp_factor: false](
+      factor: lvl_3_noise_factor,
+      a: mix,
+      b: mix * group.llvl3) @frame title: "Multiply L3", color: #21330f
+    mix_2 = Mix[clamp_factor: false](
+      factor: lvl_2_noise_factor,
+      a: mix_3,
+      b: mix_3 + group.lvl_2) @frame title: "Add L2", continues
+    math_12 = Math[MULTIPLY, use_clamp: true](
+      Value: mix_4,
+      Value_001: noise_chroma_saturation) @frame title: "Subtractive Saturation ", color: #133332
     combine_color = CombineColor[HSV](
       red: separate_color.red,
       green: math_12,
       blue: mix_2,
       alpha: separate_color.alpha)
-  }
+  } @frame title: "noise Pre Mixing "
   separate_color_2 = SeparateColor(combine_color)
-  "Overlay Noise" {
-    float_curve = FloatCurve[
-      mapping: Curve(
-        (0.0, 0.0),
-        (0.1, 0.1, VECTOR),
-        (0.14555745, 0.13247836),
-        (0.2, 0.15),
-        use_clip: false)](value: lvl_1_noise_factor * luma_bias_mask * 2.0)
-  }
-  "Mix Coarsness" #332e00 {
-    math_13 = group.lvl_2 * 2.0
-  }
-  "Clamp <0" {
-    math_14 = black_level * luma_bias_mask
-  }
-  "Softness" #33001f {
-    math_15 = Math[COMPARE](Value: mtf_sharpen, Value_001: 0.0, Value_002: 0.003)
-      * Math[COMPARE](Value: glare_stregth, Value_001: 0.0, Value_002: 0.002)
-  }
+  float_curve = FloatCurve[
+    mapping: Curve(
+      (0.0, 0.0),
+      (0.1, 0.1, VECTOR),
+      (0.14555745, 0.13247836),
+      (0.2, 0.15),
+      use_clip: false)](
+    value: lvl_1_noise_factor * luma_bias_mask * 2.0) @frame title: "Overlay Noise"
+  math_13 = group.lvl_2 * 2.0 @frame title: "Mix Coarsness", color: #332e00
+  math_14 = black_level * luma_bias_mask @frame title: "Clamp <0"
+  math_15 = Math[COMPARE](Value: mtf_sharpen, Value_001: 0.0, Value_002: 0.003)
+    * Math[COMPARE](
+      Value: glare_stregth,
+      Value_001: 0.0,
+      Value_002: 0.002) @frame title: "Softness", color: #33001f
   clamp = Clamp(value: displacement_sampels_per_pixel, min: 1.0, max: 4.0)
   scale = Scale(index_switch, x: clamp, y: clamp, extension_x: Repeat, extension_y: Repeat)
-  "Softness" .. {
+  {
     group_2 = Switch(
         switch: math_15,
         false_: input_image_γ_log,
@@ -410,7 +400,7 @@ compositor graph ".Noisegroup Internal 3.022"(
           true_: (0.79999995, 0.79999995, 0.79999995, 1.0)),
         mtf_sharpen: mtf_sharpen,
         film_gauge: film_gauge)
-    "Hybrid Log Gamma Decode " {
+    {
       separate_color_4 = SeparateColor[HSV](group_2)
       math_16 = max(separate_color_4.blue, 0.0)
       gamma = CombineColor[HSV](
@@ -421,41 +411,41 @@ compositor graph ".Noisegroup Internal 3.022"(
             : math_16,
           alpha: separate_color_4.alpha)
         |> Gamma(gamma: 1.5)
-    }
+    } @frame title: "Hybrid Log Gamma Decode "
     switch = Switch(switch: math_15, false_: gamma, true_: input_image)
-  }
+  } @frame title: "Softness", continues
   separate_color_3 = Mix[RGBA, ADD](
       factor: lvl_1_noise_factor * (luma_bias_mask * alpha_mask),
       a: switch,
       b: combine_color)
     |> SeparateColor()
   math_3 = Clamp(value: lvl_2_noise_factor * luma_bias_mask, max: 10.0) * separate_color_3.alpha
-  "Clamp <0" .. {
+  {
     math_5 = max(MapRange[clamp: false](value: separate_color_3.red, from_min: math_14), 0.0)
     math_6 = max(MapRange[clamp: false](value: separate_color_3.green, from_min: math_14), 0.0)
     math_7 = max(MapRange[clamp: false](value: separate_color_3.blue, from_min: math_14), 0.0)
-  }
-  "Overlay Noise" .. {
+  } @frame title: "Clamp <0", continues
+  {
     mix_8 = Mix(factor: float_curve, a: math_5, b: math_5 * separate_color_2.red * 2.0)
     mix_9 = Mix(factor: float_curve, a: math_6, b: math_6 * separate_color_2.green * 2.0)
     mix_10 = Mix(factor: float_curve, a: math_7, b: math_7 * separate_color_2.blue * 2.0)
-  }
-  "Mix Coarsness" .. {
-    "too much need control" {
+  } @frame title: "Overlay Noise", continues
+  {
+    {
       math_8 = mix_8 * math_13
       math_9 = mix_9 * math_13
       math_10 = mix_10 * math_13
-    }
+    } @frame title: "too much need control"
     mix_5 = Mix(factor: math_3, a: mix_8, b: math_8)
     mix_6 = Mix(factor: math_3, a: mix_9, b: math_9)
     mix_7 = Mix(factor: math_3, a: mix_10, b: math_10)
-  }
+  } @frame title: "Mix Coarsness", continues
   combine_color_2 = CombineColor(
     red: mix_5,
     green: mix_6,
     blue: mix_7,
     alpha: separate_color_3.alpha)
-  "slight final softening" .. {
+  {
     relative_to_pixel = RelativeToPixel(value: math_4, image: combine_color_2)
     math_2 = Math[SUBTRACT, use_clamp: true](Value: relative_to_pixel, Value_001: 2.5)
     switch_2 = Switch(
@@ -472,6 +462,6 @@ compositor graph ".Noisegroup Internal 3.022"(
           false_: (0.79999995, 0.79999995, 0.79999995, 1.0),
           true_: combine_color_2)
         |> Blur(size: Clamp(value: relative_to_pixel, min: math * 1.5, max: 100.0)))
-  }
+  } @frame title: "slight final softening", continues
   return (Result: Switch(switch: math, false_: combine_color_2, true_: switch_2))
 }

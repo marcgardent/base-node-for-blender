@@ -27,6 +27,21 @@ ROCKS = """geometry graph rocks(geometry: Geometry, t: Float) -> Geometry {
 """
 
 
+# As the printer writes it: `@frame` after a block, or after the one statement of a frame
+ROCKS_PRINTED = """geometry graph rocks(geometry: Geometry, t: Float) -> Geometry {
+  {
+    p = Position()
+    d = p.z * 0.1 @frame title: "Detail"
+  } @frame title: "Noise", color: orange
+  k = d + t @frame color: #e73
+  m = k * 2.0 @frame
+  {} @frame title: "Check the scale", color: tomato
+  return geometry
+    |> SetPosition(offset: CombineXYZ(z: m)) @frame title: "Output"
+}
+"""
+
+
 def compile_one(source, schema):
     return compile_source(source, schema, "t.bn")[-1]
 
@@ -37,8 +52,21 @@ def errors(source, schema):
     return [d.message for d in err.value.diagnostics]
 
 
-def test_frames_print_back_unchanged():
-    assert to_source(parse(ROCKS)) == ROCKS
+def framed(source, schema):
+    """What a text's frames are and what they hold: {frame: (title, color, parent)}, {node: frame}."""
+    g = compile_one(source, schema)
+    order = {f.id: i for i, f in enumerate(g.frames)}
+    return ([(f.label, f.color, order.get(f.parent)) for f in g.frames],
+            [(n.bl_idname, n.name, order.get(n.frame)) for n in g.nodes])
+
+
+def test_frames_print_with_their_annotation(schema):
+    assert to_source(parse(ROCKS)) == format_source(ROCKS) == ROCKS_PRINTED
+    assert framed(ROCKS_PRINTED, schema) == framed(ROCKS, schema)
+
+
+def test_printed_frames_print_back_unchanged():
+    assert to_source(parse(ROCKS_PRINTED)) == format_source(ROCKS_PRINTED) == ROCKS_PRINTED
 
 
 def test_title_and_color_are_optional():
@@ -126,9 +154,31 @@ SPLIT = """geometry graph ends(geometry: Geometry, t: Float) -> Geometry {
 """
 
 
-def test_a_continued_frame_prints_back_unchanged():
-    assert to_source(parse(SPLIT)) == SPLIT
-    assert format_source(SPLIT) == SPLIT
+SPLIT_PRINTED = """geometry graph ends(geometry: Geometry, t: Float) -> Geometry {
+  {
+    p = Position()
+    a = p.z * 2.0 @frame title: "Inner"
+  } @frame title: "Ends", color: teal
+  h = a + t
+  {
+    b = h * 3.0 @frame title: "Inner", continues
+    c = b + 1.0 @frame
+  } @frame title: "Ends", continues
+  d = c + t
+  {
+    e = d * 0.5 @frame continues
+  } @frame title: "Ends", continues
+  {} @frame title: "Note"
+  return geometry
+    |> SetPosition(offset: CombineXYZ(z: e))
+}
+"""
+
+
+def test_a_continued_frame_prints_as_continues(schema):
+    assert to_source(parse(SPLIT)) == format_source(SPLIT) == SPLIT_PRINTED
+    assert to_source(parse(SPLIT_PRINTED)) == format_source(SPLIT_PRINTED) == SPLIT_PRINTED
+    assert framed(SPLIT_PRINTED, schema) == framed(SPLIT, schema)
 
 
 def test_a_continued_frame_is_the_same_frame(schema):
@@ -153,6 +203,7 @@ def test_a_continued_frame_needs_one_above(schema):
 
 
 def test_format_indents_frames():
-    messy = 'geometry graph g(geometry: Geometry) -> Geometry {\n"A" #teal { x = 1.0 }\n  return geometry\n}\n'
-    assert format_source(messy) == ('geometry graph g(geometry: Geometry) -> Geometry {\n  "A" #teal {\n'
-                                    '    x = 1.0\n  }\n  return geometry\n}\n')
+    messy = ('geometry graph g(geometry: Geometry) -> Geometry {\n"A" #teal { x = 1.0\ny = 2.0 }\n'
+             '  return geometry\n}\n')
+    assert format_source(messy) == ('geometry graph g(geometry: Geometry) -> Geometry {\n  {\n    x = 1.0\n'
+                                    '    y = 2.0\n  } @frame title: "A", color: teal\n  return geometry\n}\n')

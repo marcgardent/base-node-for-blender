@@ -7,27 +7,27 @@
  "groups": {
   "Car3Layer.002": {
    "status": "ok",
-   "text": "d6c39b98c7d67f10"
+   "text": "5223e82f3617c638"
   },
   "Ceramic.001": {
    "status": "ok",
-   "text": "35a60f304ee8a903"
+   "text": "57911df03ef27e1a"
   },
   "Chrome(brushed).002": {
    "status": "ok",
-   "text": "a58dd1c50a4fe276"
+   "text": "66dec8c2eb0aeaf6"
   },
   "Coat II.000": {
    "status": "ok",
-   "text": "b4f416dade511a32"
+   "text": "4dba1ab0f9f9fb1d"
   },
   "Coat II.002": {
    "status": "ok",
-   "text": "3e82b80221b398a0"
+   "text": "4ac09d8ca8f18af6"
   },
   "Coat II.003": {
    "status": "ok",
-   "text": "b83fe7c5433290db"
+   "text": "b3e179170fb9fd23"
   },
   "CondFresnel.002": {
    "status": "ok",
@@ -35,11 +35,11 @@
   },
   "FlakesHomogeneous.001": {
    "status": "ok",
-   "text": "4173377a9da9e977"
+   "text": "c2f9c7f8ab405d8e"
   },
   "FresnelRoughness.001": {
    "status": "ok",
-   "text": "2f356ab82d233e3f"
+   "text": "f38b54809cc54fd0"
   },
   "GL_Fresnel.001": {
    "status": "ok",
@@ -67,11 +67,11 @@
   },
   "MetallicPaint..000": {
    "status": "ok",
-   "text": "57ee11f0a8868e68"
+   "text": "a06ae64518bf317c"
   },
   "NanometerColor.000": {
    "status": "ok",
-   "text": "2b92973ba9387f97"
+   "text": "1a09eea3462d3eb0"
   },
   "Output 1 if input is equal Value.002": {
    "status": "ok",
@@ -79,19 +79,19 @@
   },
   "PBR (Specular Setup)": {
    "status": "ok",
-   "text": "c902c1fbe15a26b8"
+   "text": "05c7cf73da60de1d"
   },
   "PBR.Fresnel": {
    "status": "ok",
-   "text": "eefc65ac22b5c03b"
+   "text": "857a381fc1f3bc95"
   },
   "Paper.002": {
    "status": "ok",
-   "text": "c49252fbdb5ac52b"
+   "text": "e9e040e4c2ad55fc"
   },
   "Plastic III.002": {
    "status": "ok",
-   "text": "2eb5d2704757ff92"
+   "text": "2518936d970c369a"
   },
   "SY_CoatedGlossy.000": {
    "status": "ok",
@@ -99,15 +99,15 @@
   },
   "Selector.002": {
    "status": "ok",
-   "text": "67bc811e47367350"
+   "text": "c7151aa969148846"
   },
   "Selector0-1.002": {
    "status": "ok",
-   "text": "266c8f09a5d681f1"
+   "text": "1d235b8f31e5983a"
   },
   "SpecularLayer": {
    "status": "ok",
-   "text": "fa38e516272ae24a"
+   "text": "7f5040ecf4e50c82"
   },
   "SpecularReflection.001": {
    "status": "ok",
@@ -119,15 +119,15 @@
   },
   "Wood Texture": {
    "status": "ok",
-   "text": "c3776fdddd8032ae"
+   "text": "5e43822297e13268"
   },
   "WoodP.002": {
    "status": "ok",
-   "text": "199e446dd269a1c2"
+   "text": "378d987766da6e01"
   },
   "fres rough": {
    "status": "ok",
-   "text": "957450970d640685"
+   "text": "a637e68845e4f535"
   },
   "material:1970_tiles": {
    "status": "ok",
@@ -147,7 +147,7 @@
   },
   "material:Brushed Metal": {
    "status": "ok",
-   "text": "ed3ad23ec50e145c"
+   "text": "a8887d7d10c354fa"
   },
   "material:Building": {
    "status": "ok",
@@ -159,15 +159,15 @@
   },
   "material:Ceramic": {
    "status": "ok",
-   "text": "b0aebb5477f854bb"
+   "text": "2d25a6af32952827"
   },
   "material:Ceramic Polished": {
    "status": "ok",
-   "text": "4865048b044fc171"
+   "text": "ce4ff65951799e23"
   },
   "material:Chocolate Swirl": {
    "status": "ok",
-   "text": "bc4de1fac93c706f"
+   "text": "f859d459084525a5"
   },
   "material:Coated Glossy": {
    "status": "ok",
@@ -175,7 +175,7 @@
   },
   "material:Composite Rubber": {
    "status": "ok",
-   "text": "5e0883b5dd8cf3de"
+   "text": "8933c43edbe9509d"
   },
   "material:Cranberry Juice": {
    "status": "ok",
@@ -183,11 +183,11 @@
   },
   "material:Crushed Velvet Eevee": {
    "status": "ok",
-   "text": "4efa4a01cdeb0bb6"
+   "text": "eefe7ac1a5f35033"
   },
   "material:Double  Sided": {
    "status": "ok",
-   "text": "fe1b8ed9ae89c799"
+   "text": "8cbc09d233f1f98d"
   },
   "material:Facade_Glass": {
    "status": "ok",
@@ -203,15 +203,15 @@
   },
   "material:Flaky Tangelo": {
    "status": "ok",
-   "text": "f6746a08092083db"
+   "text": "784633c5633b711b"
   },
   "material:Fresnel": {
    "status": "ok",
-   "text": "2c6b624e1850664d"
+   "text": "21580cbe72377919"
   },
   "material:Galvanized Steel": {
    "status": "ok",
-   "text": "7e4883faf7e6eb6b"
+   "text": "5edfc7a6cb9ab0a3"
   },
   "material:Glow Glass": {
    "status": "ok",
@@ -219,7 +219,7 @@
   },
   "material:High Gloss Plastic": {
    "status": "ok",
-   "text": "eb0b9c391f25a781"
+   "text": "6e5d6ae3096542d7"
   },
   "material:Jewelry": {
    "status": "ok",
@@ -231,11 +231,11 @@
   },
   "material:Metalic Paint": {
    "status": "ok",
-   "text": "15707039073b7d29"
+   "text": "e5229c238e7fc218"
   },
   "material:Metallic Paint Clean": {
    "status": "ok",
-   "text": "73a52d6decefaa03"
+   "text": "af6af66935f04773"
   },
   "material:Molten": {
    "status": "ok",
@@ -243,11 +243,11 @@
   },
   "material:Polished Walnut": {
    "status": "ok",
-   "text": "3be9b96783b6d109"
+   "text": "c083c9e5d6301f57"
   },
   "material:Soap Bubble": {
    "status": "ok",
-   "text": "cf9d45012326a58e"
+   "text": "269ee559d5981af0"
   },
   "material:Stars": {
    "status": "ok",
@@ -255,15 +255,15 @@
   },
   "material:Wire Musgrave": {
    "status": "ok",
-   "text": "c4afd768f6895e09"
+   "text": "8e5650d6f77e1942"
   },
   "material:WoodP": {
    "status": "ok",
-   "text": "ca66dd26abb141d2"
+   "text": "585388ea12aa2f93"
   },
   "material:wood": {
    "status": "ok",
-   "text": "303ee7dd65a8318f"
+   "text": "0e661236ce3bbf6a"
   },
   "material:wood boards": {
    "status": "ok",

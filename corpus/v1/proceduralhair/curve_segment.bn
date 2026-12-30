@@ -8,11 +8,11 @@ geometry graph "Curve Segment"() -> (
   evaluate_on_domain_2 = EvaluateOnDomain[CURVE, BOOLEAN](value: boolean)
   offset_point_in_curve = OffsetPointInCurve(offset: -1)
   switch_4 = offset_point_in_curve.is_valid_offset ? offset_point_in_curve.point_index : Index()
-  switch_3 = evaluate_on_domain_2 ? EvaluateOnDomain[INT](value: switch_4) : 0 @ hide
+  switch_3 = evaluate_on_domain_2 ? EvaluateOnDomain[INT](value: switch_4) : 0 @look hide
   position = Position()
   evaluate_on_domain = EvaluateOnDomain[FLOAT_VECTOR](
     value: position - EvaluateAtIndex[FLOAT_VECTOR](value: position, index: switch_4))
-  switch = evaluate_on_domain_2 ? normalize(evaluate_on_domain) : (0.0, 0.0, 0.0) @ hide
-  switch_2 = evaluate_on_domain_2 ? length(evaluate_on_domain) : 0.0 @ hide
+  switch = evaluate_on_domain_2 ? normalize(evaluate_on_domain) : (0.0, 0.0, 0.0) @look hide
+  switch_2 = evaluate_on_domain_2 ? length(evaluate_on_domain) : 0.0 @look hide
   return ("Segment Length": switch_2, "Segment Direction": switch, "Neighbor Index": switch_3)
 }

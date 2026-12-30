@@ -17,9 +17,8 @@ geometry graph "Edge Info"(
 ) {
   edge_vertices = EdgeVertices()
   edges_of_vertex = EdgesOfVertex(vertex_index: vertex_index, sort_index: edge_index)
-  "Check edge exists, or return index -1 and (0, 0, 0) vector" {
-    compare = edge_index < edges_of_vertex.total
-  }
+  compare = edge_index < edges_of_vertex.total @frame(
+    title: "Check edge exists, or return index -1 and (0, 0, 0) vector")
   math = EvaluateAtIndex[EDGE, INT](
       value: edge_vertices.vertex_index_1 + edge_vertices.vertex_index_2,
       index: edges_of_vertex.edge_index)

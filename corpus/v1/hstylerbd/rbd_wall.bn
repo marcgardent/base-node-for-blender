@@ -915,20 +915,20 @@ geometry graph "RBD Wall"(Geometry: Geometry) -> Geometry {
     primary_strength: 4.0,
     strength_variance: 0.3,
     assign_inside_material: true,
-    inside_material: "Wall Inner") @ "RBD Material Fracture"
+    inside_material: "Wall Inner") @look label: "RBD Material Fracture"
   group_3 = rbd_cluster(
     group.geometry,
     constraint_geometry: group.constraint_geometry,
     proxy_geometry: group.proxy_geometry,
-    size: 0.7) @ "RBD Cluster"
-  group_5 = rbd_select(height: 0.05) @ "RBD Select"
+    size: 0.7) @look label: "RBD Cluster"
+  group_5 = rbd_select(height: 0.05) @look label: "RBD Select"
   group_4 = rbd_configure(
     group_3.geometry,
     constraint_geometry: group_3.constraint_geometry,
     proxy_geometry: group_3.proxy_geometry,
     selection: group_5,
     set_active: true,
-    active: false) @ "RBD Configure"
+    active: false) @look label: "RBD Configure"
   group_2 = rbd_bullet_solver(
     group_4.geometry,
     constraint_geometry: group_4.constraint_geometry,
@@ -940,6 +940,6 @@ geometry graph "RBD Wall"(Geometry: Geometry) -> Geometry {
     cache: "RBD Cache.Wall",
     frozen_pieces: "RBD Rest.Wall",
     piece_count: 483,
-    frame_count: 110) @ "RBD Bullet Solver"
+    frame_count: 110) @look label: "RBD Bullet Solver"
   return group_2.geometry
 }

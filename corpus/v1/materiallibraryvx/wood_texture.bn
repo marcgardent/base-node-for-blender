@@ -2,23 +2,27 @@ shader graph "Wood Texture"(
     Dirt: Float(subtype: FACTOR) = 1.0 in 0.0..1.0,
     Planks: Float(subtype: FACTOR) in 0.0..1.0
 ) -> (Color: Color, Bump: Vector) {
-  noise_texture = NoiseTexture(scale: 10.4, detail: 16.0) @ "Dirt" hide
+  noise_texture = NoiseTexture(scale: 10.4, detail: 16.0) @look label: "Dirt", hide
   color_ramp_2 = ColorRamp[
     color_ramp: Ramp(
       (0.30567688, (0.03173462, 0.12494205, 0.013271807, 1.0)),
-      (0.7860261, (0.6151932, 0.27194083, 0.04699505, 1.0)))](factor: noise_texture.factor) @ hide
-  math = Planks / 2.0 @ "/2" hide
-  math_2 = Planks / 2.0 @ "/2" hide
-  math_3 = Planks / 2.0 @ "/2" hide
+      (0.7860261, (0.6151932, 0.27194083, 0.04699505, 1.0)))](
+    factor: noise_texture.factor) @look hide
+  math = Planks / 2.0 @look label: "/2", hide
+  math_2 = Planks / 2.0 @look label: "/2", hide
+  math_3 = Planks / 2.0 @look label: "/2", hide
   brick_texture = BrickTexture(
     color2: (0.27593613, 0.27593613, 0.27593613, 1.0),
     mortar_size: 0.001,
     mortar_smooth: 0.0,
     brick_width: 1.0,
     row_height: 0.1)
-  mix_2 = Mix[RGBA](factor: math, a: TextureCoordinate().uv, b: brick_texture.color) @ hide
-  mapping = Mapping[TEXTURE](vector: mix_2, scale: (8.9, 1.0, 1.0)) @ hide
-  noise_texture_2 = NoiseTexture(vector: mapping, scale: 12.7, detail: 16.0) @ "Wood" hide
+  mix_2 = Mix[RGBA](factor: math, a: TextureCoordinate().uv, b: brick_texture.color) @look hide
+  mapping = Mapping[TEXTURE](vector: mix_2, scale: (8.9, 1.0, 1.0)) @look hide
+  noise_texture_2 = NoiseTexture(
+    vector: mapping,
+    scale: 12.7,
+    detail: 16.0) @look label: "Wood", hide
   color_ramp_3 = ColorRamp[
     color_ramp: Ramp(
       (0.18530351, (0.0, 0.0, 0.0, 1.0)),
@@ -52,7 +56,7 @@ shader graph "Wood Texture"(
       (0.8687824, (1.0, 1.0, 1.0, 1.0)),
       (0.9015868, (0.0, 0.0, 0.0, 1.0)),
       (0.9471708, (1.0, 1.0, 1.0, 1.0)),
-      (1.0, (0.0, 0.0, 0.0, 1.0)))](factor: noise_texture_2.factor) @ hide
+      (1.0, (0.0, 0.0, 0.0, 1.0)))](factor: noise_texture_2.factor) @look hide
   color_ramp = ColorRamp[
     color_ramp: Ramp(
       (0.0, (0.034225337, 0.010100413, 0.0038830684, 1.0)),
@@ -68,20 +72,21 @@ shader graph "Wood Texture"(
       (0.7958515, (0.04417334, 0.017346816, 0.0047495444, 1.0)),
       (0.83024013, (0.14702728, 0.043735027, 0.010329825, 1.0)),
       (0.9213973, (0.029327951, 0.010552136, 0.0035472605, 1.0)),
-      (0.94132096, (0.16171081, 0.046995465, 0.010678764, 1.0)))](factor: color_ramp_3.color) @ hide
-  mix = Mix[RGBA, DODGE](factor: Dirt, a: color_ramp.color, b: color_ramp_2.color) @ hide
-  mix_3 = Mix[RGBA, MULTIPLY](factor: Planks, a: mix, b: brick_texture.color) @ hide
+      (0.94132096, (0.16171081, 0.046995465, 0.010678764, 1.0)))](
+    factor: color_ramp_3.color) @look hide
+  mix = Mix[RGBA, DODGE](factor: Dirt, a: color_ramp.color, b: color_ramp_2.color) @look hide
+  mix_3 = Mix[RGBA, MULTIPLY](factor: Planks, a: mix, b: brick_texture.color) @look hide
   color_ramp_4 = ColorRamp[
     color_ramp: Ramp(
       (0.0, (0.0, 0.0, 0.0, 1.0)),
       (0.15611367, (0.05760639, 0.05760639, 0.05760639, 1.0)),
       (0.1986902, (0.5, 0.5, 0.5, 1.0)),
-      (1.0, (1.0, 1.0, 1.0, 1.0)))](factor: mix_3) @ hide
+      (1.0, (1.0, 1.0, 1.0, 1.0)))](factor: mix_3) @look hide
   color_ramp_5 = ColorRamp[
     color_ramp: Ramp((0.0, (1.0, 1.0, 1.0, 1.0)), (0.17030573, (0.0, 0.0, 0.0, 1.0)))](
-    factor: brick_texture.factor) @ hide
-  mix_4 = Mix[RGBA](factor: math_2, a: color_ramp_4.color, b: color_ramp_5.color) @ hide
-  mix_5 = Mix[RGBA, MULTIPLY](factor: math_3, a: mix_4, b: color_ramp_5.color) @ hide
-  bump = Bump(strength: 0.5, distance: 0.1, filter_width: 1.0, height: mix_5) @ hide
+    factor: brick_texture.factor) @look hide
+  mix_4 = Mix[RGBA](factor: math_2, a: color_ramp_4.color, b: color_ramp_5.color) @look hide
+  mix_5 = Mix[RGBA, MULTIPLY](factor: math_3, a: mix_4, b: color_ramp_5.color) @look hide
+  bump = Bump(strength: 0.5, distance: 0.1, filter_width: 1.0, height: mix_5) @look hide
   return (Color: mix_3, Bump: bump)
 }

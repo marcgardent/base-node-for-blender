@@ -15,6 +15,6 @@ shader graph "GL_Fresnel.001"(
 }
 
 shader(material: true) graph Fresnel() -> (surface: Shader) {
-  emission = Emission(color: gl_fresnel_001()) @ "Viewer" #998066
+  emission = Emission(color: gl_fresnel_001()) @look label: "Viewer", color: #998066
   return (surface: emission)
 }

@@ -3,7 +3,7 @@
 A node becomes a named statement when several links use it, when its
 name was given by hand, when it sits in another frame than its user, when
 nothing uses it (a viewer, a gizmo, a warning) or when it is shown otherwise
-than a new node (`@ mute`); otherwise it is written inline where it is used. Frames become blocks
+than a new node (`@look mute`); otherwise it is written inline where it is used. Frames become blocks
 around their statements, reroutes are followed. What text cannot hold
 yet is reported as warnings, never as a failed export.
 """
@@ -98,7 +98,7 @@ def export_tree(tree, portable=False, name=None, readers=None):
     header = "".join(line + "\n" for line in notes.get("target", [])) + f"// @written blender@{running_version()}\n\n"
     head = "".join(line + "\n" for line in notes.get("head", []))
     uses = "".join(line + "\n" for line in notes.get("file", []))
-    return (head + "\n" if head else "") + header + uses + comments.write(to_source(file), file, holders), warnings
+    return (head + "\n" if head else "") + header + uses + comments.write(file, holders), warnings
 
 
 def read_tree(tree, schema, holders=None, portable=False, readers=None):
@@ -466,7 +466,7 @@ class GraphReader:
     # Looks
 
     def look(self, node):
-        """`@ "Label" #color hide mute` for a node shown otherwise than a new one, else None."""
+        """`@look label: "Label", color: teal, hide, mute` for a node shown otherwise than a new one, else None."""
         if node.bl_idname in ("NodeGroupInput", *ZONE_INPUTS):
             return None  # not a statement of the text
         label = node.label or None

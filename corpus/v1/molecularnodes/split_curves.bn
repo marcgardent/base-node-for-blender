@@ -833,16 +833,14 @@ geometry(is_modifier: false) graph "Split Curves"(
 ) -> (Curve: Geometry) {
   group = dihedral_phi()
   compare = dihedral_psi().psi > -3.080002
-  "Switch back and forth for beta-sheet fixing" {
-    switch = is_sheet().selection
-        and IntegerMath[MODULO](
-          Value: IntegerMath[SUBTRACT](
-            Value: Index(),
-            Value_001: AccumulateField[INT](value: compare).leading),
-          Value_001: 2)
-      ? 1.0
-      : -1.0
-  }
+  switch = is_sheet().selection
+      and IntegerMath[MODULO](
+        Value: IntegerMath[SUBTRACT](
+          Value: Index(),
+          Value_001: AccumulateField[INT](value: compare).leading),
+        Value_001: 2)
+    ? 1.0
+    : -1.0 @frame title: "Switch back and forth for beta-sheet fixing"
   group_2 = dihedral_psi()
   curve_to_points = Curves
     |> SetSplineType()

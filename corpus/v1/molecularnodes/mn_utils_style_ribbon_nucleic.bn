@@ -271,7 +271,7 @@ geometry graph ".Sample Nucleic Base Values"(
     base_position: Vector,
     "Base Color": Color
 ) {
-  "Sample relevant base positions for orientations" {
+  {
     group = residue_mask(atom_name: 61)
     group_2 = Color(index: residue_mask(atom_name: 67).index)
     mix = Mix[VECTOR](
@@ -283,7 +283,7 @@ geometry graph ".Sample Nucleic Base Values"(
     boolean_math = group.is_valid and group_4.is_valid and group_5.is_valid
     vector_math = group_5.position - group.position
     vector_math_2 = group_4.position - group_5.position
-  }
+  } @frame title: "Sample relevant base positions for orientations"
   return (
     base_valid: boolean_math,
     "base_pivot'": group.position,
@@ -562,7 +562,7 @@ geometry graph "Offset Point Along Curve"(
     "Index B": Int(description: "The field evaluated at the offset `Index` value")
 ) {
   "Offset along the current point's curve, by a number of points. 1 offsets by a single point on the curve (regardless of how far away they are). 1.5 offsets to half way between `Point Index` + 1 and `Point Index` + 2, returning the `Length` and the `Factor` for this point on the curve"
-  "Clamp the offset to not exceed the points in the spline" {
+  {
     curve_of_point = CurveOfPoint(point_index: point_index)
     integer_math = IntegerMath[NEGATE](value: curve_of_point.index_in_curve)
     integer_math_2 = IntegerMath[SUBTRACT](
@@ -571,7 +571,7 @@ geometry graph "Offset Point Along Curve"(
         Value_001: 1),
       Value_001: curve_of_point.index_in_curve)
     clamp = Clamp(value: Offset, min: integer_math, max: integer_math_2)
-  }
+  } @frame title: "Clamp the offset to not exceed the points in the spline"
   group = index_mixed(index: point_index, offset: clamp)
   spline_parameter = SplineParameter()
   return (
@@ -641,18 +641,15 @@ geometry graph "Curve Split Splines"(
     Normal: Normal[legacy_corner_normals: true]().normal,
     Position: Position(),
     Trailing: AccumulateField[INT](value: not Selection).trailing)
-  "Potentially sample a new interpolated point along the curve" {
-    sample_curve = MenuSwitch(
-        menu: offset_spline_type,
-        Poly: capture_attribute.geometry,
-        Bezier: SetSplineResolution(
-          capture_attribute.geometry,
-          resolution: offset_resolution)).output
-      |> SampleCurve[QUATERNION](
-        value: capture_attribute.rotation,
-        factor: capture_attribute.factor,
-        curve_index: capture_attribute.curve_index)
-  }
+  sample_curve = MenuSwitch(
+      menu: offset_spline_type,
+      Poly: capture_attribute.geometry,
+      Bezier: SetSplineResolution(capture_attribute.geometry, resolution: offset_resolution)).output
+    |> SampleCurve[QUATERNION](
+      value: capture_attribute.rotation,
+      factor: capture_attribute.factor,
+      curve_index: capture_attribute.curve_index) @frame(
+    title: "Potentially sample a new interpolated point along the curve")
   capture_attribute_2 = capture_attribute.geometry
     |> SetSplineType[BEZIER]()
     |> SetHandleType()
@@ -663,10 +660,9 @@ geometry graph "Curve Split Splines"(
     capture_attribute_2.geometry,
     selection: IsSplineCyclic(),
     "Point Count": spline_length.point_count)
-  "Check if we should make the cyclic peptide cyclic again" {
-    boolean_math = capture_attribute_3.selection
-      and spline_length.point_count == capture_attribute_3.point_count
-  }
+  boolean_math = capture_attribute_3.selection
+    and spline_length.point_count == capture_attribute_3.point_count @frame(
+    title: "Check if we should make the cyclic peptide cyclic again")
   set_spline_cyclic = capture_attribute_3.geometry
     |> CurveToPoints[EVALUATED]().points
     |> SeparateGeometry(selection: capture_attribute.selection_2).selection
@@ -871,9 +867,7 @@ geometry graph "Unique Residue ID"() -> (
   group = atom_name()
   accumulate_field = AccumulateField[INT](
     value: group == 1 or group == 50 or integer_run(value: residue_id()).is_different)
-  {
-    integer_math = IntegerMath[SUBTRACT](Value: accumulate_field.leading, Value_001: 1)
-  }
+  integer_math = IntegerMath[SUBTRACT](Value: accumulate_field.leading, Value_001: 1) @frame
   return ("Group ID": integer_math)
 }
 
@@ -908,14 +902,14 @@ geometry(is_modifier: false) graph ".MN_utils_style_ribbon_nucleic"(
         "Base Resolution": Int = 6 in 3..512
     }
 ) -> (Geometry: Geometry, Curve: Geometry) {
-  "Slightly Extend Curve Ends" {
+  {
     group = curve_endpoint_values()
     endpoint_selection = EndpointSelection()
     group_2 = vector_in_angstroms(
       vector: offset_vector(vector: CurveTangent(), offset: group.value),
       normalize: false,
       angstrom: group.value * -2.0)
-  }
+  } @frame title: "Slightly Extend Curve Ends"
   group_3 = curve_to_mesh_with_uvmap()
   capture_attribute = Atoms
     |> RemoveNamedAttribute(name: "bond_type")
@@ -934,15 +928,15 @@ geometry(is_modifier: false) graph ".MN_utils_style_ribbon_nucleic"(
     base_Y: group_4.base_y,
     base_position: group_4.base_position,
     "Base Color": group_4.base_color)
-  "Delete between chains and distance too large" {
-    group_5 = capture_attribute_3.geometry
-      |> MeshToPoints(selection: atom_name() == 55, position: capture_attribute_3.base_position)
-      |> StoreNamedAttribute[INT](name: "tmp_idx", value: Index())
-      |> PointsToCurves(curve_group_id: chain_id())
-      |> curve_split_splines(curve_normal: "Minimum Twist", distance_cutoff: 0.1)
-  }
+  group_5 = capture_attribute_3.geometry
+    |> MeshToPoints(selection: atom_name() == 55, position: capture_attribute_3.base_position)
+    |> StoreNamedAttribute[INT](name: "tmp_idx", value: Index())
+    |> PointsToCurves(curve_group_id: chain_id())
+    |> curve_split_splines(
+      curve_normal: "Minimum Twist",
+      distance_cutoff: 0.1) @frame title: "Delete between chains and distance too large"
   set_curve_radius = SetCurveRadius(group_5.curve, radius: capture_attribute.backbone_radius)
-  "Instance simple base cylinder" {
+  {
     axes_to_rotation = AxesToRotation(
       primary_axis: capture_attribute_3.base_z,
       secondary_axis: capture_attribute_3.base_y)
@@ -967,7 +961,7 @@ geometry(is_modifier: false) graph ".MN_utils_style_ribbon_nucleic"(
             |> TransformGeometry(
               scale: vector_in_angstroms(vector: base_scale, normalize: false, angstrom: 1.0))),
         rotation: axes_to_rotation)
-  }
+  } @frame title: "Instance simple base cylinder"
   store_named_attribute = set_curve_radius
     |> SetCurveNormal()
     |> StoreNamedAttribute[BOOLEAN](name: "is_backbone", value: true)

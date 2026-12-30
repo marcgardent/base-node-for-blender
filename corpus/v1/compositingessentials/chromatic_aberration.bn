@@ -26,9 +26,15 @@ compositor graph "Chromatic Aberration"(
   menu_switch = MenuSwitch(menu: Axis, Vertical: 1.0, Horizontal: 2.0)
   math_5 = Factor * 20.0
   math_6 = -math_5
-  math_7 = Math[COMPARE](Value: menu_switch.output, Value_001: 1.0, Value_002: 0.1) @ "== 1" hide
-  math_8 = Math[COMPARE](Value: menu_switch.output, Value_001: 2.0, Value_002: 0.1) @ "== 2" hide
-  math_9 = Factor * 0.5 @ "/2" hide
+  math_7 = Math[COMPARE](
+    Value: menu_switch.output,
+    Value_001: 1.0,
+    Value_002: 0.1) @look label: "== 1", hide
+  math_8 = Math[COMPARE](
+    Value: menu_switch.output,
+    Value_001: 2.0,
+    Value_002: 0.1) @look label: "== 2", hide
+  math_9 = Factor * 0.5 @look label: "/2", hide
   return (
     Image: MenuSwitch(
         menu: Type,

@@ -15,10 +15,10 @@ geometry graph "Principal Components"(
     }
 ) {
   "Principal Component Analysis (PCA) of a vector field"
-  "Centroid" {
-    field_average = FieldAverage[FLOAT_VECTOR](value: Position, group_id: group_id)
-  }
-  "Covariance matrix" {
+  field_average = FieldAverage[FLOAT_VECTOR](
+    value: Position,
+    group_id: group_id) @frame title: "Centroid"
+  {
     vector_math = Position - field_average.mean
     field_average_2 = FieldAverage[FLOAT_VECTOR](
       value: vector_math * vector_math.x,
@@ -39,11 +39,11 @@ geometry graph "Principal Components"(
       column_3_row_1: field_average_4.mean.x,
       column_3_row_2: field_average_4.mean.y,
       column_3_row_3: field_average_4.mean.z)
-  }
-  "SVD of Covariance to find principal components" {
+  } @frame title: "Covariance matrix"
+  {
     matrix_svd = MatrixSVD(matrix: combine_matrix)
     matrix_determinant = MatrixDeterminant(matrix: matrix_svd.u)
-  }
+  } @frame title: "SVD of Covariance to find principal components"
   separate_matrix = SeparateMatrix(matrix: matrix_svd.u)
   combine_xyz = CombineXYZ(
     x: separate_matrix.column_1_row_1,
@@ -114,11 +114,9 @@ geometry(is_modifier: false) graph "Geoemtry to Planar"(
   group = Geometry
     |> SeparateGeometry(selection: Selection).selection
     |> geometry_principal_components()
-  "Transform to Planar" {
-    combine_transform = CombineTransform(
-      translation: -group.group_center,
-      rotation: InvertRotation(rotation: group.rotation))
-  }
+  combine_transform = CombineTransform(
+    translation: -group.group_center,
+    rotation: InvertRotation(rotation: group.rotation)) @frame title: "Transform to Planar"
   return (
     Geometry: TransformGeometry(Geometry, mode: Matrix, transform: combine_transform),
     Transform: combine_transform)

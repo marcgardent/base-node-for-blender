@@ -8,13 +8,11 @@ geometry graph Twist(
     "Limit Higher": Float(subtype: FACTOR) = 1.0 in 0.0..1.0,
     Smoothness: Float(subtype: FACTOR) in 0.0..1.0
 ) -> Geometry {
-  "Axis" {
-    switch = x_y_z == 3 ? CombineXYZ(z: 1.0) : x_y_z == 2 ? CombineXYZ(y: 1.0) : CombineXYZ(x: 1.0)
-  }
+  switch = x_y_z == 3
+    ? CombineXYZ(z: 1.0)
+    : x_y_z == 2 ? CombineXYZ(y: 1.0) : CombineXYZ(x: 1.0) @frame title: "Axis"
+  vector_math = switch ⋅ Position() @frame
   {
-    vector_math = switch ⋅ Position()
-  }
-  "Limits" {
     attribute_statistic = AttributeStatistic(Geometry, attribute: vector_math)
     mix = Mix(factor: limit_higher, a: attribute_statistic.min, b: attribute_statistic.max)
     mix_2 = Mix(factor: limit_lower, a: attribute_statistic.min, b: attribute_statistic.max)
@@ -32,12 +30,10 @@ geometry graph Twist(
         from_max: mix,
         to_min: angle_lower,
         to_max: angle_higher))
-  }
-  "Deform" {
-    set_position = SetPosition(
-      Geometry,
-      selection: Selection,
-      position: VectorRotate(vector: Position(), angle: mix_3))
-  }
+  } @frame title: "Limits"
+  set_position = SetPosition(
+    Geometry,
+    selection: Selection,
+    position: VectorRotate(vector: Position(), angle: mix_3)) @frame title: "Deform"
   return set_position
 }

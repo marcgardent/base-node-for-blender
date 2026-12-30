@@ -15,9 +15,10 @@ shader graph SDF_Pie(
   vector_rotate = VectorRotate(vector: Vector, angle: Orientation)
   math = abs(vector_rotate.x)
   combine_xyz = CombineXYZ(x: math, y: vector_rotate.y, z: vector_rotate.z)
-  math_2 = length(combine_xyz) - Radius @ "l"
+  math_2 = length(combine_xyz) - Radius @look label: "l"
   vector_math = length(
-    combine_xyz - combine_xyz_2 * Clamp(value: combine_xyz_2 ⋅ combine_xyz, max: Radius)) @ "m"
+    combine_xyz
+      - combine_xyz_2 * Clamp(value: combine_xyz_2 ⋅ combine_xyz, max: Radius)) @look label: "m"
   return (
     Value: max(
       math_2,

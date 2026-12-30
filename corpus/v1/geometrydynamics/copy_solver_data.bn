@@ -4,9 +4,9 @@ geometry graph "Copy Solver Data"(World: Bundle, Cache: Bundle) -> (World: Bundl
     bundle: Cache,
     mode: "Bundle Type",
     bundle_type: "Blender.XPBDSolverData")
-  list_length = ListLength[STRING](list: get_nested_bundle_paths) @ hide
+  list_length = ListLength[STRING](list: get_nested_bundle_paths) @look hide
   repeat_output = repeat(list_length, World: World) -> {
-    get_list_item = GetListItem[STRING](list: get_nested_bundle_paths, index: iteration) @ hide
+    get_list_item = GetListItem[STRING](list: get_nested_bundle_paths, index: iteration) @look hide
     return StoreBundleItem[BUNDLE](
       bundle: World,
       path: get_list_item,

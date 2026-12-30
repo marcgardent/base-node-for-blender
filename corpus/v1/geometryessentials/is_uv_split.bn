@@ -30,13 +30,11 @@ geometry graph "Is UV Split"(
   offset_corner_in_face = OffsetCornerInFace(
     corner_index: corners_of_edge_2.corner_index,
     offset: 1)
-  "Flipped Normals" {
-    compare = VertexOfCorner(corner_index: corners_of_edge.corner_index)
-      == VertexOfCorner(corner_index: corners_of_edge_2.corner_index)
-  }
-  switch = compare ? corners_of_edge_2.corner_index : offset_corner_in_face @ hide
-  switch_2 = compare ? offset_corner_in_face : corners_of_edge_2.corner_index @ hide
-  "Compare averages for face count > 2" {
+  compare = VertexOfCorner(corner_index: corners_of_edge.corner_index)
+    == VertexOfCorner(corner_index: corners_of_edge_2.corner_index) @frame title: "Flipped Normals"
+  switch = compare ? corners_of_edge_2.corner_index : offset_corner_in_face @look hide
+  switch_2 = compare ? offset_corner_in_face : corners_of_edge_2.corner_index @look hide
+  {
     edges_of_corner = EdgesOfCorner()
     group = average_face_corners_for_edge(
       edge_index: edges_of_corner.previous_edge_index,
@@ -44,8 +42,8 @@ geometry graph "Is UV Split"(
     group_2 = average_face_corners_for_edge(
       edge_index: edges_of_corner.next_edge_index,
       vector: uv_map)
-  }
-  value = 1e-05 @ "Threshold"
+  } @frame title: "Compare averages for face count > 2"
+  value = 1e-05 @look label: "Threshold"
   boolean_math = Compare[NOT_EQUAL, VECTOR](
       a: EvaluateAtIndex[CORNER, FLOAT_VECTOR](value: group_2, index: corners_of_edge.corner_index),
       b: EvaluateAtIndex[CORNER, FLOAT_VECTOR](value: group, index: switch),
@@ -56,8 +54,6 @@ geometry graph "Is UV Split"(
         index: OffsetCornerInFace(corner_index: corners_of_edge.corner_index, offset: 1)),
       b: EvaluateAtIndex[CORNER, FLOAT_VECTOR](value: group_2, index: switch_2),
       epsilon: value)
-  "Edge Boundary" {
-    switch_3 = is_edge_boundary() ? false : boolean_math
-  }
+  switch_3 = is_edge_boundary() ? false : boolean_math @frame title: "Edge Boundary"
   return ("Is UV Split": EvaluateOnDomain[EDGE, BOOLEAN](value: switch_3))
 }

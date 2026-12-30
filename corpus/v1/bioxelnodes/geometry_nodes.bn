@@ -37,7 +37,7 @@ geometry graph "O Cut Structure"(
     Bump: Float(structure_type: GRID),
     Name: String(structure_type: SINGLE),
     ID: Int(structure_type: SINGLE))
-  boolean_math = separate_bundle.solid and xnor(Selection, Invert) @ hide
+  boolean_math = separate_bundle.solid and xnor(Selection, Invert) @look hide
   return (
     Structure: CombineBundle(
       Solid(structure_type: GRID): boolean_math,
@@ -120,15 +120,15 @@ geometry graph "O Build Structure"(
     ID: Int
 ) -> (Structure: Bundle) {
   separate_color = SeparateColor(color: Color)
-  field_to_grid_2 = FieldToGrid[BOOLEAN](topology: Solid, Opacity: separate_color.alpha) @ hide
+  field_to_grid_2 = FieldToGrid[BOOLEAN](topology: Solid, Opacity: separate_color.alpha) @look hide
   combine_xyz = CombineXYZ(
     x: separate_color.red,
     y: separate_color.green,
-    z: separate_color.blue) @ hide
-  field_to_grid = FieldToGrid[BOOLEAN](topology: Solid, Albedo: combine_xyz) @ hide
-  field_to_grid_3 = FieldToGrid[BOOLEAN](topology: Solid, Roughness: Roughness) @ hide
-  field_to_grid_4 = FieldToGrid[BOOLEAN](topology: Solid, Emission: Vector = Emission) @ hide
-  map_range = MapRange(value: Bump, from_min: -1.0) @ hide
+    z: separate_color.blue) @look hide
+  field_to_grid = FieldToGrid[BOOLEAN](topology: Solid, Albedo: combine_xyz) @look hide
+  field_to_grid_3 = FieldToGrid[BOOLEAN](topology: Solid, Roughness: Roughness) @look hide
+  field_to_grid_4 = FieldToGrid[BOOLEAN](topology: Solid, Emission: Vector = Emission) @look hide
+  map_range = MapRange(value: Bump, from_min: -1.0) @look hide
   return (
     Structure: CombineBundle[define_signature: true](
       Solid: Solid,
@@ -181,11 +181,11 @@ geometry graph "O Cutout by Threshold"(
   match_string = MatchString(
     string: separate_bundle_2.kind,
     operation: Contains,
-    key: "label") @ hide
-  sample_grid = SampleGrid[BOOLEAN](grid: separate_bundle_2.data) @ hide
-  switch = match_string ? sample_grid : true @ hide
-  boolean_math_2 = Invert xor separate_bundle.data > Threshold @ hide
-  boolean_math = switch and boolean_math_2 @ hide
+    key: "label") @look hide
+  sample_grid = SampleGrid[BOOLEAN](grid: separate_bundle_2.data) @look hide
+  switch = match_string ? sample_grid : true @look hide
+  boolean_math_2 = Invert xor separate_bundle.data > Threshold @look hide
+  boolean_math = switch and boolean_math_2 @look hide
   return (
     Structure: o_build_structure(
       solid: Prune
@@ -207,7 +207,7 @@ geometry graph "O Resample Layer"(
     "New Shape": Vector(hide_value: true) = (100.0, 100.0, 100.0) in 1.0..512.0
 ) -> (Topology: Float) {
   grid_info = GridInfo(grid: Grid)
-  separate_xyz = SeparateXYZ(vector: new_shape) @ hide
+  separate_xyz = SeparateXYZ(vector: new_shape) @look hide
   return (
     Topology: VoxelizeGrid(
       grid: VolumeCube(
@@ -228,18 +228,18 @@ geometry graph "O Grid Info"(
       description: "Side length along each axis",
       hide_value: true) = (100.0, 100.0, 100.0) in 1.0..512.0
 ) -> ("Voxel Size": Vector(subtype: XYZ), "Median Point": Vector) {
-  grid_info = GridInfo(grid: Grid) @ hide
-  cube = Cube(size: Shape) @ hide
-  vector_math_3 = Shape * 0.5 @ hide
-  transform_geometry_2 = TransformGeometry(cube.mesh, translation: vector_math_3) @ hide
+  grid_info = GridInfo(grid: Grid) @look hide
+  cube = Cube(size: Shape) @look hide
+  vector_math_3 = Shape * 0.5 @look hide
+  transform_geometry_2 = TransformGeometry(cube.mesh, translation: vector_math_3) @look hide
   transform_geometry = TransformGeometry(
     transform_geometry_2,
     mode: Matrix,
-    transform: grid_info.transform) @ hide
-  bounding_box = BoundingBox(transform_geometry) @ hide
-  vector_math_2 = bounding_box.min + bounding_box.max @ hide
-  vector_math = vector_math_2 * 0.5 @ hide
-  combine_transform = CombineTransform(translation: vector_math) @ hide
+    transform: grid_info.transform) @look hide
+  bounding_box = BoundingBox(transform_geometry) @look hide
+  vector_math_2 = bounding_box.min + bounding_box.max @look hide
+  vector_math = vector_math_2 * 0.5 @look hide
+  combine_transform = CombineTransform(translation: vector_math) @look hide
   return (
     "Voxel Size": SeparateTransform(transform: grid_info.transform).scale,
     "Median Point": vector_math)
@@ -273,12 +273,12 @@ geometry graph "O Transform Layer"(
     Kind: String(structure_type: SINGLE),
     Shape: Vector(structure_type: SINGLE),
     ID: Int(structure_type: SINGLE))
-  grid_info = GridInfo[BOOLEAN](grid: separate_bundle_2.data) @ hide
+  grid_info = GridInfo[BOOLEAN](grid: separate_bundle_2.data) @look hide
   menu_switch_2 = MenuSwitch(menu: menu_menu, Transform: 0, Matrix: 1, Center: 2)
   combine_transform = CombineTransform(
     translation: Translation,
     rotation: Rotation,
-    scale: Scale) @ hide
+    scale: Scale) @look hide
   separate_bundle_3 = SeparateBundle[define_signature: true](
     Color) -> (
     Data: Vector(structure_type: GRID),
@@ -286,22 +286,22 @@ geometry graph "O Transform Layer"(
     Kind: String(structure_type: SINGLE),
     Shape: Vector(structure_type: SINGLE),
     ID: Int(structure_type: SINGLE))
-  grid_info_2 = GridInfo(grid: separate_bundle.data) @ hide
+  grid_info_2 = GridInfo(grid: separate_bundle.data) @look hide
   vector_math = -o_grid_info(
     grid: separate_bundle.data,
-    shape: separate_bundle.shape).median_point @ hide
-  combine_transform_2 = CombineTransform(translation: vector_math) @ hide
+    shape: separate_bundle.shape).median_point @look hide
+  combine_transform_2 = CombineTransform(translation: vector_math) @look hide
   index_switch = IndexSwitch(menu_switch_2.output, combine_transform, Matrix, combine_transform_2)
   vector_math_2 = -o_grid_info(
     grid: separate_bundle_2.data,
-    shape: separate_bundle_2.shape).median_point @ hide
-  combine_transform_3 = CombineTransform(translation: vector_math_2) @ hide
+    shape: separate_bundle_2.shape).median_point @look hide
+  combine_transform_3 = CombineTransform(translation: vector_math_2) @look hide
   index_switch_2 = IndexSwitch(menu_switch_2.output, combine_transform, Matrix, combine_transform_3)
-  grid_info_3 = GridInfo[BOOLEAN](grid: separate_bundle_3.data) @ hide
+  grid_info_3 = GridInfo[BOOLEAN](grid: separate_bundle_3.data) @look hide
   vector_math_3 = -o_grid_info(
     grid: separate_bundle_3.data,
-    shape: separate_bundle_3.shape).median_point @ hide
-  combine_transform_4 = CombineTransform(translation: vector_math_3) @ hide
+    shape: separate_bundle_3.shape).median_point @look hide
+  combine_transform_4 = CombineTransform(translation: vector_math_3) @look hide
   return (
     Layer: IndexSwitch(
       menu_switch.output,
@@ -382,9 +382,9 @@ geometry graph "O Layer"(
         Animation: Bool
     }
 ) -> (Scalar: Bundle, Label: Bundle, Color: Bundle) {
-  math = 1.0 / bioxel_scale @ hide
-  vector_math = Shape * math @ hide
-  math_3 = min(Min, 0.0) @ hide
+  math = 1.0 / bioxel_scale @look hide
+  vector_math = Shape * math @look hide
+  math_3 = min(Min, 0.0) @look hide
   get_named_grid_3 = GetNamedGrid[VECTOR](name: "vector")
   string = "data.vdb"
   string_2 = "data"
@@ -404,17 +404,17 @@ geometry graph "O Layer"(
                 : Clamp(value: math_4, min: 1.0, max: frame_count)),
             string_3)
           : string))
-    |> TransformGeometry(rotation: (1.5707964, 0.0, 0.0), scale: (0.01, 0.01, 0.01)) @ hide
+    |> TransformGeometry(rotation: (1.5707964, 0.0, 0.0), scale: (0.01, 0.01, 0.01)) @look hide
   math_2 = GetNamedGrid(transform_geometry, name: "scalar").grid + math_3
-  sample_grid = SampleGrid(grid: math_2) @ hide
+  sample_grid = SampleGrid(grid: math_2) @look hide
   get_named_grid = GetNamedGrid(transform_geometry, name: "label")
   get_named_grid_2 = GetNamedGrid[VECTOR](transform_geometry, name: "color")
-  sample_grid_2 = SampleGrid[BOOLEAN](grid: get_named_grid.grid) @ hide
-  sample_grid_3 = SampleGrid[VECTOR](grid: get_named_grid_2.grid) @ hide
-  vector_math_2 = ceil(vector_math) @ hide
-  switch = Resample ? vector_math_2 : Shape @ hide
-  slice_string = SliceString(string: ID, position: 2, length: 9) @ hide
-  string_to_value = StringToValue[INT](string: slice_string) @ hide
+  sample_grid_2 = SampleGrid[BOOLEAN](grid: get_named_grid.grid) @look hide
+  sample_grid_3 = SampleGrid[VECTOR](grid: get_named_grid_2.grid) @look hide
+  vector_math_2 = ceil(vector_math) @look hide
+  switch = Resample ? vector_math_2 : Shape @look hide
+  slice_string = SliceString(string: ID, position: 2, length: 9) @look hide
+  string_to_value = StringToValue[INT](string: slice_string) @look hide
   combine_bundle = CombineBundle[define_signature: true](
     Data(
       structure_type: GRID): Resample
@@ -512,24 +512,26 @@ geometry graph "O Project Geometry"(
     }
 ) -> Geometry {
   normal = Normal()
-  sample_nearest_surface = SampleNearestSurface[FLOAT_VECTOR](Source, value: normal.normal) @ hide
-  vector_math = -normal.normal @ hide
+  sample_nearest_surface = SampleNearestSurface[FLOAT_VECTOR](
+    Source,
+    value: normal.normal) @look hide
+  vector_math = -normal.normal @look hide
   math = sqrt(FaceArea()) * max_distance
   raycast = Raycast(Source, ray_direction: normal.normal, ray_length: math)
   raycast_2 = Raycast(Source, ray_direction: vector_math, ray_length: math)
-  normal_2 = Normal() @ hide
-  vector_math_2 = raycast_2.hit_normal ⋅ normal_2.normal @ hide
-  compare = vector_math_2 > 0.0 @ hide
-  boolean_math = raycast_2.is_hit and compare @ hide
-  normal_3 = Normal() @ hide
-  vector_math_3 = raycast.hit_normal ⋅ normal_3.normal @ hide
-  compare_2 = vector_math_3 > 0.0 @ hide
-  boolean_math_2 = raycast.is_hit and compare_2 @ hide
+  normal_2 = Normal() @look hide
+  vector_math_2 = raycast_2.hit_normal ⋅ normal_2.normal @look hide
+  compare = vector_math_2 > 0.0 @look hide
+  boolean_math = raycast_2.is_hit and compare @look hide
+  normal_3 = Normal() @look hide
+  vector_math_3 = raycast.hit_normal ⋅ normal_3.normal @look hide
+  compare_2 = vector_math_3 > 0.0 @look hide
+  boolean_math_2 = raycast.is_hit and compare_2 @look hide
   position = Position()
-  math_2 = boolean_math * negative_weight @ hide
-  mix = Mix[VECTOR](factor: math_2, a: position, b: raycast_2.hit_position) @ hide
-  math_3 = boolean_math_2 * positive_weight @ hide
-  mix_2 = Mix[VECTOR](factor: math_3, a: position, b: raycast.hit_position) @ hide
+  math_2 = boolean_math * negative_weight @look hide
+  mix = Mix[VECTOR](factor: math_2, a: position, b: raycast_2.hit_position) @look hide
+  math_3 = boolean_math_2 * positive_weight @look hide
+  mix_2 = Mix[VECTOR](factor: math_3, a: position, b: raycast.hit_position) @look hide
   set_position = SetPosition(
     Geometry,
     selection: Selection,
@@ -539,7 +541,7 @@ geometry graph "O Project Geometry"(
       b: MenuSwitch(
         menu: Menu,
         "Minimum Distance": GeometryProximity(Source).position,
-        Project: raycast.is_hit ? mix_2 : mix).output)) @ hide
+        Project: raycast.is_hit ? mix_2 : mix).output)) @look hide
   return set_position
 }
 
@@ -572,27 +574,30 @@ geometry(is_modifier: true) graph "O Smooth Geometry"(
           hide_value: true)
     }
 ) -> Geometry {
-  position = Position() @ hide
-  blur_attribute = BlurAttribute[FLOAT_VECTOR](value: position) @ hide
-  position_2 = Position() @ hide
-  blur_attribute_2 = BlurAttribute[FLOAT_VECTOR](value: position_2, weight: 0.5) @ hide
-  normal = Normal() @ hide
+  position = Position() @look hide
+  blur_attribute = BlurAttribute[FLOAT_VECTOR](value: position) @look hide
+  position_2 = Position() @look hide
+  blur_attribute_2 = BlurAttribute[FLOAT_VECTOR](value: position_2, weight: 0.5) @look hide
+  normal = Normal() @look hide
   menu_switch = MenuSwitch(menu: Source, Original: 0, Custom: 1)
-  index_switch = IndexSwitch(menu_switch.output, Geometry, source_geometry) @ hide
-  index_switch_2 = IndexSwitch(menu_switch.output, MeshIsland().island_index, mesh_island) @ hide
+  index_switch = IndexSwitch(menu_switch.output, Geometry, source_geometry) @look hide
+  index_switch_2 = IndexSwitch(
+    menu_switch.output,
+    MeshIsland().island_index,
+    mesh_island) @look hide
   repeat_output = repeat(Iterations, Geometry: Geometry) -> {
     separate_geometry = SeparateGeometry(
       Geometry,
-      selection: EvaluateOnDomain[BOOLEAN](value: o_is_edge_boundary())) @ hide
-    sample_nearest = SampleNearest(separate_geometry.selection) @ hide
+      selection: EvaluateOnDomain[BOOLEAN](value: o_is_edge_boundary())) @look hide
+    sample_nearest = SampleNearest(separate_geometry.selection) @look hide
     sample_index = SampleIndex[FLOAT_VECTOR](
       separate_geometry.selection,
       value: blur_attribute_2,
-      index: sample_nearest) @ hide
+      index: sample_nearest) @look hide
     mix = Mix[VECTOR](
       factor: pin_boundary,
       a: blur_attribute,
-      b: o_is_edge_boundary() ? sample_index : blur_attribute) @ hide
+      b: o_is_edge_boundary() ? sample_index : blur_attribute) @look hide
     set_position = SetPosition(
       Geometry,
       selection: Selection,
@@ -603,14 +608,14 @@ geometry(is_modifier: true) graph "O Smooth Geometry"(
               BlurAttribute[FLOAT_VECTOR](value: normal.normal, iterations: 10, weight: pin_sharp))
             : 1.0),
         a: Position(),
-        b: pin_boundary ? mix : blur_attribute)) @ hide
+        b: pin_boundary ? mix : blur_attribute)) @look hide
     split_to_instances = SplitToInstances(set_position, group_id: MeshIsland().island_index)
     foreach_output = foreach[INSTANCE](
       split_to_instances.instances,
       "Group ID": split_to_instances.group_id) -> {
       separate_geometry_2 = SeparateGeometry(
         index_switch,
-        selection: group_id == index_switch_2) @ hide
+        selection: group_id == index_switch_2) @look hide
       return (
         Geometry: element
           |> RealizeInstances[realize_to_point_domain: true]()
@@ -649,13 +654,13 @@ geometry graph "O Realize Structure"(
     Bump: Float(structure_type: GRID),
     Name: String(structure_type: SINGLE),
     ID: Int(structure_type: DYNAMIC))
-  sample_grid = SampleGrid[BOOLEAN](grid: separate_bundle.solid) @ hide
-  math = separate_bundle.opacity * sample_grid @ hide
-  sample_grid_2 = SampleGrid(grid: separate_bundle.roughness) @ hide
-  math_2 = -random_offset @ hide
-  sample_grid_3 = SampleGrid(grid: separate_bundle.bump) @ hide
-  math_3 = bump_scale * 0.01 @ hide
-  math_4 = sample_grid_3 - 0.5 @ hide
+  sample_grid = SampleGrid[BOOLEAN](grid: separate_bundle.solid) @look hide
+  math = separate_bundle.opacity * sample_grid @look hide
+  sample_grid_2 = SampleGrid(grid: separate_bundle.roughness) @look hide
+  math_2 = -random_offset @look hide
+  sample_grid_3 = SampleGrid(grid: separate_bundle.bump) @look hide
+  math_3 = bump_scale * 0.01 @look hide
+  math_4 = sample_grid_3 - 0.5 @look hide
   capture_attribute = GridToMesh(grid: separate_bundle.solid)
     |> CaptureAttribute(Value: math_4)
   math_5 = capture_attribute.value * math_3

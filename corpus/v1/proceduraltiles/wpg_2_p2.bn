@@ -8,43 +8,43 @@ shader graph "WPG_2(p2)"(
     }
 ) -> (UV: Vector, position: Vector, mx: Vector, my: Vector) {
   "Wallpaper group tile pattern more on :https://en.wikipedia.org/wiki/Wallpaper_group"
-  "p2(2)" #094419 {
+  {
     combine_xyz = CombineXYZ(x: ratio_a, y: ratio_b)
-    math = max(combine_xyz.x, combine_xyz.y) @ hide
+    math = max(combine_xyz.x, combine_xyz.y) @look hide
     vector_math_3 = combine_xyz / math
-    separate_xyz = SeparateXYZ(vector: Vector * scale / vector_math_3) @ hide
-    vector_math_4 = (1.0, 0.0, 0.0) * separate_xyz.x @ hide
-    combine_xyz_3 = CombineXYZ(x: shift, y: 1.0) @ hide
-    math_2 = -shift @ hide
-    combine_xyz_2 = CombineXYZ(x: math_2, y: 1.0) @ hide
-    vector_math_5 = combine_xyz_2 * separate_xyz.y @ hide
-    vector_math_6 = vector_math_4 + vector_math_5 @ hide
+    separate_xyz = SeparateXYZ(vector: Vector * scale / vector_math_3) @look hide
+    vector_math_4 = (1.0, 0.0, 0.0) * separate_xyz.x @look hide
+    combine_xyz_3 = CombineXYZ(x: shift, y: 1.0) @look hide
+    math_2 = -shift @look hide
+    combine_xyz_2 = CombineXYZ(x: math_2, y: 1.0) @look hide
+    vector_math_5 = combine_xyz_2 * separate_xyz.y @look hide
+    vector_math_6 = vector_math_4 + vector_math_5 @look hide
     vector_math = fract(vector_math_6)
     vector_math_10 = floor(vector_math_6)
-    combine_xyz_4 = CombineXYZ(x: shift, y: 1.0) @ hide
+    combine_xyz_4 = CombineXYZ(x: shift, y: 1.0) @look hide
     map_range = MapRange[FLOAT_VECTOR](
       vector: vector_math,
       from_max: (1.0, 1.0, 0.0),
       to_min: (1.0, 1.0, 0.0),
-      to_max: (0.0, 0.0, 0.0)) @ hide
-    separate_xyz_4 = SeparateXYZ(vector: vector_math) @ hide
-    math_3 = separate_xyz_4.x + separate_xyz_4.y @ hide
-    math_4 = math_3 > 1.0 @ hide
-    mix = math_4 ? map_range : vector_math @ hide
-    separate_xyz_2 = SeparateXYZ(vector: mix) @ hide
-    vector_math_7 = (1.0, 0.0, 0.0) * separate_xyz_2.x @ hide
-    vector_math_8 = combine_xyz_3 * separate_xyz_2.y @ hide
-    vector_math_9 = vector_math_7 + vector_math_8 @ hide
-    vector_math_2 = vector_math_9 * vector_math_3 @ hide
-    mix_3 = math_4 ? (-1.0, 0.0, 0.0) : (1.0, 0.0, 0.0) @ hide
-    vector_math_15 = vector_math_10 + (1.0, 1.0, 0.0) @ hide
-    mix_2 = math_4 ? vector_math_15 : vector_math_10 @ hide
-    separate_xyz_3 = SeparateXYZ(vector: mix_2) @ hide
-    vector_math_11 = (1.0, 0.0, 0.0) * separate_xyz_3.x @ hide
-    vector_math_12 = combine_xyz_4 * separate_xyz_3.y @ hide
-    vector_math_13 = vector_math_11 + vector_math_12 @ hide
-    vector_math_14 = vector_math_13 * vector_math_3 @ hide
-    mix_4 = math_4 ? (0.0, -1.0, 0.0) : (0.0, 1.0, 0.0) @ hide
-  }
+      to_max: (0.0, 0.0, 0.0)) @look hide
+    separate_xyz_4 = SeparateXYZ(vector: vector_math) @look hide
+    math_3 = separate_xyz_4.x + separate_xyz_4.y @look hide
+    math_4 = math_3 > 1.0 @look hide
+    mix = math_4 ? map_range : vector_math @look hide
+    separate_xyz_2 = SeparateXYZ(vector: mix) @look hide
+    vector_math_7 = (1.0, 0.0, 0.0) * separate_xyz_2.x @look hide
+    vector_math_8 = combine_xyz_3 * separate_xyz_2.y @look hide
+    vector_math_9 = vector_math_7 + vector_math_8 @look hide
+    vector_math_2 = vector_math_9 * vector_math_3 @look hide
+    mix_3 = math_4 ? (-1.0, 0.0, 0.0) : (1.0, 0.0, 0.0) @look hide
+    vector_math_15 = vector_math_10 + (1.0, 1.0, 0.0) @look hide
+    mix_2 = math_4 ? vector_math_15 : vector_math_10 @look hide
+    separate_xyz_3 = SeparateXYZ(vector: mix_2) @look hide
+    vector_math_11 = (1.0, 0.0, 0.0) * separate_xyz_3.x @look hide
+    vector_math_12 = combine_xyz_4 * separate_xyz_3.y @look hide
+    vector_math_13 = vector_math_11 + vector_math_12 @look hide
+    vector_math_14 = vector_math_13 * vector_math_3 @look hide
+    mix_4 = math_4 ? (0.0, -1.0, 0.0) : (0.0, 1.0, 0.0) @look hide
+  } @frame title: "p2(2)", color: #094419
   return (UV: vector_math_2, position: vector_math_14, mx: mix_3, my: mix_4)
 }

@@ -6,7 +6,7 @@ geometry graph "O Resample Layer"(
     "New Shape": Vector(hide_value: true) = (100.0, 100.0, 100.0) in 1.0..512.0
 ) -> (Topology: Float) {
   grid_info = GridInfo(grid: Grid)
-  separate_xyz = SeparateXYZ(vector: new_shape) @ hide
+  separate_xyz = SeparateXYZ(vector: new_shape) @look hide
   return (
     Topology: VoxelizeGrid(
       grid: VolumeCube(
@@ -27,18 +27,18 @@ geometry graph "O Grid Info"(
       description: "Side length along each axis",
       hide_value: true) = (100.0, 100.0, 100.0) in 1.0..512.0
 ) -> ("Voxel Size": Vector(subtype: XYZ), "Median Point": Vector) {
-  grid_info = GridInfo(grid: Grid) @ hide
-  cube = Cube(size: Shape) @ hide
-  vector_math_3 = Shape * 0.5 @ hide
-  transform_geometry_2 = TransformGeometry(cube.mesh, translation: vector_math_3) @ hide
+  grid_info = GridInfo(grid: Grid) @look hide
+  cube = Cube(size: Shape) @look hide
+  vector_math_3 = Shape * 0.5 @look hide
+  transform_geometry_2 = TransformGeometry(cube.mesh, translation: vector_math_3) @look hide
   transform_geometry = TransformGeometry(
     transform_geometry_2,
     mode: Matrix,
-    transform: grid_info.transform) @ hide
-  bounding_box = BoundingBox(transform_geometry) @ hide
-  vector_math_2 = bounding_box.min + bounding_box.max @ hide
-  vector_math = vector_math_2 * 0.5 @ hide
-  combine_transform = CombineTransform(translation: vector_math) @ hide
+    transform: grid_info.transform) @look hide
+  bounding_box = BoundingBox(transform_geometry) @look hide
+  vector_math_2 = bounding_box.min + bounding_box.max @look hide
+  vector_math = vector_math_2 * 0.5 @look hide
+  combine_transform = CombineTransform(translation: vector_math) @look hide
   return (
     "Voxel Size": SeparateTransform(transform: grid_info.transform).scale,
     "Median Point": vector_math)
@@ -72,12 +72,12 @@ geometry graph "O Transform Layer"(
     Kind: String(structure_type: SINGLE),
     Shape: Vector(structure_type: SINGLE),
     ID: Int(structure_type: SINGLE))
-  grid_info = GridInfo[BOOLEAN](grid: separate_bundle_2.data) @ hide
+  grid_info = GridInfo[BOOLEAN](grid: separate_bundle_2.data) @look hide
   menu_switch_2 = MenuSwitch(menu: menu_menu, Transform: 0, Matrix: 1, Center: 2)
   combine_transform = CombineTransform(
     translation: Translation,
     rotation: Rotation,
-    scale: Scale) @ hide
+    scale: Scale) @look hide
   separate_bundle_3 = SeparateBundle[define_signature: true](
     Color) -> (
     Data: Vector(structure_type: GRID),
@@ -85,22 +85,22 @@ geometry graph "O Transform Layer"(
     Kind: String(structure_type: SINGLE),
     Shape: Vector(structure_type: SINGLE),
     ID: Int(structure_type: SINGLE))
-  grid_info_2 = GridInfo(grid: separate_bundle.data) @ hide
+  grid_info_2 = GridInfo(grid: separate_bundle.data) @look hide
   vector_math = -o_grid_info(
     grid: separate_bundle.data,
-    shape: separate_bundle.shape).median_point @ hide
-  combine_transform_2 = CombineTransform(translation: vector_math) @ hide
+    shape: separate_bundle.shape).median_point @look hide
+  combine_transform_2 = CombineTransform(translation: vector_math) @look hide
   index_switch = IndexSwitch(menu_switch_2.output, combine_transform, Matrix, combine_transform_2)
   vector_math_2 = -o_grid_info(
     grid: separate_bundle_2.data,
-    shape: separate_bundle_2.shape).median_point @ hide
-  combine_transform_3 = CombineTransform(translation: vector_math_2) @ hide
+    shape: separate_bundle_2.shape).median_point @look hide
+  combine_transform_3 = CombineTransform(translation: vector_math_2) @look hide
   index_switch_2 = IndexSwitch(menu_switch_2.output, combine_transform, Matrix, combine_transform_3)
-  grid_info_3 = GridInfo[BOOLEAN](grid: separate_bundle_3.data) @ hide
+  grid_info_3 = GridInfo[BOOLEAN](grid: separate_bundle_3.data) @look hide
   vector_math_3 = -o_grid_info(
     grid: separate_bundle_3.data,
-    shape: separate_bundle_3.shape).median_point @ hide
-  combine_transform_4 = CombineTransform(translation: vector_math_3) @ hide
+    shape: separate_bundle_3.shape).median_point @look hide
+  combine_transform_4 = CombineTransform(translation: vector_math_3) @look hide
   return (
     Layer: IndexSwitch(
       menu_switch.output,
@@ -181,9 +181,9 @@ geometry graph "O Layer"(
         Animation: Bool
     }
 ) -> (Scalar: Bundle, Label: Bundle, Color: Bundle) {
-  math = 1.0 / bioxel_scale @ hide
-  vector_math = Shape * math @ hide
-  math_3 = min(Min, 0.0) @ hide
+  math = 1.0 / bioxel_scale @look hide
+  vector_math = Shape * math @look hide
+  math_3 = min(Min, 0.0) @look hide
   get_named_grid_3 = GetNamedGrid[VECTOR](name: "vector")
   string = "data.vdb"
   string_2 = "data"
@@ -203,17 +203,17 @@ geometry graph "O Layer"(
                 : Clamp(value: math_4, min: 1.0, max: frame_count)),
             string_3)
           : string))
-    |> TransformGeometry(rotation: (1.5707964, 0.0, 0.0), scale: (0.01, 0.01, 0.01)) @ hide
+    |> TransformGeometry(rotation: (1.5707964, 0.0, 0.0), scale: (0.01, 0.01, 0.01)) @look hide
   math_2 = GetNamedGrid(transform_geometry, name: "scalar").grid + math_3
-  sample_grid = SampleGrid(grid: math_2) @ hide
+  sample_grid = SampleGrid(grid: math_2) @look hide
   get_named_grid = GetNamedGrid(transform_geometry, name: "label")
   get_named_grid_2 = GetNamedGrid[VECTOR](transform_geometry, name: "color")
-  sample_grid_2 = SampleGrid[BOOLEAN](grid: get_named_grid.grid) @ hide
-  sample_grid_3 = SampleGrid[VECTOR](grid: get_named_grid_2.grid) @ hide
-  vector_math_2 = ceil(vector_math) @ hide
-  switch = Resample ? vector_math_2 : Shape @ hide
-  slice_string = SliceString(string: ID, position: 2, length: 9) @ hide
-  string_to_value = StringToValue[INT](string: slice_string) @ hide
+  sample_grid_2 = SampleGrid[BOOLEAN](grid: get_named_grid.grid) @look hide
+  sample_grid_3 = SampleGrid[VECTOR](grid: get_named_grid_2.grid) @look hide
+  vector_math_2 = ceil(vector_math) @look hide
+  switch = Resample ? vector_math_2 : Shape @look hide
+  slice_string = SliceString(string: ID, position: 2, length: 9) @look hide
+  string_to_value = StringToValue[INT](string: slice_string) @look hide
   combine_bundle = CombineBundle[define_signature: true](
     Data(
       structure_type: GRID): Resample

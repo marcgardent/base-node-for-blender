@@ -9,20 +9,18 @@ geometry graph "Linear Instancer"(
         "Instance Index": Int(hide_value: true)
     }
 ) -> (Instances: Geometry) {
-  "Duplication" {
+  {
     duplicate_elements = Points(position: start_location)
       |> DuplicateElements(amount: Count)
     set_position = SetPosition(
       duplicate_elements.geometry,
       offset: VectorMath[MULTIPLY](Vector: duplicate_elements.duplicate_index, Vector_001: Offset))
-  }
-  "Instancing" {
-    instance_on_points = InstanceOnPoints(
-      set_position,
-      selection: Selection,
-      instance: Geometry,
-      pick_instance: pick_instance,
-      instance_index: instance_index)
-  }
+  } @frame title: "Duplication"
+  instance_on_points = InstanceOnPoints(
+    set_position,
+    selection: Selection,
+    instance: Geometry,
+    pick_instance: pick_instance,
+    instance_index: instance_index) @frame title: "Instancing"
   return (Instances: instance_on_points)
 }

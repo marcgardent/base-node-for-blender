@@ -63,7 +63,7 @@ geometry graph ".half_spheres"(
     rings: IntegerMath[MULTIPLY](
       Value: IntegerMath[DIVIDE_ROUND](Value: Resolution, Value_001: 2),
       Value_001: 2))
-  separate_xyz = SeparateXYZ(vector: Position()) @ hide
+  separate_xyz = SeparateXYZ(vector: Position()) @look hide
   capture_attribute_2 = group.mesh
     |> TransformGeometry()
     |> CaptureAttribute[FACE](Top: separate_xyz.z > 0.0)
@@ -202,7 +202,7 @@ geometry(show_modifier_manage_panel: false) graph "Curve to Tube"(
     Flat(description: "Use a single Ngon for the caps"): 1,
     Round(description: "Use a half-circle for each cap"): 2,
     Custom(description: "Use custom objects to define the cap shapes"): 3)
-  "Round / Object Caps" {
+  {
     group = half_spheres(
       resolution: profile_resolution,
       shade_smooth: shade_smooth,
@@ -216,19 +216,19 @@ geometry(show_modifier_manage_panel: false) graph "Curve to Tube"(
         ObjectInfo(object: caps_start).geometry,
         ObjectInfo(object: caps_end).geometry),
       Geometry: GeometryToInstance(caps_start_geometry, caps_end_geometry))
-    endpoint_selection_2 = EndpointSelection(end_size: 0) @ hide
-    endpoint_selection_3 = EndpointSelection(start_size: 0) @ hide
-    "Double for single point curves" {
-      switch_19 = SplineLength().point_count == 1 ? 2 : 1
-    }
-  }
-  "Tube Mesh & UVs" {
+    endpoint_selection_2 = EndpointSelection(end_size: 0) @look hide
+    endpoint_selection_3 = EndpointSelection(start_size: 0) @look hide
+    switch_19 = SplineLength().point_count == 1
+      ? 2
+      : 1 @frame title: "Double for single point curves"
+  } @frame title: "Round / Object Caps"
+  {
     group_3 = curve_uv(menu: uv_map_parameter_u)
     group_4 = curve_uv(menu: uv_map_parameter_v)
-    endpoint_selection_4 = EndpointSelection(end_size: 0) @ hide
-    endpoint_selection_5 = EndpointSelection(start_size: 0) @ hide
-  }
-  "Flip curve based on winding direction" {
+    endpoint_selection_4 = EndpointSelection(end_size: 0) @look hide
+    endpoint_selection_5 = EndpointSelection(start_size: 0) @look hide
+  } @frame title: "Tube Mesh & UVs"
+  {
     curve_tangent = CurveTangent()
     compare = AccumulateField(
         value: (EvaluateAtIndex[FLOAT_VECTOR](
@@ -237,9 +237,9 @@ geometry(show_modifier_manage_panel: false) graph "Curve to Tube"(
           × curve_tangent).z,
         group_id: EvaluateOnDomain[CURVE, INT](value: Index())).total
       <= 0.0
-  }
-  "Estimate merge distance" {
-    "round" {
+  } @frame title: "Flip curve based on winding direction"
+  {
+    {
       math_3 = (NamedAttribute(name: "radius").exists ? Radius() : 1.0) * Scale
       attribute_statistic = AttributeStatistic(
         Curve,
@@ -248,9 +248,9 @@ geometry(show_modifier_manage_panel: false) graph "Curve to Tube"(
       math = attribute_statistic.min
         * 6.2831855
         / IntegerMath[SUBTRACT](Value: profile_resolution, Value_001: 1)
-    }
-  }
-  "segment length" {
+    } @frame title: "round"
+  } @frame title: "Estimate merge distance"
+  {
     offset_point_in_curve = OffsetPointInCurve(offset: -1)
     position = Position()
     vector_math_2 = length(
@@ -261,23 +261,17 @@ geometry(show_modifier_manage_panel: false) graph "Curve to Tube"(
             index: offset_point_in_curve.is_valid_offset
               ? offset_point_in_curve.point_index
               : Index())))
-  }
-  "Round Caps Custom Profile" {
+  } @frame title: "segment length"
+  {
     capture_attribute_7 = CurveLine(end: (1.0, 0.0, 0.0))
       |> ResampleCurve(count: IntegerMath[ADD](Value: caps_resolution, Value_001: 1))
       |> CaptureAttribute(Factor: SplineParameter().factor)
-    "redistribute circular" {
-      math_6 = sin(capture_attribute_7.factor * 1.5707964)
-    }
-    "circular profile" {
-      math_5 = sqrt(1.0 - pow(math_6, 2.0))
-    }
+    math_6 = sin(capture_attribute_7.factor * 1.5707964) @frame title: "redistribute circular"
+    math_5 = sqrt(1.0 - pow(math_6, 2.0)) @frame title: "circular profile"
     boolean_math_2 = not shade_smooth
     math_15 = 1.0 - math_6
-  }
-  "Pre-Processing" {
-    spline_parameter = SplineParameter()
-  }
+  } @frame title: "Round Caps Custom Profile"
+  spline_parameter = SplineParameter() @frame title: "Pre-Processing"
   capture_attribute_11 = MenuSwitch(
       menu: profile_input,
       Object: ObjectInfo(object: profile_object).geometry,
@@ -285,7 +279,7 @@ geometry(show_modifier_manage_panel: false) graph "Curve to Tube"(
     |> ResampleCurve(mode: Evaluated)
     |> CaptureAttribute[CURVE](Flip: compare, "Flip and Cyclic": compare and IsSplineCyclic())
   reverse_curve = ReverseCurve(capture_attribute_11.geometry, selection: capture_attribute_11.flip)
-  "Pre-Processing" .. {
+  {
     capture_attribute_9 = reverse_curve
       |> SetCurveNormal(mode: Free)
       |> CaptureAttribute(
@@ -298,51 +292,45 @@ geometry(show_modifier_manage_panel: false) graph "Curve to Tube"(
       capture_attribute_9.geometry,
       "Spline Position": Position(),
       "Spline Length": SplineLength().length)
-  }
+  } @frame title: "Pre-Processing", continues
   menu_switch = MenuSwitch(
     menu: profile_mode,
     Round(
       description: "Use a circle to define the profile"): CurveCircle(
         resolution: profile_resolution),
     Custom(description: "Use a custom object to define the profile"): capture_attribute_8.geometry)
-  "Tube Mesh & UVs" .. {
-    capture_attribute_2 = CaptureAttribute(
-      menu_switch.output,
-      Factor: menu_switch.custom
-        ? (capture_attribute_11.flip_and_cyclic
-          ? EvaluateAtIndex(value: group_4.factor, index: OffsetPointInCurve(offset: 1).point_index)
-          : group_4.factor)
+  capture_attribute_2 = CaptureAttribute(
+    menu_switch.output,
+    Factor: menu_switch.custom
+      ? (capture_attribute_11.flip_and_cyclic
+        ? EvaluateAtIndex(value: group_4.factor, index: OffsetPointInCurve(offset: 1).point_index)
         : group_4.factor)
-  }
-  "Round Caps Custom Profile" .. {
+      : group_4.factor) @frame title: "Tube Mesh & UVs", continues
+  {
     vector_math_3 = Position() - capture_attribute_8.spline_position
     vector_math_4 = vector_math_3 * CombineXYZ(x: math_5, y: math_5)
       + capture_attribute_8.spline_position
-    math_7 = -vector_math_3.z @ hide
+    math_7 = -vector_math_3.z @look hide
     math_8 = capture_attribute_8.spline_length / 6.2831855
     math_9 = math_6 * math_8
-    "UV" {
-      vector_math_5 = CombineXYZ(
-          x: capture_attribute_7.factor,
-          y: 1.0 - curve_uv_factor_propagate(input: capture_attribute_9.factor))
-        * (0.5, 1.0, 1.0)
-    }
+    vector_math_5 = CombineXYZ(
+        x: capture_attribute_7.factor,
+        y: 1.0 - curve_uv_factor_propagate(input: capture_attribute_9.factor))
+      * (0.5, 1.0, 1.0) @frame title: "UV"
     math_19 = capture_attribute_7.factor * math_8
-    math_13 = vector_math_3.z - math_19 @ hide
-    math_14 = math_13 * math_15 @ hide
-    math_12 = math_9 + math_14 @ hide
+    math_13 = vector_math_3.z - math_19 @look hide
+    math_14 = math_13 * math_15 @look hide
+    math_12 = math_9 + math_14 @look hide
     capture_attribute_10 = capture_attribute_8.geometry
       |> CurveToMesh(profile_curve: ReverseCurve(capture_attribute_7.geometry), scale: math_8)
       |> SetPosition(position: vector_math_4 + CombineXYZ(z: math_12))
       |> CaptureAttribute[FACE](Boolean: true)
-    "UV" .. {
-      switch_6 = capture_attribute_10.boolean
-        ? vector_math_5 + (1.0, 0.0, 0.0)
-        : vector_math_5 * (-1.0, 1.0, 1.0)
-    }
-    math_17 = math_7 - math_19 @ hide
-    math_18 = math_17 * math_15 @ hide
-    math_16 = math_9 + math_18 @ hide
+    switch_6 = capture_attribute_10.boolean
+      ? vector_math_5 + (1.0, 0.0, 0.0)
+      : vector_math_5 * (-1.0, 1.0, 1.0) @frame title: "UV", continues
+    math_17 = math_7 - math_19 @look hide
+    math_18 = math_17 * math_15 @look hide
+    math_16 = math_9 + math_18 @look hide
     capture_attribute_14 = capture_attribute_8.geometry
       |> CurveToMesh(
         profile_curve: TransformGeometry(
@@ -360,22 +348,22 @@ geometry(show_modifier_manage_panel: false) graph "Curve to Tube"(
         ? StoreNamedAttribute[FLOAT2, CORNER](set_mesh_normal_2, name: uv_map_name, value: switch_6)
         : set_mesh_normal_2,
       selection: capture_attribute_7.factor == 1.0)
-  }
-  "Adjust UVs - V" {
-    math_10 = 1.0 * (menu_switch.custom ? capture_attribute_8.spline_length : 6.2831855)
-  }
-  "Calculate Radius Derivatives" {
+  } @frame title: "Round Caps Custom Profile", continues
+  math_10 = 1.0
+    * (menu_switch.custom
+      ? capture_attribute_8.spline_length
+      : 6.2831855) @frame title: "Adjust UVs - V"
+  {
     evaluate_on_domain = EvaluateOnDomain[CURVE, INT](value: Index())
-    value = 0.001 @ "Delta"
-    math_28 = (NamedAttribute(name: "radius").exists ? Radius() : 1.0) * Scale @ hide
-  }
+    value = 0.001 @look label: "Delta"
+    math_28 = (NamedAttribute(name: "radius").exists ? Radius() : 1.0) * Scale @look hide
+  } @frame title: "Calculate Radius Derivatives"
   switch_11 = uv_map ? group_3.length : false
-  "Select Cap Endpoints" {
-    boolean_math_3 = capture_attribute_7.factor == 0.0
-      and (capture_attribute_10.boolean or capture_attribute_14.boolean)
-  }
+  boolean_math_3 = capture_attribute_7.factor == 0.0
+    and (capture_attribute_10.boolean
+      or capture_attribute_14.boolean) @frame title: "Select Cap Endpoints"
   switch_5 = menu_switch.custom ? boolean_math_3 : group.boolean
-  "Segment Length" {
+  {
     offset_point_in_curve_2 = OffsetPointInCurve(offset: -1)
     position_2 = Position()
     vector_math_7 = length(
@@ -386,47 +374,42 @@ geometry(show_modifier_manage_panel: false) graph "Curve to Tube"(
             index: offset_point_in_curve_2.is_valid_offset
               ? offset_point_in_curve_2.point_index
               : Index())))
-  }
+  } @frame title: "Segment Length"
   menu_switch_4 = MenuSwitch(menu: resample_mode, Evaluated: 0, Auto: 1, Count: 2, Length: 3)
   switch_15 = Caps ? menu_switch_2.flat : false
   switch_16 = Caps ? menu_switch_2.round : false
-  "Estimate Count" {
-    float_to_integer = FloatToInteger[CEILING](float: SplineLength().length / resample_length)
-  }
-  "Resample" {
+  float_to_integer = FloatToInteger[CEILING](
+    float: SplineLength().length / resample_length) @frame title: "Estimate Count"
+  {
     separate_components = SeparateComponents(Curve)
     compare_3 = SplineLength().point_count > 1
-  }
-  "Averaged radius estimation" {
-    field_average = FieldAverage(
-      value: (NamedAttribute(name: "radius").exists ? Radius() : 1.0) * Scale,
-      group_id: EvaluateOnDomain[CURVE, INT](value: Index()))
-  }
-  "Estimate round segment length" {
-    math_25 = field_average.mean * 2.0 * sin(3.1415927 / profile_resolution)
-  }
-  "Custom Segment Length" {
-    attribute_statistic_2 = AttributeStatistic(
-      menu_switch.output,
-      attribute: vector_math_7 * field_average.mean)
-  }
+  } @frame title: "Resample"
+  field_average = FieldAverage(
+    value: (NamedAttribute(name: "radius").exists ? Radius() : 1.0) * Scale,
+    group_id: EvaluateOnDomain[CURVE, INT](
+      value: Index())) @frame title: "Averaged radius estimation"
+  math_25 = field_average.mean
+    * 2.0
+    * sin(3.1415927 / profile_resolution) @frame title: "Estimate round segment length"
+  attribute_statistic_2 = AttributeStatistic(
+    menu_switch.output,
+    attribute: vector_math_7 * field_average.mean) @frame title: "Custom Segment Length"
   math_26 = abs(menu_switch.custom ? attribute_statistic_2.mean : math_25) * resample_scale
-  "Estimate Count" .. {
-    float_to_integer_2 = FloatToInteger[CEILING](float: SplineLength().length / math_26)
-  }
+  float_to_integer_2 = FloatToInteger[CEILING](
+    float: SplineLength().length / math_26) @frame title: "Estimate Count", continues
   index_switch = IndexSwitch(
     menu_switch_4.output,
     0,
     float_to_integer_2,
     resample_count,
     float_to_integer)
-  "Resample" .. {
-    "Pre-Sample Resolution" {
+  {
+    {
       integer_math = IntegerMath[DIVIDE](
         Value: index_switch,
         Value_001: IntegerMath[SUBTRACT](Value: SplineLength().point_count, Value_001: 1))
-      compare_2 = integer_math > SplineResolution() @ hide
-    }
+      compare_2 = integer_math > SplineResolution() @look hide
+    } @frame title: "Pre-Sample Resolution"
     switch_13 = Resample
       ? IndexSwitch(
         menu_switch_4.output,
@@ -441,8 +424,8 @@ geometry(show_modifier_manage_panel: false) graph "Curve to Tube"(
           |> SetSplineResolution(selection: compare_2, resolution: integer_math)
           |> ResampleCurve(selection: compare_3, mode: Length, length: resample_length))
       : separate_components.curve
-  }
-  "Calculate Radius Derivatives" .. {
+  } @frame title: "Resample", continues
+  {
     sample_index = SampleIndex(
       switch_13,
       value: math_28,
@@ -469,11 +452,11 @@ geometry(show_modifier_manage_panel: false) graph "Curve to Tube"(
             length: SplineLength().length - value,
             curve_index: evaluate_on_domain).value)
         / value)
-  }
+  } @frame title: "Calculate Radius Derivatives", continues
   capture_attribute_12 = CaptureAttribute(
     capture_attribute_13.geometry,
     Radius: abs((NamedAttribute(name: "radius").exists ? Radius() : 1.0) * Scale))
-  "Tube Mesh & UVs" .. {
+  {
     capture_attribute_4 = CaptureAttribute[CURVE](
       capture_attribute_12.geometry,
       "Use Length": group_3.length,
@@ -499,43 +482,38 @@ geometry(show_modifier_manage_panel: false) graph "Curve to Tube"(
           x: capture_attribute_4.use_length ? group_2 * capture_attribute_4.length : group_2,
           y: 1.0 - curve_uv_factor_propagate(input: capture_attribute_2.factor)))
       : curve_to_mesh
-  }
-  "Shade Smooth and Flat Caps Smooth" {
-    set_mesh_normal = SetMeshNormal(
-      switch_12,
-      edge_sharpness: Caps
-        ? not IsEdgeSmooth() and not (menu_switch_2.flat ? caps_smooth : false)
-        : false,
-      face_sharpness: not shade_smooth)
-  }
+  } @frame title: "Tube Mesh & UVs", continues
+  set_mesh_normal = SetMeshNormal(
+    switch_12,
+    edge_sharpness: Caps
+      ? not IsEdgeSmooth() and not (menu_switch_2.flat ? caps_smooth : false)
+      : false,
+    face_sharpness: not shade_smooth) @frame title: "Shade Smooth and Flat Caps Smooth"
   capture_attribute_6 = CaptureAttribute(
     capture_attribute_4.geometry,
     Radius: capture_attribute_12.radius,
     Selection as selection_2: EndpointSelection())
-  "Adjust UVs - V" .. {
-    math_11 = math_10 * capture_attribute_12.radius
-  }
-  "Extrapolate Radius" {
+  math_11 = math_10 * capture_attribute_12.radius @frame title: "Adjust UVs - V", continues
+  {
     switch_8 = (Caps ? caps_merge : false)
       ? BlurAttribute(value: capture_attribute_6.selection_2) == 1.0
       : capture_attribute_6.selection_2
     math_22 = capture_attribute_13.radius_derivative_start
-      / capture_attribute_13.radius_start @ hide
-    math_23 = capture_attribute_13.radius_derivative_end / capture_attribute_13.radius_end @ hide
-  }
-  "Estimate merge distance" .. {
+      / capture_attribute_13.radius_start @look hide
+    math_23 = capture_attribute_13.radius_derivative_end
+      / capture_attribute_13.radius_end @look hide
+  } @frame title: "Extrapolate Radius"
+  {
     compare_4 = vector_math_2 > 0.0
-    "custom" {
-      math_4 = AttributeStatistic(
-          capture_attribute_8.geometry,
-          selection: compare_4,
-          attribute: vector_math_2).min
-        * attribute_statistic.min
-    }
+    math_4 = AttributeStatistic(
+        capture_attribute_8.geometry,
+        selection: compare_4,
+        attribute: vector_math_2).min
+      * attribute_statistic.min @frame title: "custom"
     math_2 = (menu_switch.custom ? math_4 : math) * 0.5
     switch_20 = math_2 > 0.0 ? math_2 : 1e-05
-  }
-  "Round / Object Caps" .. {
+  } @frame title: "Estimate merge distance", continues
+  {
     capture_attribute_15 = CaptureAttribute[CURVE](capture_attribute_6.geometry, Index: Index())
     capture_attribute_5 = CaptureAttribute(
       capture_attribute_15.geometry,
@@ -567,8 +545,8 @@ geometry(show_modifier_manage_panel: false) graph "Curve to Tube"(
         primary_axis: sample_curve.tangent,
         secondary_axis: sample_curve.normal),
       scale: capture_attribute_12.radius)
-  }
-  "Realize" {
+  } @frame title: "Round / Object Caps", continues
+  {
     capture_attribute_3 = CaptureAttribute[INSTANCE](
       set_mesh_normal + instance_on_points,
       Index: Index(),
@@ -578,9 +556,9 @@ geometry(show_modifier_manage_panel: false) graph "Curve to Tube"(
     switch = (Caps ? caps_merge : false)
       ? realize_instances
       : switch_16 ? realize_instances : capture_attribute_3.geometry
-  }
-  "Adjust UVs - U" {
-    switch_4 = capture_attribute_5.end_point ? (1.0, 0.0, 0.0) : (0.0, 0.0, 0.0) @ hide
+  } @frame title: "Realize"
+  {
+    switch_4 = capture_attribute_5.end_point ? (1.0, 0.0, 0.0) : (0.0, 0.0, 0.0) @look hide
     vector_math = (NamedAttribute[FLOAT_VECTOR](name: uv_map_name).attribute - switch_4)
       * CombineXYZ(
         x: capture_attribute_6.radius
@@ -596,108 +574,97 @@ geometry(show_modifier_manage_panel: false) graph "Curve to Tube"(
           ? vector_math + CombineXYZ(x: capture_attribute_4.length)
           : vector_math)
       : switch
-  }
-  "Extrapolate Radius" .. {
+  } @frame title: "Adjust UVs - U"
+  {
     separate_transform = SeparateTransform(transform: capture_attribute_3.transform)
     combine_transform = CombineTransform(
       translation: separate_transform.translation,
       rotation: separate_transform.rotation)
     invert_matrix = InvertMatrix(matrix: combine_transform)
     transform_point = TransformPoint(vector: Position(), transform: invert_matrix.matrix)
-    math_24 = math_6 * separate_transform.scale.z @ hide
+    math_24 = math_6 * separate_transform.scale.z @look hide
     transform_point_2 = TransformPoint(
       vector: TransformPoint(
         vector: capture_attribute_8.spline_position,
         transform: capture_attribute_3.transform),
       transform: invert_matrix.matrix)
-    math_27 = abs(transform_point.z) @ hide
+    math_27 = abs(transform_point.z) @look hide
     math_20 = (menu_switch.custom ? math_24 : math_27)
-      * (capture_attribute_5.end_point ? math_23 : math_22) @ hide
+      * (capture_attribute_5.end_point ? math_23 : math_22) @look hide
     math_21 = math_20 + 1.0
     combine_xyz = CombineXYZ(x: math_21, y: math_21, z: Mix(factor: 0.5, a: math_21, b: 1.0))
     vector_math_6 = transform_point * combine_xyz
-  }
-  "Custom Cap Merging" {
-    separate_geometry = SeparateGeometry[INSTANCE](menu_switch_3.output, selection: Index() == 0)
-  }
+  } @frame title: "Extrapolate Radius", continues
+  separate_geometry = SeparateGeometry[INSTANCE](
+    menu_switch_3.output,
+    selection: Index() == 0) @frame title: "Custom Cap Merging"
   switch_21 = Caps ? menu_switch_2.custom : false
-  "Custom Cap Merging" .. {
-    boolean_math = switch_5
-      or (switch_21
-        ? capture_attribute.start_point
-            and (separate_geometry.selection |> RealizeInstances() |> DomainSize().face_count) > 0
-          or capture_attribute.end_point
-            and (separate_geometry.inverted |> RealizeInstances() |> DomainSize().face_count) > 0
-        : capture_attribute.start_point or capture_attribute.end_point)
-  }
+  boolean_math = switch_5
+    or (switch_21
+      ? capture_attribute.start_point
+          and (separate_geometry.selection |> RealizeInstances() |> DomainSize().face_count) > 0
+        or capture_attribute.end_point
+          and (separate_geometry.inverted |> RealizeInstances() |> DomainSize().face_count) > 0
+      : capture_attribute.start_point
+        or capture_attribute.end_point) @frame title: "Custom Cap Merging", continues
   switch_10 = (Caps ? caps_merge : false)
     ? MergeByDistance(
       switch_3,
       selection: boolean_math or capture_attribute_3.selection,
       distance: switch_20)
     : switch_3
-  "Material Transfer" {
-    switch_2 = Compare[EQUAL, INT](
-        a: AttributeStatistic[CURVE](capture_attribute_6.geometry, attribute: MaterialIndex()).max)
-      ? SetMaterialIndex(
-        switch_10,
-        material_index: SampleIndex[INT, CURVE](
-          capture_attribute_6.geometry,
-          value: MaterialIndex(),
-          index: IntegerMath[DIVIDE](Value: capture_attribute_3.index, Value_001: 2)))
-      : switch_10
-  }
-  "Extrapolate Radius" .. {
-    switch_9 = caps_extrapolate_radius
-      ? SetPosition(
-        switch_2,
-        selection: switch_8,
-        position: TransformPoint(
-          vector: menu_switch.custom
-            ? Mix[VECTOR](
-              factor: 0.5,
-              a: vector_math_6,
-              b: (transform_point - transform_point_2) * combine_xyz + transform_point_2)
-            : vector_math_6,
-          transform: combine_transform))
-      : switch_2
-  }
+  switch_2 = Compare[EQUAL, INT](
+      a: AttributeStatistic[CURVE](capture_attribute_6.geometry, attribute: MaterialIndex()).max)
+    ? SetMaterialIndex(
+      switch_10,
+      material_index: SampleIndex[INT, CURVE](
+        capture_attribute_6.geometry,
+        value: MaterialIndex(),
+        index: IntegerMath[DIVIDE](Value: capture_attribute_3.index, Value_001: 2)))
+    : switch_10 @frame title: "Material Transfer"
+  switch_9 = caps_extrapolate_radius
+    ? SetPosition(
+      switch_2,
+      selection: switch_8,
+      position: TransformPoint(
+        vector: menu_switch.custom
+          ? Mix[VECTOR](
+            factor: 0.5,
+            a: vector_math_6,
+            b: (transform_point - transform_point_2) * combine_xyz + transform_point_2)
+          : vector_math_6,
+        transform: combine_transform))
+    : switch_2 @frame title: "Extrapolate Radius", continues
   switch_14 = Caps
     ? IndexSwitch(menu_switch_2.output, _, set_mesh_normal, switch_9, switch_10)
     : set_mesh_normal
-  "Adjust UVs - V" .. {
-    switch_7 = (uv_map ? group_4.length : false)
-      ? StoreNamedAttribute[FLOAT2, CORNER](
-        switch_14,
-        name: uv_map_name,
-        value: NamedAttribute[FLOAT_VECTOR](name: uv_map_name).attribute
-          * CombineXYZ(
-            x: 1.0,
-            y: consider_curve_radius
-              ? (Caps
-                ? ((not menu_switch_2.flat ? caps_extrapolate_radius : false)
-                  ? math_11 * (EvaluateOnDomain(value: switch_8) ? math_21 : 1.0)
-                  : math_11)
+  switch_7 = (uv_map ? group_4.length : false)
+    ? StoreNamedAttribute[FLOAT2, CORNER](
+      switch_14,
+      name: uv_map_name,
+      value: NamedAttribute[FLOAT_VECTOR](name: uv_map_name).attribute
+        * CombineXYZ(
+          x: 1.0,
+          y: consider_curve_radius
+            ? (Caps
+              ? ((not menu_switch_2.flat ? caps_extrapolate_radius : false)
+                ? math_11 * (EvaluateOnDomain(value: switch_8) ? math_21 : 1.0)
                 : math_11)
-              : math_10,
-            z: 1.0))
-      : switch_14
-  }
-  "Pass-Through" {
-    "Scale is 0" {
-      switch_17 = Warning[WARNING](
-          show: Compare[EQUAL](a: AttributeStatistic(Curve, attribute: Scale).max, epsilon: 0.0),
-          message: "Scale is 0")
-        ? Curve
-        : switch_7
-    }
-    "No Curves" {
-      switch_18 = Warning[WARNING](
-          show: DomainSize[CURVE](Curve).spline_count == 0,
-          message: "No curve data in input")
-        ? Curve
-        : switch_17
-    }
-  }
+              : math_11)
+            : math_10,
+          z: 1.0))
+    : switch_14 @frame title: "Adjust UVs - V", continues
+  {
+    switch_17 = Warning[WARNING](
+        show: Compare[EQUAL](a: AttributeStatistic(Curve, attribute: Scale).max, epsilon: 0.0),
+        message: "Scale is 0")
+      ? Curve
+      : switch_7 @frame title: "Scale is 0"
+    switch_18 = Warning[WARNING](
+        show: DomainSize[CURVE](Curve).spline_count == 0,
+        message: "No curve data in input")
+      ? Curve
+      : switch_17 @frame title: "No Curves"
+  } @frame title: "Pass-Through"
   return (Mesh: switch_18)
 }

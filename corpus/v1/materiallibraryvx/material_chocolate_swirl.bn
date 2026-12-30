@@ -5,7 +5,7 @@ shader(material: true) graph "Chocolate Swirl"() -> (surface: Shader, displaceme
       detail: 0.0,
       roughness: 1.0,
       lacunarity: 1.0).factor
-    * 0.5 @ hide
+    * 0.5 @look hide
   return (
     surface: MixShader(
       a: GlossyBSDF[GGX](color: (0.07822, 0.03175, 0.01636, 1.0), roughness: 0.4472136),

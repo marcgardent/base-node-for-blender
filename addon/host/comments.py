@@ -77,7 +77,9 @@ def events(file):
             if isinstance(s, ast.Frame):
                 out.append(Event(s.line, "open", (s, "", g)))
                 walk(s.body, g, zone)
-                out.append(Event(s.end, "close", (s, "", g)))
+                if not (len(s.body) == 1 and s.body[0].line == s.line):
+                    # Around one statement on its line, `x = f() @frame …`: no block to close
+                    out.append(Event(s.end, "close", (s, "", g)))
             elif isinstance(s, ast.Assign) and isinstance(s.value, ast.BODIES):
                 out.append(Event(s.line, "open", (s, "", g)))
                 walk(s.value.body, g, s)
@@ -128,7 +130,11 @@ def collect(source, filename="<text>"):
                 e.notes[FILE_SLOTS.get(e.kind) or ("before" if e.kind == "open" else "end")].append(text)
             continue
         on = [e for e in places if e.line == c.line]
-        e = next((e for e in on if e.kind == "open"), on[0] if on else None)
+        opens = [e for e in on if e.kind == "open"]
+        # On the line of a frame's first statement (`x = f() @frame …`), with the statement
+        while len(opens) > 1 and isinstance(opens[0].target[0], ast.Frame):
+            opens.pop(0)
+        e = opens[0] if opens else on[0] if on else None
         if e is None:
             # Within a statement written on several lines: with the last place before it
             e = next(e for e in reversed(places) if e.line < c.line)
@@ -290,11 +296,40 @@ def notes_of(holder):
     return {k: v.split("\n") for k, v in found.items() if isinstance(v, str) and v}
 
 
-def write(text, file, holders):
-    """`text`, printed from `file`, with the comments of the trees and nodes back in it.
+class Printer(printer.Printer):
+    """The printer of a text with comments: a frame that holds one keeps its braces around it, as the
+    formatter keeps them, where `@frame` after its one statement, or `{}`, would leave it no place."""
+
+    def __init__(self, notes):
+        super().__init__()
+        self.notes = notes  # an AST object -> {slot: its comments}
+
+    def braceless(self, f):
+        return super().braceless(f) and not self.holds_comment(f)
+
+    def statement(self, s, pad=None, described=False, frame=None):
+        if not (isinstance(s, ast.Frame) and not s.body and self.notes(s).get("end")):
+            return super().statement(s, pad, described, frame)
+        pad = self.indent if pad is None else pad
+        head, parts = self.frame_ends(s, described)
+        return self.annotate([(s.line, pad + head), *self.end(s.end, pad)], pad, parts)
+
+    def holds_comment(self, f):
+        own = self.notes(f)
+        return any(own.get(slot) for slot in ("after", "end", "end_after")) or bool(self.notes(f.body[0]).get("before"))
+
+
+def write(file, holders):
+    """The text of `file`, with the comments of the trees and nodes in it.
 
     `holders` maps the id of an AST object of `file` to (tree or node, slot prefix).
     """
+    def notes_for(a):
+        """The comments of an AST object, by slot, without the prefix of a zone's return."""
+        holder, prefix = holders.get(id(a), (None, ""))
+        return {slot[len(prefix):]: texts for slot, texts in notes_of(holder).items() if slot.startswith(prefix)}
+
+    text = Printer(notes_for).to_source(file)
     if not holders:
         return text
     parsed = parse(text)
@@ -302,33 +337,25 @@ def write(text, file, holders):
     above = defaultdict(list)  # row -> lines above it
     below = defaultdict(list)  # row -> lines below it
     trail = defaultdict(list)  # row -> comments after its code
-    opened = set()  # rows of `"Note" {}` written apart to hold comments
 
     def pad(row):
         return rows[row][:len(rows[row]) - len(rows[row].lstrip())]
 
     def place(a, b):
-        holder, prefix = holders.get(id(a), (None, ""))
-        notes = notes_of(holder)
+        notes = notes_for(a)
         if not notes:
             return
         row = b.line - 1
-        above[row].extend(pad(row) + t for t in notes.get(prefix + "before", []))
-        trail[row].extend(notes.get(prefix + "after", []))
-        if prefix:
+        above[row].extend(pad(row) + t for t in notes.get("before", []))
+        trail[row].extend(notes.get("after", []))
+        if isinstance(a, ast.Return):
             return  # the return of a zone: its block is the zone's
         end = b.end if isinstance(b, (ast.Frame, ast.Graph)) else b.value.end \
             if isinstance(b, ast.Assign) and isinstance(b.value, ast.BODIES) else None
         if end is None:
             return
-        inside, closing = notes.get("end", []), notes.get("end_after", [])
-        if end - 1 == row and (inside or closing) and rows[row].rstrip().endswith("{}"):
-            opened.add(row)
-            below[row].extend(pad(row) + printer.INDENT + t for t in inside)
-            below[row].append("  ".join([pad(row) + "}"] + closing))
-        else:
-            above[end - 1].extend(pad(end - 1) + printer.INDENT + t for t in inside)
-            trail[end - 1].extend(closing)
+        above[end - 1].extend(pad(end - 1) + printer.INDENT + t for t in notes.get("end", []))
+        trail[end - 1].extend(notes.get("end_after", []))
         if isinstance(b, ast.Graph):
             below[end - 1].extend(notes.get("below", []))
 
@@ -347,8 +374,6 @@ def write(text, file, holders):
     out = []
     for i, row in enumerate(rows):
         out.extend(above[i])
-        if i in opened:
-            row = row.rstrip()[:-1]
         out.append("  ".join([row] + trail[i]) if trail[i] else row)
         out.extend(below[i])
     return "\n".join(out)

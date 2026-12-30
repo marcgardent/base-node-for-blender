@@ -15,7 +15,7 @@ geometry(is_modifier: false) graph "Set Curve Vectors"(
       group_id: CurveOfPoint().curve_index).trailing
     + EvaluateAtIndex[FLOAT_VECTOR](
       value: Position(),
-      index: EvaluateOnDomain[CURVE, INT](value: PointsOfCurve().point_index)) @ hide
-  set_position = SetPosition(Curve, selection: Selection, position: vector_math) @ hide
+      index: EvaluateOnDomain[CURVE, INT](value: PointsOfCurve().point_index)) @look hide
+  set_position = SetPosition(Curve, selection: Selection, position: vector_math) @look hide
   return (Curve: set_position)
 }

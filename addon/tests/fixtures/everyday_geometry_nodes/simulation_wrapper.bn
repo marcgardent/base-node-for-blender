@@ -53,51 +53,51 @@ geometry(is_modifier: false) graph "Simulation Wrapper"(
 ) -> Geometry {
   simulation_output = simulate(
     Geometry: evaluate_nested_bundle_closures(Geometry, bundle: before_simulation)) -> {
-    math_2 = time_mutliplier * delta_time @ hide
-    math = math_2 / Substep @ hide
-    "frame dt" {
-      get_geometry_bundle = GetGeometryBundle(Geometry) @ hide
+    math_2 = time_mutliplier * delta_time @look hide
+    math = math_2 / Substep @look hide
+    {
+      get_geometry_bundle = GetGeometryBundle(Geometry) @look hide
       set_geometry_bundle = SetGeometryBundle(
         get_geometry_bundle.geometry,
         bundle: StoreBundleItem(
           bundle: get_geometry_bundle.bundle,
           path: "Delta Time",
-          item: math_2)) @ hide
-    }
+          item: math_2)) @look hide
+    } @frame title: "frame dt"
     repeat_output = repeat(
       Substep,
       Geometry: evaluate_nested_bundle_closures(set_geometry_bundle, bundle: before_substeps)) -> {
-      "substep dt" {
-        get_geometry_bundle_2 = GetGeometryBundle(Geometry) @ hide
+      {
+        get_geometry_bundle_2 = GetGeometryBundle(Geometry) @look hide
         set_geometry_bundle_2 = SetGeometryBundle(
           get_geometry_bundle_2.geometry,
           bundle: StoreBundleItem(
             bundle: get_geometry_bundle_2.bundle,
             path: "Delta Time",
-            item: math)) @ hide
-      }
+            item: math)) @look hide
+      } @frame title: "substep dt"
       return evaluate_nested_bundle_closures(
         set_geometry_bundle_2,
         bundle: simulation_closures_substep)
     }
-    "frame dt" {
-      get_geometry_bundle_3 = GetGeometryBundle(repeat_output) @ hide
+    {
+      get_geometry_bundle_3 = GetGeometryBundle(repeat_output) @look hide
       set_geometry_bundle_3 = SetGeometryBundle(
         get_geometry_bundle_3.geometry,
         bundle: StoreBundleItem(
           bundle: get_geometry_bundle_3.bundle,
           path: "Delta Time",
-          item: math_2)) @ hide
-    }
+          item: math_2)) @look hide
+    } @frame title: "frame dt"
     return evaluate_nested_bundle_closures(set_geometry_bundle_3, bundle: after_substeps)
   }
   group = evaluate_nested_bundle_closures(simulation_output, bundle: after_simulation)
-  "Undo Transform" {
-    self_object = SelfObject() @ hide
-    invert_matrix = InvertMatrix(matrix: ObjectInfo(object: self_object).transform) @ hide
+  {
+    self_object = SelfObject() @look hide
+    invert_matrix = InvertMatrix(matrix: ObjectInfo(object: self_object).transform) @look hide
     switch = undo_self_transform
       ? TransformGeometry(group, mode: Matrix, transform: invert_matrix.matrix)
-      : group @ hide
-  }
+      : group @look hide
+  } @frame title: "Undo Transform"
   return switch
 }

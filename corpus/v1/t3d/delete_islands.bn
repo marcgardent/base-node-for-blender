@@ -25,7 +25,5 @@ geometry graph "Delete Islands"(
       Smaller: Switch[BOOLEAN](false_: mix <= Factor, true_: compare),
       Larger: compare)
   }
-  {
-    return (Mesh: DeleteGeometry(Mesh, selection: menu_switch.output))
-  }
+  return (Mesh: DeleteGeometry(Mesh, selection: menu_switch.output)) @frame
 }

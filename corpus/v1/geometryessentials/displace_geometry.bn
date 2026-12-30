@@ -27,10 +27,8 @@ geometry(is_modifier: false) graph "Displace Geometry"(
       description: "Geometry process to apply after each displacement step")
 ) -> (Geometry: Geometry(description: "Displaced geometry")) {
   math = Strength / Substeps
-  "Normal Displacement" {
-    vector_math = Normal().normal * (offset_distance * Strength)
-  }
-  menu_switch = MenuSwitch(menu: offset_method, Normal: 0, Vector: 1) @ hide
+  vector_math = Normal().normal * (offset_distance * Strength) @frame title: "Normal Displacement"
+  menu_switch = MenuSwitch(menu: offset_method, Normal: 0, Vector: 1) @look hide
   repeat_output = repeat(Substeps, Geometry: Geometry) -> {
     return EvaluateClosure[define_signature: true](
       post_substep_process,

@@ -110,11 +110,11 @@ geometry(is_modifier: true, show_modifier_manage_panel: false) graph Collider(
       description: "The collider effector bundle that can be passed into a simulation.")
 ) {
   "Turn a geometry into a collider."
-  "Prepare collider geometry" {
+  {
     transform_geometry = GeometryToInstance(Geometry)
       |> TransformGeometry(mode: Matrix, transform: ObjectInfo(object: SelfObject()).transform)
     string = "By convention, collider geometries are always in world space."
-  }
+  } @frame title: "Prepare collider geometry"
   combine_bundle = CombineBundle(
     Type: "Blender.Collider.Mesh",
     filter: Filter,
@@ -162,20 +162,17 @@ geometry graph "Convert Space Transform"(
     Inverted: Matrix(
       description: "The inverted matrix or the identity matrix if the input is not invertible")
 ) {
-  "\"From\" to world space" {
-    index_switch = IndexSwitch(
-      custom_world_object_space(space: from_space).custom_0_world_1_object_2,
-      custom_to_world,
-      _,
-      ObjectInfo(object: from_object).transform)
-  }
-  "World to \"To\" space" {
-    index_switch_2 = IndexSwitch(
-      custom_world_object_space(space: to_space).custom_0_world_1_object_2,
-      InvertMatrix(matrix: custom_to_world).matrix,
-      _,
-      InvertMatrix(matrix: ObjectInfo(object: to_object).transform).matrix)
-  }
+  index_switch = IndexSwitch(
+    custom_world_object_space(space: from_space).custom_0_world_1_object_2,
+    custom_to_world,
+    _,
+    ObjectInfo(object: from_object).transform) @frame title: "\"From\" to world space"
+  index_switch_2 = IndexSwitch(
+    custom_world_object_space(space: to_space).custom_0_world_1_object_2,
+    InvertMatrix(matrix: custom_to_world).matrix,
+    _,
+    InvertMatrix(
+      matrix: ObjectInfo(object: to_object).transform).matrix) @frame title: "World to \"To\" space"
   multiply_matrices = MultiplyMatrices(Matrix: index_switch_2, Matrix_001: index_switch)
   return (Transform: multiply_matrices, Inverted: InvertMatrix(matrix: multiply_matrices).matrix)
 }
@@ -183,7 +180,7 @@ geometry graph "Convert Space Transform"(
 geometry graph "Curve Bending Compliance"(
     Softness: Float(subtype: FACTOR) in 0.0..1.0
 ) -> ("Constraint Compliance": Float) {
-  "Parameters from longest Curve" {
+  {
     named_attribute = NamedAttribute(name: "rest_length")
     curve_of_point = CurveOfPoint()
     accumulate_field = AccumulateField(
@@ -192,35 +189,32 @@ geometry graph "Curve Bending Compliance"(
     accumulate_field_2 = AccumulateField(
       value: named_attribute.attribute,
       group_id: curve_of_point.curve_index)
-  }
-  "Clamp softness to valid range" {
-    clamp = Clamp(value: Softness)
-  }
-  "Map to Beam Deflection" {
-    math_3 = clamp * -1.5708 @ "-x*pi/2"
-    math = tan(math_3) @ hide
-    math_2 = math * accumulate_field_2.total @ hide
-  }
-  "Static Cantilever Beam Stiffness from Deflection" {
-    math_6 = pow(accumulate_field_2.total, 3.0) @ "L^3" hide
-    math_7 = math_2 * 8.0 @ "8*x" hide
-  }
-  "Edge length factor for discrete constraints" {
-    integer_math = IntegerMath[ADD](Value: Index(), Value_001: 1) @ "+1" hide
+  } @frame title: "Parameters from longest Curve"
+  clamp = Clamp(value: Softness) @frame title: "Clamp softness to valid range"
+  {
+    math_3 = clamp * -1.5708 @look label: "-x*pi/2"
+    math = tan(math_3) @look hide
+    math_2 = math * accumulate_field_2.total @look hide
+  } @frame title: "Map to Beam Deflection"
+  {
+    math_6 = pow(accumulate_field_2.total, 3.0) @look label: "L^3", hide
+    math_7 = math_2 * 8.0 @look label: "8*x", hide
+  } @frame title: "Static Cantilever Beam Stiffness from Deflection"
+  {
+    integer_math = IntegerMath[ADD](Value: Index(), Value_001: 1) @look label: "+1", hide
     math_10 = EvaluateAtIndex(value: named_attribute.attribute, index: integer_math)
-      * 0.5 @ "x/2" hide
-  }
-  "Total Curve Weight" {
-    value = -9.81 @ "Gravity"
-    math_4 = accumulate_field.total * value @ hide
-  }
-  "Static Cantilever Beam Stiffness from Deflection" .. {
-    math_5 = math_4 * math_6 @ hide
-    math_8 = math_7 / math_5 @ hide
-  }
-  "Edge length factor for discrete constraints" .. {
-    math_9 = math_8 * math_10 @ hide
-  }
+      * 0.5 @look label: "x/2", hide
+  } @frame title: "Edge length factor for discrete constraints"
+  {
+    value = -9.81 @look label: "Gravity"
+    math_4 = accumulate_field.total * value @look hide
+  } @frame title: "Total Curve Weight"
+  {
+    math_5 = math_4 * math_6 @look hide
+    math_8 = math_7 / math_5 @look hide
+  } @frame title: "Static Cantilever Beam Stiffness from Deflection", continues
+  math_9 = math_8
+    * math_10 @look hide @frame title: "Edge length factor for discrete constraints", continues
   string = "Stiffness model based on static beam deflection:\n\nA representative hair curve is described by a cantilever beam, fixed at one end, with a uniform load. The maximum deflection at the other end can be computed based on the material stiffness (Bernoulli model). Inverting this relationship yields a formula for stiffness based on a simple geometric parameter (maximum deflection, expressed as an angle).\n\nThe stiffness of each constraint is dependent on the length of the adjacent segments.\n\nTechnically the Bernoulli model is only accurate for small deflections, but it works well enough to provide a simple parameterization of \"softness\" to constraint compliance."
   return ("Constraint Compliance": math_9)
 }
@@ -278,11 +272,11 @@ geometry graph "Curve Info"() -> (
       description: "Attachment surface UV coordinates of each curve",
       attribute_domain: CURVE)
 ) {
-  evaluate_on_domain = EvaluateOnDomain[CURVE, INT](value: Index()) @ hide
-  "ID per Curve" {
-    evaluate_on_domain_2 = EvaluateOnDomain[CURVE, INT](
-      value: EvaluateAtIndex[INT](value: ID(), index: curve_root().root_index))
-  }
+  evaluate_on_domain = EvaluateOnDomain[CURVE, INT](value: Index()) @look hide
+  evaluate_on_domain_2 = EvaluateOnDomain[CURVE, INT](
+    value: EvaluateAtIndex[INT](
+      value: ID(),
+      index: curve_root().root_index)) @frame title: "ID per Curve"
   return (
     "Curve Index": evaluate_on_domain,
     "Curve ID": evaluate_on_domain_2,
@@ -298,7 +292,7 @@ geometry graph "Curve Info"() -> (
 geometry graph "Curve Stretching Compliance"(
     Softness: Float(subtype: FACTOR) in 0.0..1.0
 ) -> ("Constraint Compliance": Float) {
-  "Parameters from longest Curve" {
+  {
     named_attribute = NamedAttribute(name: "rest_length")
     curve_of_point = CurveOfPoint()
     accumulate_field = AccumulateField(
@@ -307,36 +301,29 @@ geometry graph "Curve Stretching Compliance"(
     accumulate_field_2 = AccumulateField(
       value: named_attribute.attribute,
       group_id: curve_of_point.curve_index)
-  }
-  "Clamp Softness to valid range" {
-    clamp = Clamp(value: Softness)
-  }
-  "Edge length factor for discrete constraints" {
-    integer_math = IntegerMath[ADD](Value: Index(), Value_001: 1) @ "+1" hide
+  } @frame title: "Parameters from longest Curve"
+  clamp = Clamp(value: Softness) @frame title: "Clamp Softness to valid range"
+  {
+    integer_math = IntegerMath[ADD](Value: Index(), Value_001: 1) @look label: "+1", hide
     math_4 = EvaluateAtIndex(value: named_attribute.attribute, index: integer_math)
-      * 0.5 @ "x/2" hide mute
-  }
-  "Map softness to Elongation" {
-    math_6 = 1.0 - clamp @ "1-x" hide
-    value = -2.0 @ "Slope"
-    math_8 = max(math_6, 1e-09) @ "max(x, epsilon)" hide
-    math_5 = log(math_8, 2.7182817) @ "ln(x)" hide
-    math_7 = math_5 / value @ hide
-  }
-  "Hooke's Law" {
-    math_10 = math_7 * 2.0 @ "2x" hide
-  }
-  "Total Curve Weight" {
-    value_2 = -9.81 @ "Gravity"
-    math_9 = abs(value_2) @ hide
-    math = accumulate_field.total * math_9 @ hide
-  }
-  "Hooke's Law" .. {
-    math_2 = math_10 / math @ hide
-  }
-  "Edge length factor for discrete constraints" .. {
-    math_3 = math_2 * math_4 @ hide
-  }
+      * 0.5 @look label: "x/2", hide, mute
+  } @frame title: "Edge length factor for discrete constraints"
+  {
+    math_6 = 1.0 - clamp @look label: "1-x", hide
+    value = -2.0 @look label: "Slope"
+    math_8 = max(math_6, 1e-09) @look label: "max(x, epsilon)", hide
+    math_5 = log(math_8, 2.7182817) @look label: "ln(x)", hide
+    math_7 = math_5 / value @look hide
+  } @frame title: "Map softness to Elongation"
+  math_10 = math_7 * 2.0 @look label: "2x", hide @frame title: "Hooke's Law"
+  {
+    value_2 = -9.81 @look label: "Gravity"
+    math_9 = abs(value_2) @look hide
+    math = accumulate_field.total * math_9 @look hide
+  } @frame title: "Total Curve Weight"
+  math_2 = math_10 / math @look hide @frame title: "Hooke's Law", continues
+  math_3 = math_2
+    * math_4 @look hide @frame title: "Edge length factor for discrete constraints", continues
   string = "Parameterization of constraint compliance using \"Softness\", based on Hooke's law.\n\nA representative curve (longest curve) is stretched by some factor based on the total weight of the curve and the stiffness of the material. The inverse of this relationship yields the stiffness based on a desired maximum geometric stretch factor, computed from the softness parameter.\n\nConstraint stiffness includes the length of adjacent segments."
   return ("Constraint Compliance": math_3)
 }
@@ -434,16 +421,14 @@ geometry graph "Custom Force"(
     }
 ) -> (Force: Bundle(description: "A bundle containing all information about this effector.")) {
   "Create a custom force field to be used in simulations."
-  "Used for type inferencing" {
-    evaluate_closure = EvaluateClosure[define_signature: true](
-      Closure,
-      Geometry(structure_type: SINGLE): Geometry = _,
-      "To World Transform"(structure_type: SINGLE): Matrix) -> (
-      Geometry: Geometry(structure_type: SINGLE),
-      Selection: Bool(structure_type: FIELD),
-      Force: Vector(structure_type: FIELD))
-  }
-  "World space to geometry space" {
+  evaluate_closure = EvaluateClosure[define_signature: true](
+    Closure,
+    Geometry(structure_type: SINGLE): Geometry = _,
+    "To World Transform"(structure_type: SINGLE): Matrix) -> (
+    Geometry: Geometry(structure_type: SINGLE),
+    Selection: Bool(structure_type: FIELD),
+    Force: Vector(structure_type: FIELD)) @frame title: "Used for type inferencing"
+  {
     invert_matrix = InvertMatrix(
       matrix: IndexSwitch(
         custom_world_object_space(space: geometry_space).custom_0_world_1_object_2,
@@ -451,15 +436,15 @@ geometry graph "Custom Force"(
         _,
         ObjectInfo(object: Object).transform))
     string = "The geometry nodes to be transformed into the space requested by the user before evaluating the fields."
-  }
-  "Force space to world space" {
+  } @frame title: "World space to geometry space"
+  {
     index_switch = IndexSwitch(
       custom_world_object_space(space: force_space).custom_0_world_1_object_2,
       force_space_matrix,
       _,
       ObjectInfo(object: force_space_object).transform)
     string_2 = "The computed force field needs to be transformed back into the space of the simulation."
-  }
+  } @frame title: "Force space to world space"
   closure_output = graph(
     Geometry: Geometry,
     "To World Transform": Matrix
@@ -585,11 +570,9 @@ geometry graph "Rod Bend/Twist Constraint"(
           structure_type: SINGLE) = 0.01 in 1e-05..
     }
 ) -> (Constraint: Bundle) {
-  "Rest rotation" {
-    switch = custom_bend_rotation
-      ? bend_rotation
-      : NamedAttribute[QUATERNION](name: "rest_bend_rotation").attribute
-  }
+  switch = custom_bend_rotation
+    ? bend_rotation
+    : NamedAttribute[QUATERNION](name: "rest_bend_rotation").attribute @frame title: "Rest rotation"
   return (
     Constraint: CombineBundle(
       Type: "Blender.Constraint.RodBendTwist",
@@ -623,9 +606,9 @@ geometry graph "Rod Stretch/Shear Constraint"(
           structure_type: SINGLE)
     }
 ) -> (Constraint: Bundle) {
-  "Rest length" {
-    switch = custom_length ? Length : NamedAttribute(name: "rest_length").attribute
-  }
+  switch = custom_length
+    ? Length
+    : NamedAttribute(name: "rest_length").attribute @frame title: "Rest length"
   return (
     Constraint: CombineBundle(
       Type: "Blender.Constraint.RodStretchShear",
@@ -677,27 +660,21 @@ geometry graph "Sample Surface Transform"(
     "UV Map": Vector(hide_value: true),
     "Sample UV": Vector = (0.0, 0.0)
 ) -> (Translation: Vector, Rotation: Rotation, Normal: Vector, Tangent: Vector, Valid: Bool) {
-  "Sample Position" {
-    sample_uvsurface = SampleUVSurface[FLOAT_VECTOR](
-      Mesh,
-      value: Position(),
-      uv_map: uv_map,
-      sample_uv: sample_uv)
-  }
-  "Sample UV Tangent" {
-    sample_uvsurface_2 = SampleUVSurface[FLOAT_VECTOR](
-      Mesh,
-      value: UVTangent(uv: uv_map),
-      uv_map: uv_map,
-      sample_uv: sample_uv)
-  }
-  "Sample Normal" {
-    sample_uvsurface_3 = SampleUVSurface[FLOAT_VECTOR](
-      Mesh,
-      value: Normal().normal,
-      uv_map: uv_map,
-      sample_uv: sample_uv)
-  }
+  sample_uvsurface = SampleUVSurface[FLOAT_VECTOR](
+    Mesh,
+    value: Position(),
+    uv_map: uv_map,
+    sample_uv: sample_uv) @frame title: "Sample Position"
+  sample_uvsurface_2 = SampleUVSurface[FLOAT_VECTOR](
+    Mesh,
+    value: UVTangent(uv: uv_map),
+    uv_map: uv_map,
+    sample_uv: sample_uv) @frame title: "Sample UV Tangent"
+  sample_uvsurface_3 = SampleUVSurface[FLOAT_VECTOR](
+    Mesh,
+    value: Normal().normal,
+    uv_map: uv_map,
+    sample_uv: sample_uv) @frame title: "Sample Normal"
   return (
     Translation: sample_uvsurface.value,
     Rotation: AxesToRotation(
@@ -814,15 +791,15 @@ geometry graph "Thin Rod Moment of Inertia"(
   offset_point_in_curve = OffsetPointInCurve(offset: 1)
   evaluate_at_index = EvaluateAtIndex[FLOAT_VECTOR](
     value: position,
-    index: offset_point_in_curve.point_index) @ hide
-  vector_math = evaluate_at_index - position @ hide
-  vector_math_2 = vector_math ⋅ vector_math @ hide
+    index: offset_point_in_curve.point_index) @look hide
+  vector_math = evaluate_at_index - position @look hide
+  vector_math_2 = vector_math ⋅ vector_math @look hide
   evaluate_at_index_2 = EvaluateAtIndex(
     value: Mass,
-    index: offset_point_in_curve.point_index) @ hide
-  math = Mass + evaluate_at_index_2 @ hide
-  math_2 = math * vector_math_2 @ hide
-  math_3 = math_2 * 0.083333336 @ "1/12" hide
+    index: offset_point_in_curve.point_index) @look hide
+  math = Mass + evaluate_at_index_2 @look hide
+  math_2 = math * vector_math_2 @look hide
+  math_3 = math_2 * 0.083333336 @look label: "1/12", hide
   return ("Moment of Inertia": CombineXYZ(x: math_3, y: math_3))
 }
 
@@ -840,9 +817,8 @@ geometry graph "Set Mass"(
     }
 ) -> Geometry {
   store_named_attribute = StoreNamedAttribute(Geometry, name: "mass", value: Mass)
-  "Simple Rod Model for Moments of Inertia" {
-    named_attribute = NamedAttribute(name: "mass")
-  }
+  named_attribute = NamedAttribute(
+    name: "mass") @frame title: "Simple Rod Model for Moments of Inertia"
   return moment_of_inertia
     ? StoreNamedAttribute[FLOAT_VECTOR](
       store_named_attribute,
@@ -896,12 +872,12 @@ geometry graph "Curve Segment"() -> (
   evaluate_on_domain_2 = EvaluateOnDomain[CURVE, BOOLEAN](value: boolean)
   offset_point_in_curve = OffsetPointInCurve(offset: -1)
   switch_4 = offset_point_in_curve.is_valid_offset ? offset_point_in_curve.point_index : Index()
-  switch_3 = evaluate_on_domain_2 ? EvaluateOnDomain[INT](value: switch_4) : 0 @ hide
+  switch_3 = evaluate_on_domain_2 ? EvaluateOnDomain[INT](value: switch_4) : 0 @look hide
   position = Position()
   evaluate_on_domain = EvaluateOnDomain[FLOAT_VECTOR](
     value: position - EvaluateAtIndex[FLOAT_VECTOR](value: position, index: switch_4))
-  switch = evaluate_on_domain_2 ? normalize(evaluate_on_domain) : (0.0, 0.0, 0.0) @ hide
-  switch_2 = evaluate_on_domain_2 ? length(evaluate_on_domain) : 0.0 @ hide
+  switch = evaluate_on_domain_2 ? normalize(evaluate_on_domain) : (0.0, 0.0, 0.0) @look hide
+  switch_2 = evaluate_on_domain_2 ? length(evaluate_on_domain) : 0.0 @look hide
   return ("Segment Length": switch_2, "Segment Direction": switch, "Neighbor Index": switch_3)
 }
 
@@ -919,8 +895,8 @@ geometry graph "Store Segment Rotation"(
   position = Position()
   evaluate_at_index = EvaluateAtIndex[FLOAT_VECTOR](
     value: position,
-    index: OffsetPointInCurve(offset: 1).point_index) @ hide
-  vector_math = evaluate_at_index - position @ hide
+    index: OffsetPointInCurve(offset: 1).point_index) @look hide
+  vector_math = evaluate_at_index - position @look hide
   return (
     Curves: StoreNamedAttribute[QUATERNION](
       Curves,
@@ -951,9 +927,9 @@ geometry graph "For Each Sim Geometry"(World: Bundle, Closure: Closure) -> (Worl
     bundle: World,
     mode: "Data Type",
     data_type: Geometry)
-  list_length = ListLength[STRING](list: get_nested_bundle_paths) @ hide
+  list_length = ListLength[STRING](list: get_nested_bundle_paths) @look hide
   repeat_output = repeat(list_length, World: World) -> {
-    get_list_item = GetListItem[STRING](list: get_nested_bundle_paths, index: iteration) @ hide
+    get_list_item = GetListItem[STRING](list: get_nested_bundle_paths, index: iteration) @look hide
     get_bundle_item = GetBundleItem[GEOMETRY](bundle: World, path: get_list_item, remove: true)
     evaluate_closure = EvaluateClosure[define_signature: true](
       Closure,
@@ -1002,7 +978,7 @@ geometry graph "Clear Previous World Items"(World: Bundle) -> (World: Bundle) {
     pattern_mode: Wildcard,
     bundle_type: "*",
     data_type: Bundle)
-  list_length = ListLength[STRING](list: get_nested_bundle_paths) @ hide
+  list_length = ListLength[STRING](list: get_nested_bundle_paths) @look hide
   string = "previous"
   repeat_output = repeat(list_length, World: World) -> {
     return GetBundleItem[BUNDLE](
@@ -1022,9 +998,9 @@ geometry graph "Copy Solver Data"(World: Bundle, Cache: Bundle) -> (World: Bundl
     bundle: Cache,
     mode: "Bundle Type",
     bundle_type: "Blender.XPBDSolverData")
-  list_length = ListLength[STRING](list: get_nested_bundle_paths) @ hide
+  list_length = ListLength[STRING](list: get_nested_bundle_paths) @look hide
   repeat_output = repeat(list_length, World: World) -> {
-    get_list_item = GetListItem[STRING](list: get_nested_bundle_paths, index: iteration) @ hide
+    get_list_item = GetListItem[STRING](list: get_nested_bundle_paths, index: iteration) @look hide
     return StoreBundleItem[BUNDLE](
       bundle: World,
       path: get_list_item,
@@ -1050,12 +1026,12 @@ geometry graph "Evaluate Custom Effectors"(
     Stage: String(force_non_field: true, optional_label: true, structure_type: SINGLE),
     "To World Transform": Matrix(force_non_field: true, structure_type: SINGLE)
 ) -> (World: Bundle) {
-  "Evaluate Geometry Effectors" {
+  {
     get_nested_bundle_paths = GetNestedBundlePaths(
       bundle: World,
       mode: "Bundle Type",
       bundle_type: "Blender.CustomEffector.Geometry")
-    list_length = ListLength[STRING](list: get_nested_bundle_paths) @ hide
+    list_length = ListLength[STRING](list: get_nested_bundle_paths) @look hide
     repeat_output_2 = repeat(list_length, World: World) -> {
       get_list_item_2 = GetListItem[STRING, SINGLE](list: get_nested_bundle_paths, index: iteration)
       get_bundle_item = GetBundleItem[BUNDLE](bundle: World, path: get_list_item_2)
@@ -1083,17 +1059,17 @@ geometry graph "Evaluate Custom Effectors"(
         ? for_each_sim_geometry(world: World, closure: closure_output)
         : World
     }
-  }
-  "Evaluate World Effectors" {
+  } @frame title: "Evaluate Geometry Effectors"
+  {
     get_nested_bundle_paths_2 = GetNestedBundlePaths(
       bundle: repeat_output_2,
       mode: "Bundle Type",
       bundle_type: "Blender.CustomEffector.World")
-    list_length_2 = ListLength[STRING](list: get_nested_bundle_paths_2) @ hide
+    list_length_2 = ListLength[STRING](list: get_nested_bundle_paths_2) @look hide
     repeat_output = repeat(list_length_2, World: repeat_output_2) -> {
       get_list_item = GetListItem[STRING, SINGLE](
         list: get_nested_bundle_paths_2,
-        index: iteration) @ hide
+        index: iteration) @look hide
       separate_bundle = SeparateBundle(
         GetBundleItem[BUNDLE](
           bundle: World,
@@ -1105,12 +1081,12 @@ geometry graph "Evaluate Custom Effectors"(
           "To World Transform": to_world_transform) -> (World: Bundle(structure_type: SINGLE))
         : World
     }
-  }
+  } @frame title: "Evaluate World Effectors"
   return (World: repeat_output)
 }
 
 geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) {
-  "Pin Position Constraint" {
+  {
     string = "Blender.Constraint.PinPosition"
     closure_output = graph(
       Geometry: Geometry,
@@ -1139,8 +1115,8 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string,
       closure: closure_output)
-  }
-  "Pin Rotation Constraint" {
+  } @frame title: "Pin Position Constraint"
+  {
     string_2 = "Blender.Constraint.PinRotation"
     closure_output_3 = graph(
       Geometry: Geometry,
@@ -1169,8 +1145,8 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string_2,
       closure: closure_output_3)
-  }
-  "Damping" {
+  } @frame title: "Pin Rotation Constraint"
+  {
     string_3 = "Blender.Damping"
     closure_output_4 = graph(
       Geometry: Geometry,
@@ -1195,8 +1171,8 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string_3,
       closure: closure_output_4)
-  }
-  "Edge Length Constraint" {
+  } @frame title: "Damping"
+  {
     string_4 = "Blender.Constraint.EdgeLength"
     closure_output_5 = graph(
       Geometry: Geometry,
@@ -1220,8 +1196,8 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string_4,
       closure: closure_output_5)
-  }
-  "Rod Stretch Shear Constraint" {
+  } @frame title: "Edge Length Constraint"
+  {
     string_5 = "Blender.Constraint.RodStretchShear"
     closure_output_6 = graph(
       Geometry: Geometry,
@@ -1245,8 +1221,8 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string_5,
       closure: closure_output_6)
-  }
-  "Rod Bend Twist Constraint" {
+  } @frame title: "Rod Stretch Shear Constraint"
+  {
     string_6 = "Blender.Constraint.RodBendTwist"
     closure_output_7 = graph(
       Geometry: Geometry,
@@ -1271,8 +1247,8 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string_6,
       closure: closure_output_7)
-  }
-  "Cross Edge Length Constraint" {
+  } @frame title: "Rod Bend Twist Constraint"
+  {
     string_7 = "Blender.Constraint.CrossEdgeLength"
     closure_output_8 = graph(
       Geometry: Geometry,
@@ -1296,7 +1272,7 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string_7,
       closure: closure_output_8)
-  }
+  } @frame title: "Cross Edge Length Constraint"
   combine_bundle_2 = CombineBundle(
     "Pin Position": combine_bundle,
     "Pin Rotation": combine_bundle_3,
@@ -1309,45 +1285,43 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
     bundle: combine_bundle_2,
     mode: "Bundle Type",
     bundle_type: "Blender.FieldPreEvaluation")
-  list_length = ListLength[STRING](list: get_nested_bundle_paths) @ hide
-  "For each geomery > for each effector type > for each effector" {
-    closure_output_2 = graph(
-      World: Bundle(structure_type: SINGLE),
-      Geometry: Geometry(structure_type: SINGLE),
-      Path: String(structure_type: SINGLE)
-    ) -> (World: Bundle(structure_type: SINGLE), Geometry: Geometry(structure_type: SINGLE)) {
-      repeat_output = repeat(list_length, Geometry: Geometry) -> {
-        separate_bundle_2 = SeparateBundle(
-          GetBundleItem[BUNDLE](
-            bundle: combine_bundle_2,
-            path: GetListItem[STRING](
-              list: get_nested_bundle_paths,
-              index: iteration)).item) -> (effector_type: String, closure: Closure)
-        get_nested_bundle_paths_2 = GetNestedBundlePaths(
-          bundle: World,
-          mode: "Bundle Type",
-          bundle_type: separate_bundle_2.effector_type)
-        list_length_2 = ListLength[STRING](list: get_nested_bundle_paths_2) @ hide
-        repeat_output_2 = repeat(list_length_2, Geometry: Geometry) -> {
-          get_list_item = GetListItem[STRING](list: get_nested_bundle_paths_2, index: iteration)
-          get_bundle_item = GetBundleItem[BUNDLE](bundle: World, path: get_list_item)
-          return is_effector_for_geometry(
-              effector: get_bundle_item.item,
-              effector_path: get_list_item,
-              geometry: Geometry,
-              geometry_path: Path)
-            ? EvaluateClosure(
-              separate_bundle_2.closure,
-              Geometry: Geometry,
-              Effector: get_bundle_item.item,
-              "Effector Path": get_list_item) -> Geometry
-            : Geometry
-        }
-        return repeat_output_2
+  list_length = ListLength[STRING](list: get_nested_bundle_paths) @look hide
+  closure_output_2 = graph(
+    World: Bundle(structure_type: SINGLE),
+    Geometry: Geometry(structure_type: SINGLE),
+    Path: String(structure_type: SINGLE)
+  ) -> (World: Bundle(structure_type: SINGLE), Geometry: Geometry(structure_type: SINGLE)) {
+    repeat_output = repeat(list_length, Geometry: Geometry) -> {
+      separate_bundle_2 = SeparateBundle(
+        GetBundleItem[BUNDLE](
+          bundle: combine_bundle_2,
+          path: GetListItem[STRING](
+            list: get_nested_bundle_paths,
+            index: iteration)).item) -> (effector_type: String, closure: Closure)
+      get_nested_bundle_paths_2 = GetNestedBundlePaths(
+        bundle: World,
+        mode: "Bundle Type",
+        bundle_type: separate_bundle_2.effector_type)
+      list_length_2 = ListLength[STRING](list: get_nested_bundle_paths_2) @look hide
+      repeat_output_2 = repeat(list_length_2, Geometry: Geometry) -> {
+        get_list_item = GetListItem[STRING](list: get_nested_bundle_paths_2, index: iteration)
+        get_bundle_item = GetBundleItem[BUNDLE](bundle: World, path: get_list_item)
+        return is_effector_for_geometry(
+            effector: get_bundle_item.item,
+            effector_path: get_list_item,
+            geometry: Geometry,
+            geometry_path: Path)
+          ? EvaluateClosure(
+            separate_bundle_2.closure,
+            Geometry: Geometry,
+            Effector: get_bundle_item.item,
+            "Effector Path": get_list_item) -> Geometry
+          : Geometry
       }
-      return (World: World, Geometry: repeat_output)
+      return repeat_output_2
     }
-  }
+    return (World: World, Geometry: repeat_output)
+  } @frame title: "For each geomery > for each effector type > for each effector"
   return (World: for_each_sim_geometry(world: World, closure: closure_output_2))
 }
 
@@ -1360,7 +1334,7 @@ geometry graph "Evaluate Forces"(
     bundle: World,
     mode: "Bundle Type",
     bundle_type: "Blender.Force")
-  list_length = ListLength[STRING](list: get_nested_bundle_paths) @ hide
+  list_length = ListLength[STRING](list: get_nested_bundle_paths) @look hide
   closure_output = graph(
     World: Bundle(structure_type: SINGLE),
     Geometry: Geometry(structure_type: SINGLE),
@@ -1439,12 +1413,12 @@ geometry graph "Set Previous World Items"(World: Bundle, Cache: Bundle) -> (Worl
     pattern_mode: Wildcard,
     bundle_type: "*",
     data_type: Bundle)
-  list_length = ListLength[STRING](list: get_nested_bundle_paths) @ hide
+  list_length = ListLength[STRING](list: get_nested_bundle_paths) @look hide
   repeat_output = repeat(list_length, World: World) -> {
     get_list_item = GetListItem[STRING](list: get_nested_bundle_paths, index: iteration)
     get_bundle_item = GetBundleItem[BUNDLE](bundle: World, path: get_list_item, remove: true)
     get_bundle_item_2 = GetBundleItem[BUNDLE](bundle: Cache, path: get_list_item)
-    boolean_math = get_bundle_item.exists and get_bundle_item_2.exists @ hide
+    boolean_math = get_bundle_item.exists and get_bundle_item_2.exists @look hide
     return boolean_math
       ? StoreBundleItem[BUNDLE](
         bundle: World,
@@ -1467,9 +1441,9 @@ geometry graph "For Each Typed Bundle"(
     bundle: World,
     mode: "Bundle Type",
     bundle_type: Type)
-  list_length = ListLength[STRING](list: get_nested_bundle_paths) @ hide
+  list_length = ListLength[STRING](list: get_nested_bundle_paths) @look hide
   repeat_output = repeat(list_length, World: World) -> {
-    get_list_item = GetListItem[STRING](list: get_nested_bundle_paths, index: iteration) @ hide
+    get_list_item = GetListItem[STRING](list: get_nested_bundle_paths, index: iteration) @look hide
     get_bundle_item = GetBundleItem[BUNDLE](bundle: World, path: get_list_item, remove: true)
     evaluate_closure = EvaluateClosure(
       Closure,
@@ -1485,7 +1459,7 @@ geometry graph "For Each Typed Bundle"(
 }
 
 geometry graph "Simplify Cached Collider Info"(World: Bundle) -> (World: Bundle) {
-  "Delete points when the collider doens't deform" {
+  {
     closure_output = graph(
       World: Bundle,
       Item: Bundle,
@@ -1506,7 +1480,7 @@ geometry graph "Simplify Cached Collider Info"(World: Bundle) -> (World: Bundle)
       world: World,
       type: "Blender.Collider.Mesh",
       closure: closure_output)
-  }
+  } @frame title: "Delete points when the collider doens't deform"
   return (World: group)
 }
 
@@ -1525,22 +1499,20 @@ geometry graph "XPBD Solver"(
           optional_label: true)
     }
 ) -> (World: Bundle) {
-  "Evaluate all substeps at once" {
-    xpbdsolver = XPBDSolver(
-      world: World,
-      delta_time: delta_time,
-      filter: Filter,
-      simulation_to_world: simulation_to_world,
-      substeps: Substeps,
-      constraint_iterations: constraint_iterations,
-      solver_path: solver_output_path)
-  }
-  "Evaluate substeps one at a time" {
-    math = delta_time / Substeps @ hide
+  xpbdsolver = XPBDSolver(
+    world: World,
+    delta_time: delta_time,
+    filter: Filter,
+    simulation_to_world: simulation_to_world,
+    substeps: Substeps,
+    constraint_iterations: constraint_iterations,
+    solver_path: solver_output_path) @frame title: "Evaluate all substeps at once"
+  {
+    math = delta_time / Substeps @look hide
     math_2 = 1.0 / Substeps
     repeat_output = repeat(Substeps, World: World) -> {
-      math_3 = iteration * math_2 @ hide
-      math_4 = math_3 + math_2 @ hide
+      math_3 = iteration * math_2 @look hide
+      math_4 = math_3 + math_2 @look hide
       return XPBDSolver(
         world: World,
         delta_time: math,
@@ -1552,10 +1524,10 @@ geometry graph "XPBD Solver"(
         begin: math_3,
         end: math_4)
     }
-  }
-  "The result of approaches should be equal" {
-    switch = Switch[BUNDLE](false_: xpbdsolver, true_: repeat_output)
-  }
+  } @frame title: "Evaluate substeps one at a time"
+  switch = Switch[BUNDLE](
+    false_: xpbdsolver,
+    true_: repeat_output) @frame title: "The result of approaches should be equal"
   return (World: switch)
 }
 
@@ -1743,22 +1715,19 @@ geometry graph "Hair Dynamics"(
       description: "Average relative constraint error. 1 is good, higher is worse.")
 ) {
   "Simulate hair attached to a surface while taking effectors such as forces and colliders into account."
-  "Simulation" {
-    "Damping" {
+  {
+    {
       Damping = Damping(linear: Linear, angular: Angular)
       combine_bundle_4 = CombineBundle(Damping: Damping)
-    }
-    "Curve Root Pinning" {
-      endpoint_selection = EndpointSelection(end_size: 0)
-    }
-    "Gravity" {
+    } @frame title: "Damping"
+    endpoint_selection = EndpointSelection(end_size: 0) @frame title: "Curve Root Pinning"
+    {
       Gravity_2 = Gravity(gravity: gravity_vector)
       switch_2 = Switch[BUNDLE](switch: Gravity, true_: CombineBundle(Gravity: Gravity_2))
-    }
-    "Effector Collection" {
-      group_4 = collection_effector(collection: effectors_collection)
-    }
-    "Rod Constraints" {
+    } @frame title: "Gravity"
+    group_4 = collection_effector(
+      collection: effectors_collection) @frame title: "Effector Collection"
+    {
       group_9 = curve_info()
       combine_bundle_3 = CombineBundle(
         Stretch_Shear: rod_stretch_shear_constraint(
@@ -1778,10 +1747,10 @@ geometry graph "Hair Dynamics"(
               randomness: randomness_bendiness,
               id: group_9.curve_id,
               seed: 2))))
-    }
-  }
-  "Animation for Physics" {
-    "Sample Surface Deformation" {
+    } @frame title: "Rod Constraints"
+  } @frame title: "Simulation"
+  {
+    {
       group_3 = get_attachment_surface(Hair)
       group_2 = sample_surface_deformation(
         group_3.surface_geometry,
@@ -1792,71 +1761,63 @@ geometry graph "Hair Dynamics"(
         from_object: SelfObject(),
         to_space: "Custom Space",
         custom_to_world: simulation_to_world)
-    }
-  }
-  "Just Animation" {
-    "Sample Surface Deformation" {
+    } @frame title: "Sample Surface Deformation"
+  } @frame title: "Animation for Physics"
+  {
+    {
       group_8 = get_attachment_surface(Hair)
       group_7 = sample_surface_deformation(
         group_8.surface_geometry,
         surface_uv_map: group_8.surface_uv_map,
         sample_uv: NamedAttribute[FLOAT_VECTOR](name: "surface_uv_coordinate").attribute)
-    }
-  }
+    } @frame title: "Sample Surface Deformation"
+  } @frame title: "Just Animation"
   get_geometry_component = GetGeometryComponent(Hair, type: Curve)
-  "Setup Rest Data" {
-    group = setup_structural_rest_data(get_geometry_component.component)
-  }
-  "Animation for Physics" .. {
-    "Sample Surface Deformation" .. {
-      capture_attribute = CaptureAttribute[CURVE](
-        group,
-        "Curve Deform": MultiplyMatrices(Matrix: group_6.transform, Matrix_001: group_2.transform),
-        Rotation: RotateRotation(
-          rotation: group_2.rotation,
-          rotate_by: SeparateTransform(transform: group_6.transform).rotation))
-    }
-    "Deform curves based on surface" {
-      store_named_attribute = capture_attribute.geometry
-        |> SetPosition(
-          position: TransformPoint(vector: Position(), transform: capture_attribute.curve_deform))
-        |> StoreNamedAttribute[QUATERNION](
-          name: "rotation",
-          value: RotateRotation(
-            rotation: NamedAttribute[QUATERNION](name: "rest_rotation").attribute,
-            rotate_by: capture_attribute.rotation))
-    }
-  }
-  "Simulation" .. {
-    "Capture Animated" {
-      capture_attribute_2 = CaptureAttribute(
-        store_named_attribute,
-        Position: Position(),
-        Rotation: NamedAttribute[QUATERNION](name: "rotation").attribute)
-    }
-    "Curve Root Pinning" .. {
-      combine_bundle = CombineBundle(
-        "Pin Position": pin_positions(
-          selection: endpoint_selection,
-          position: capture_attribute_2.position),
-        "Pin Rotation": pin_rotation(
-          selection: endpoint_selection,
-          rotation: capture_attribute_2.rotation,
-          compliance: curve_bending_compliance(
-            softness: randomize_float(
-              value: root_bendiness,
-              enable: Randomness,
-              randomness: randomness_root_bendiness))))
-    }
-    "Setup Hair Geometry for Simulation" {
-      combine_bundle_2 = CombineBundle(
-        Hair: capture_attribute_2.geometry
-          |> set_geometry_tags(tags: hair_tags)
-          |> set_friction(static: Friction, dynamic: Friction)
-          |> set_mass(mass: Mass, moment_of_inertia: true, moment_of_inertia_mode: "Thin Rod")
-          |> set_geo_updater_deform_only())
-    }
-    "Surface Collision" {
+  group = setup_structural_rest_data(
+    get_geometry_component.component) @frame title: "Setup Rest Data"
+  {
+    capture_attribute = CaptureAttribute[CURVE](
+      group,
+      "Curve Deform": MultiplyMatrices(Matrix: group_6.transform, Matrix_001: group_2.transform),
+      Rotation: RotateRotation(
+        rotation: group_2.rotation,
+        rotate_by: SeparateTransform(transform: group_6.transform).rotation)) @frame(
+      title: "Sample Surface Deformation",
+      continues)
+    store_named_attribute = capture_attribute.geometry
+      |> SetPosition(
+        position: TransformPoint(vector: Position(), transform: capture_attribute.curve_deform))
+      |> StoreNamedAttribute[QUATERNION](
+        name: "rotation",
+        value: RotateRotation(
+          rotation: NamedAttribute[QUATERNION](name: "rest_rotation").attribute,
+          rotate_by: capture_attribute.rotation)) @frame title: "Deform curves based on surface"
+  } @frame title: "Animation for Physics", continues
+  {
+    capture_attribute_2 = CaptureAttribute(
+      store_named_attribute,
+      Position: Position(),
+      Rotation: NamedAttribute[QUATERNION](
+        name: "rotation").attribute) @frame title: "Capture Animated"
+    combine_bundle = CombineBundle(
+      "Pin Position": pin_positions(
+        selection: endpoint_selection,
+        position: capture_attribute_2.position),
+      "Pin Rotation": pin_rotation(
+        selection: endpoint_selection,
+        rotation: capture_attribute_2.rotation,
+        compliance: curve_bending_compliance(
+          softness: randomize_float(
+            value: root_bendiness,
+            enable: Randomness,
+            randomness: randomness_root_bendiness)))) @frame title: "Curve Root Pinning", continues
+    combine_bundle_2 = CombineBundle(
+      Hair: capture_attribute_2.geometry
+        |> set_geometry_tags(tags: hair_tags)
+        |> set_friction(static: Friction, dynamic: Friction)
+        |> set_mass(mass: Mass, moment_of_inertia: true, moment_of_inertia_mode: "Thin Rod")
+        |> set_geo_updater_deform_only()) @frame title: "Setup Hair Geometry for Simulation"
+    {
       Collider = Collider(
         group_3.surface_geometry,
         deforming: Deforming,
@@ -1865,7 +1826,7 @@ geometry graph "Hair Dynamics"(
       switch = Switch[BUNDLE](
         switch: surface_collision,
         true_: CombineBundle("Surface Collider": Collider.collider))
-    }
+    } @frame title: "Surface Collision"
     group_5 = xpbd_simulation(
       world: CombineBundle(
         Hair: JoinBundle(
@@ -1884,30 +1845,27 @@ geometry graph "Hair Dynamics"(
       solver_output_path: "SolverData")
     get_bundle_item = GetBundleItem[GEOMETRY](bundle: group_5, path: "Hair/Hair")
     get_bundle_item_2 = GetBundleItem[SINGLE](bundle: group_5, path: "SolverData/residual_error")
-  }
-  "Transform back to object space" {
-    transform_geometry = TransformGeometry(
-      get_bundle_item.item,
-      mode: Matrix,
-      transform: convert_space_transform(
-        from_space: "Custom Space",
-        to_space: "Object Space",
-        to_object: SelfObject(),
-        custom_to_world: simulation_to_world).transform)
-  }
-  "Just Animation" .. {
-    "Sample Surface Deformation" .. {
-      capture_attribute_3 = CaptureAttribute[CURVE](
-        get_geometry_component.component,
-        "Curve Deform": group_7.transform,
-        Rotation: group_7.rotation)
-    }
-    "Deform curves based on surface" {
-      set_position = SetPosition(
-        capture_attribute_3.geometry,
-        position: TransformPoint(vector: Position(), transform: capture_attribute_3.curve_deform))
-    }
-  }
+  } @frame title: "Simulation", continues
+  transform_geometry = TransformGeometry(
+    get_bundle_item.item,
+    mode: Matrix,
+    transform: convert_space_transform(
+      from_space: "Custom Space",
+      to_space: "Object Space",
+      to_object: SelfObject(),
+      custom_to_world: simulation_to_world).transform) @frame(
+    title: "Transform back to object space")
+  {
+    capture_attribute_3 = CaptureAttribute[CURVE](
+      get_geometry_component.component,
+      "Curve Deform": group_7.transform,
+      Rotation: group_7.rotation) @frame title: "Sample Surface Deformation", continues
+    set_position = SetPosition(
+      capture_attribute_3.geometry,
+      position: TransformPoint(
+        vector: Position(),
+        transform: capture_attribute_3.curve_deform)) @frame title: "Deform curves based on surface"
+  } @frame title: "Just Animation", continues
   menu_switch = MenuSwitch(
     menu: Mode,
     Animation(

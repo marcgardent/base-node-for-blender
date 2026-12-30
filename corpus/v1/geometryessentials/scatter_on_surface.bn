@@ -199,7 +199,7 @@ geometry(show_modifier_manage_panel: false) graph "Scatter on Surface"(
           structure_type: FIELD) = Position()
     }
 ) -> (Instances: Geometry) {
-  "Instance Geometry" {
+  {
     menu_switch = MenuSwitch(menu: instance_type, Object: 0, Collection: 1)
     menu_switch_3 = MenuSwitch(menu: input_type, "Data-Block": 0, Geometry: 1)
     switch_18 = pick_instance ? reset_transform : false
@@ -212,12 +212,12 @@ geometry(show_modifier_manage_panel: false) graph "Scatter on Surface"(
           ? CollectionInfo(collection: Collection, separate_children: true, reset_children: true)
           : CollectionInfo(collection: Collection, separate_children: true)),
       switch_18 ? SetInstanceTransform(Instance, transform: CombineTransform()) : Instance)
-  }
+  } @frame title: "Instance Geometry"
   menu_switch_2 = MenuSwitch(menu: distribution_method, Random: 0, "Poisson Disk": 1)
   switch_5 = menu_switch_3.geometry ? pick_instance : menu_switch.collection ? pick_instance : false
-  "Distribution" {
-    "Density" {
-      math = distribution_mask * Density @ hide
+  {
+    {
+      math = distribution_mask * Density @look hide
       switch_16 = scatter_on_instances ? Mesh : SeparateComponents(Mesh).mesh
       distribute_points_on_faces = DistributePointsOnFaces(
         switch_16,
@@ -225,8 +225,8 @@ geometry(show_modifier_manage_panel: false) graph "Scatter on Surface"(
         density: math,
         seed: Seed)
       attribute_statistic = AttributeStatistic[CORNER](switch_16, attribute: Density)
-      math_2 = Density / attribute_statistic.max @ hide
-      math_7 = distribution_mask * math_2 @ hide
+      math_2 = Density / attribute_statistic.max @look hide
+      math_7 = distribution_mask * math_2 @look hide
       distribute_points_on_faces_2 = DistributePointsOnFaces[POISSON](
         switch_16,
         selection: Selection,
@@ -243,9 +243,9 @@ geometry(show_modifier_manage_panel: false) graph "Scatter on Surface"(
       switch_15 = menu_switch_2.poisson_disk
         ? distribute_points_on_faces_2.normal
         : distribute_points_on_faces.normal
-    }
-    "Amount" {
-      "Initial Density Estimate" {
+    } @frame title: "Density"
+    {
+      {
         face_area = FaceArea()
         attribute_statistic_2 = AttributeStatistic[FACE](
           Mesh,
@@ -258,13 +258,11 @@ geometry(show_modifier_manage_panel: false) graph "Scatter on Surface"(
               Mesh,
               selection: Selection,
               attribute: distribution_mask * face_area).sum)
-        "10% supersample" {
-          math_3 = math_6 * 1.1
-        }
+        math_3 = math_6 * 1.1 @frame title: "10% supersample"
         math_8 = math_6
           * AttributeStatistic[FACE](Mesh, selection: Selection, attribute: distribution_mask).max
-      }
-      integer = 5 @ "Maximum Iterations"
+      } @frame title: "Initial Density Estimate"
+      integer = 5 @look label: "Maximum Iterations"
       repeat_output = repeat(
         integer,
         Geometry: Geometry,
@@ -277,16 +275,16 @@ geometry(show_modifier_manage_panel: false) graph "Scatter on Surface"(
           selection: Selection,
           density: Density * distribution_mask,
           seed: Seed)
-        "Make new density estimate" {
+        {
           domain_size = DomainSize[POINTCLOUD](distribute_points_on_faces_3.points)
           compare = domain_size >= Amount
-          "new estimate" {
-            math_4 = Amount / domain_size @ "ratio" hide
-            math_5 = math_4 * 1.1 @ "supersampling" hide
-            clamp = Clamp(value: math_5, min: 1.1, max: 10.0) @ hide
-            switch_10 = domain_size ? clamp : 2.0 @ "fallback"
-          }
-        }
+          {
+            math_4 = Amount / domain_size @look label: "ratio", hide
+            math_5 = math_4 * 1.1 @look label: "supersampling", hide
+            clamp = Clamp(value: math_5, min: 1.1, max: 10.0) @look hide
+            switch_10 = domain_size ? clamp : 2.0 @look label: "fallback"
+          } @frame title: "new estimate"
+        } @frame title: "Make new density estimate"
         return (
           Geometry: Result ? Geometry : distribute_points_on_faces_3.points,
           Output: Result ? Output : distribute_points_on_faces_3.rotation,
@@ -297,34 +295,31 @@ geometry(show_modifier_manage_panel: false) graph "Scatter on Surface"(
       delete_geometry = repeat_output.geometry
         |> SortElements(sort_weight: RandomValue(seed: HashValue(value: Seed, seed: 32351)))
         |> DeleteGeometry(selection: Index() >= Amount)
-    }
-  }
+    } @frame title: "Amount"
+  } @frame title: "Distribution"
   menu_switch_4 = MenuSwitch(menu: density_method, Density: 0, Amount: 1)
   switch_8 = menu_switch_4.amount ? delete_geometry : switch
   switch_9 = menu_switch_4.amount ? repeat_output.output : switch_2
   switch_11 = menu_switch_4.amount ? math_8 : attribute_statistic.max
-  "Instance Geometry" .. {
-    "Dummy Cube" {
-      geometry_to_instance = GeometryToInstance(
-        Cube(size: pow(0.31830987 / switch_11, 0.5)).mesh |> DeleteGeometry[ONLY_FACE, FACE]())
-    }
+  {
+    geometry_to_instance = GeometryToInstance(
+      Cube(size: pow(0.31830987 / switch_11, 0.5)).mesh
+        |> DeleteGeometry[ONLY_FACE, FACE]()) @frame title: "Dummy Cube"
     switch_3 = IntegerMath[ADD](
           Value: DomainSize(index_switch).point_count,
           Value_001: DomainSize[INSTANCES](index_switch))
         == 0
       ? geometry_to_instance
       : index_switch
-  }
-  "Viewport Visibility" {
-    switch_12 = viewport_visibility < 1.0 and IsViewport()
-      ? DeleteGeometry(
-        switch_8,
-        selection: RandomValue(seed: HashValue(value: Seed, seed: 32351)) > viewport_visibility)
-      : switch_8
-  }
-  "Alignment" {
+  } @frame title: "Instance Geometry", continues
+  switch_12 = viewport_visibility < 1.0 and IsViewport()
+    ? DeleteGeometry(
+      switch_8,
+      selection: RandomValue(seed: HashValue(value: Seed, seed: 32351)) > viewport_visibility)
+    : switch_8 @frame title: "Viewport Visibility"
+  {
     transform_direction = TransformDirection(direction: (0.0, 0.0, 1.0), transform: switch_9)
-    menu_switch_5 = MenuSwitch(menu: alignment_axis, X: 0, Y: 1, Z: 2) @ hide
+    menu_switch_5 = MenuSwitch(menu: alignment_axis, X: 0, Y: 1, Z: 2) @look hide
     switch_4 = Switch[ROTATION](
       switch: align_rotation,
       true_: IndexSwitch(
@@ -332,10 +327,10 @@ geometry(show_modifier_manage_panel: false) graph "Scatter on Surface"(
         AlignRotationToVector[axis: X](rotation: switch_9, vector: transform_direction),
         AlignRotationToVector[axis: Y](rotation: switch_9, vector: transform_direction),
         switch_9))
-  }
-  "Masking" {
-    image_info = ImageInfo(image: image_mask) @ hide
-    compare_2 = image_info.width > 0 @ hide
+  } @frame title: "Alignment"
+  {
+    image_info = ImageInfo(image: image_mask) @look hide
+    compare_2 = image_info.width > 0 @look hide
     switch_7 = Masking
       ? (compare_2
         ? DeleteGeometry(
@@ -347,19 +342,17 @@ geometry(show_modifier_manage_panel: false) graph "Scatter on Surface"(
             seed: HashValue(value: Seed, seed: -75381)))
         : switch_12)
       : switch_12
-  }
+  } @frame title: "Masking"
   switch_14 = menu_switch_4.amount ? repeat_output.normal : switch_15
-  "Normal Offset" {
-    set_position = SetPosition(switch_7, offset: switch_14 * surface_offset)
-  }
-  separate_components = SeparateComponents(Mesh) @ hide
-  "Instance Fallback" {
-    switch_17 = Warning[INFO](
-        show: switch_5 and DomainSize[INSTANCES](switch_3) == 0,
-        message: "Pick Instance is on, but there are no instances to pick from. Falling back to using input as instance.")
-      ? GeometryToInstance(switch_3)
-      : switch_3
-  }
+  set_position = SetPosition(
+    switch_7,
+    offset: switch_14 * surface_offset) @frame title: "Normal Offset"
+  separate_components = SeparateComponents(Mesh) @look hide
+  switch_17 = Warning[INFO](
+      show: switch_5 and DomainSize[INSTANCES](switch_3) == 0,
+      message: "Pick Instance is on, but there are no instances to pick from. Falling back to using input as instance.")
+    ? GeometryToInstance(switch_3)
+    : switch_3 @frame title: "Instance Fallback"
   instance_on_points = InstanceOnPoints(
     set_position,
     instance: switch_17,
@@ -367,19 +360,17 @@ geometry(show_modifier_manage_panel: false) graph "Scatter on Surface"(
     instance_index: switch_5 ? HashValue(value: ID(), seed: instance_seed) : 0,
     rotation: switch_4,
     scale: Scale)
-  "Randomization" {
-    switch_13 = Randomize
-      ? randomize_transforms(
-        instance_on_points,
-        offset: randomize_offset,
-        rotation: randomize_rotation,
-        scale_axes: randomize_scale_axes,
-        Scale: randomize_scale,
-        scale_float: randomize_scale_float,
-        flipping: randomize_flipping,
-        seed: HashValue(value: Seed, seed: randomize_seed))
-      : instance_on_points
-  }
+  switch_13 = Randomize
+    ? randomize_transforms(
+      instance_on_points,
+      offset: randomize_offset,
+      rotation: randomize_rotation,
+      scale_axes: randomize_scale_axes,
+      Scale: randomize_scale,
+      scale_float: randomize_scale_float,
+      flipping: randomize_flipping,
+      seed: HashValue(value: Seed, seed: randomize_seed))
+    : instance_on_points @frame title: "Randomization"
   switch_6 = realize_instances
     ? RealizeInstances[realize_to_point_domain: true](switch_13, preserve_normals: true)
     : switch_13

@@ -5,20 +5,20 @@ shader graph SDF_NStar(
     m: Float(subtype: FACTOR) = 0.5 in 0.0..1.0
 ) -> (Value: Float) {
   "SDF node"
-  math = 3.14159 / N @ "an"
+  math = 3.14159 / N @look label: "an"
   math_2 = 3.1415927
-    / MapRange(value: m, from_min: 1.0, from_max: 0.0, to_min: 2.0, to_max: N) @ "en"
-  math_3 = cos(math) @ hide
-  math_4 = sin(math) @ hide
-  combine_xyz = CombineXYZ(x: math_3, y: math_4) @ "acs"
-  math_5 = cos(math_2) @ hide
-  math_6 = sin(math_2) @ hide
-  combine_xyz_2 = CombineXYZ(x: math_5, y: math_6) @ "ecs"
-  separate_xyz = SeparateXYZ(vector: Vector) @ "p"
+    / MapRange(value: m, from_min: 1.0, from_max: 0.0, to_min: 2.0, to_max: N) @look label: "en"
+  math_3 = cos(math) @look hide
+  math_4 = sin(math) @look hide
+  combine_xyz = CombineXYZ(x: math_3, y: math_4) @look label: "acs"
+  math_5 = cos(math_2) @look hide
+  math_6 = sin(math_2) @look hide
+  combine_xyz_2 = CombineXYZ(x: math_5, y: math_6) @look label: "ecs"
+  separate_xyz = SeparateXYZ(vector: Vector) @look label: "p"
   math_7 = Math[FLOORED_MODULO](Value: atan2(separate_xyz.y, separate_xyz.x), Value_001: math * 2.0)
     - math
-  math_8 = cos(math_7) @ hide
-  math_9 = sin(math_7) @ hide
+  math_8 = cos(math_7) @look hide
+  math_9 = sin(math_7) @look hide
   vector_math = CombineXYZ(x: math_8, y: abs(math_9)) * length(Vector) - combine_xyz * Radius
   vector_math_2 = vector_math
     + combine_xyz_2 * Clamp(value: -(vector_math ⋅ combine_xyz_2), max: Radius * math_4 / math_6)

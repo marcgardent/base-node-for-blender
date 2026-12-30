@@ -15,12 +15,12 @@ shader graph PT_TCH_45Maze(
     angle: math_2)
   math_3 = vector_rotate.x + vector_rotate.y - 1.0
   math_4 = abs(math_3)
-  math_6 = Math[PINGPONG](Value: vector_math.x) @ hide
-  math_7 = Math[PINGPONG](Value: vector_math.y) @ hide
+  math_6 = Math[PINGPONG](Value: vector_math.x) @look hide
+  math_7 = Math[PINGPONG](Value: vector_math.y) @look hide
   map_range = MapRange(value: Thickness, to_max: 0.707105)
   math_5 = Math[PINGPONG](Value: math_4) * 1.4142135 - map_range
   math_8 = math_3 > 0.0
-  math_9 = math_4 * 1.4142135 @ hide
+  math_9 = math_4 * 1.4142135 @look hide
   map_range_2 = MapRange(value: Thickness, to_max: 0.5)
   math_10 = 2.0 / 3.0 * (map_range_2 * map_range_2 - map_range_2 + 1.0) * 0.5
   combine_xyz = CombineXYZ(x: math_10, y: math_10)
@@ -34,16 +34,16 @@ shader graph PT_TCH_45Maze(
       angle: math_2)
     + vector_math_2
   vector_math_4 = vector_math_3 / Scale
-  vector_math_5 = vector_math_3 + (1000.0, 1000.0, 0.0) @ hide
+  vector_math_5 = vector_math_3 + (1000.0, 1000.0, 0.0) @look hide
   vector_math_6 = (Vector - vector_math_4) * 20.4
   map_range_3 = MapRange(
     value: math,
     from_min: 1.0,
     from_max: 0.0,
     to_min: -0.7853982,
-    to_max: 0.7853982) @ hide
-  math_11 = min(abs(math_5), min(math_6, math_7) * 2.0) * 0.5 / Scale @ hide
-  math_12 = math_5 / Scale @ hide
+    to_max: 0.7853982) @look hide
+  math_11 = min(abs(math_5), min(math_6, math_7) * 2.0) * 0.5 / Scale @look hide
+  math_12 = math_5 / Scale @look hide
   return (
     Position: vector_math_4,
     UV: uv_oriented ? VectorRotate(vector: vector_math_6, angle: map_range_3) : vector_math_6,

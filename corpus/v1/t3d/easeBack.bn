@@ -3,23 +3,19 @@ geometry graph easeBack(
     EaseIn: Bool = true,
     EaseOut: Bool
 ) -> (Value: Float) {
-  boolean_math = EaseIn and EaseOut @ hide
+  boolean_math = EaseIn and EaseOut @look hide
+  math = pow(Value, 3.0) * 2.70158 - pow(Value, 2.0) * 1.70158 @frame
+  switch = EaseIn ? math : Value @look hide
+  math_2 = Math[MULTIPLY_ADD](
+    Value: pow(Value - 1.0, 2.0),
+    Value_001: 1.70158,
+    Value_002: Math[MULTIPLY_ADD](
+      Value: pow(Value - 1.0, 3.0),
+      Value_001: 2.70158,
+      Value_002: 1.0)) @frame
+  switch_2 = EaseOut ? math_2 : switch @look hide
   {
-    math = pow(Value, 3.0) * 2.70158 - pow(Value, 2.0) * 1.70158
-  }
-  switch = EaseIn ? math : Value @ hide
-  {
-    math_2 = Math[MULTIPLY_ADD](
-      Value: pow(Value - 1.0, 2.0),
-      Value_001: 1.70158,
-      Value_002: Math[MULTIPLY_ADD](
-        Value: pow(Value - 1.0, 3.0),
-        Value_001: 2.70158,
-        Value_002: 1.0))
-  }
-  switch_2 = EaseOut ? math_2 : switch @ hide
-  {
-    compare = Value < 0.5 @ hide
+    compare = Value < 0.5 @look hide
     switch_4 = compare
       ? (Value * 7.18982 - 2.59491) * pow(Value * 2.0, 2.0) / 2.0
       : Math[MULTIPLY_ADD](
@@ -31,6 +27,6 @@ geometry graph easeBack(
           Value_002: 2.0)
         / 2.0
   }
-  switch_3 = boolean_math ? switch_4 : switch_2 @ hide
+  switch_3 = boolean_math ? switch_4 : switch_2 @look hide
   return (Value: switch_3)
 }

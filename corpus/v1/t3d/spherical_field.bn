@@ -4,15 +4,13 @@ geometry graph "Spherical Field"(
     Rotation: Rotation,
     Scale: Vector = (1.0, 1.0, 1.0) in -10000.0..10000.0
 ) -> (Factor: Float) {
-  "Transformation" {
-    vector_math = RotateVector(
-        vector: Position() - Location,
-        rotation: InvertRotation(rotation: Rotation))
-      / (Scale * 0.5)
-  }
-  "SDF Sphere" {
+  vector_math = RotateVector(
+      vector: Position() - Location,
+      rotation: InvertRotation(rotation: Rotation))
+    / (Scale * 0.5) @frame title: "Transformation"
+  {
     gradient_texture = GradientTexture[SPHERICAL](vector: vector_math)
     switch = Clamp ? Clamp(value: gradient_texture.factor) : gradient_texture.factor
-  }
+  } @frame title: "SDF Sphere"
   return (Factor: switch)
 }

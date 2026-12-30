@@ -86,11 +86,11 @@ geometry(show_modifier_manage_panel: false) graph Collider(
       description: "The collider effector bundle that can be passed into a simulation.")
 ) {
   "Turn a geometry into a collider."
-  "Prepare collider geometry" {
+  {
     transform_geometry = GeometryToInstance(Geometry)
       |> TransformGeometry(mode: Matrix, transform: ObjectInfo(object: SelfObject()).transform)
     string = "By convention, collider geometries are always in world space."
-  }
+  } @frame title: "Prepare collider geometry"
   combine_bundle = CombineBundle(
     Type: "Blender.Collider.Mesh",
     filter: Filter,

@@ -12,7 +12,7 @@ geometry graph "Radial Instancer"(
         "Instance Index": Int(hide_value: true)
     }
 ) -> (Instances: Geometry) {
-  "Point Ellipse" {
+  {
     duplicate_elements = Points()
       |> DuplicateElements(amount: Count)
     map_range = MapRange[clamp: false](
@@ -25,15 +25,15 @@ geometry graph "Radial Instancer"(
     set_position = SetPosition(
       duplicate_elements.geometry,
       offset: vector_rotate * CombineXYZ(x: radius_x, y: radius_y))
-  }
-  "Instancing" {
-    instance_on_points = InstanceOnPoints(
-      set_position,
-      selection: Selection,
-      instance: Geometry,
-      pick_instance: pick_instance,
-      instance_index: instance_index,
-      rotation: AlignRotationToVector[axis: X](factor: align_rotation, vector: vector_rotate))
-  }
+  } @frame title: "Point Ellipse"
+  instance_on_points = InstanceOnPoints(
+    set_position,
+    selection: Selection,
+    instance: Geometry,
+    pick_instance: pick_instance,
+    instance_index: instance_index,
+    rotation: AlignRotationToVector[axis: X](
+      factor: align_rotation,
+      vector: vector_rotate)) @frame title: "Instancing"
   return (Instances: instance_on_points)
 }

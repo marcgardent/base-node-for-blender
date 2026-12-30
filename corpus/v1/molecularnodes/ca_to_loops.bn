@@ -160,24 +160,19 @@ geometry graph ".Fix Loop Alignment into AH"(
     Tangent: Vector(hide_value: true)
 ) -> Geometry {
   capture_attribute = CaptureAttribute(Curve, Selection as selection_2: is_helix().selection)
-  "Subdivide the first and last segments going into AH" {
-    subdivide_curve = SubdivideCurve(
-      capture_attribute.geometry,
-      cuts: expand_boolean(boolean: capture_attribute.selection_2, expand: 1)
-          and (nimply(
-              EndpointSelection(start_size: 0, end_size: 2),
-              EndpointSelection(start_size: 0))
-            or EndpointSelection(end_size: 0))
-        ? 1
-        : 0)
-  }
-  "Selection for second point and second last point" {
-    boolean_math = (nimply(
-          EndpointSelection(start_size: 0, end_size: 2),
-          EndpointSelection(start_size: 0))
-        or nimply(EndpointSelection(start_size: 2, end_size: 0), EndpointSelection(end_size: 0)))
-      and capture_attribute.selection_2
-  }
+  subdivide_curve = SubdivideCurve(
+    capture_attribute.geometry,
+    cuts: expand_boolean(boolean: capture_attribute.selection_2, expand: 1)
+        and (nimply(EndpointSelection(start_size: 0, end_size: 2), EndpointSelection(start_size: 0))
+          or EndpointSelection(end_size: 0))
+      ? 1
+      : 0) @frame title: "Subdivide the first and last segments going into AH"
+  boolean_math = (nimply(
+        EndpointSelection(start_size: 0, end_size: 2),
+        EndpointSelection(start_size: 0))
+      or nimply(EndpointSelection(start_size: 2, end_size: 0), EndpointSelection(end_size: 0)))
+    and capture_attribute.selection_2 @frame(
+    title: "Selection for second point and second last point")
   capture_attribute_2 = CaptureAttribute(
     subdivide_curve,
     Value: curve_endpoint_values(start_size: 2, start_value: -1, end_size: 2, end_value: 1).value)
@@ -189,15 +184,14 @@ geometry graph ".Fix Loop Alignment into AH"(
       vector: offset_vector(vector: Tangent, offset: capture_attribute_2.value),
       normalize: false,
       angstrom: capture_attribute_2.value * -0.5))
-  "Move loop ends slightly inside of SS" {
-    set_position_2 = SetPosition(
-      set_position,
-      selection: EndpointSelection(),
-      offset: vector_in_angstroms(
-        vector: Tangent,
-        normalize: false,
-        angstrom: capture_attribute_2.value * 0.3))
-  }
+  set_position_2 = SetPosition(
+    set_position,
+    selection: EndpointSelection(),
+    offset: vector_in_angstroms(
+      vector: Tangent,
+      normalize: false,
+      angstrom: capture_attribute_2.value
+        * 0.3)) @frame title: "Move loop ends slightly inside of SS"
   return set_position_2
 }
 
@@ -299,7 +293,7 @@ geometry graph "Offset Point Along Curve"(
     "Index B": Int(description: "The field evaluated at the offset `Index` value")
 ) {
   "Offset along the current point's curve, by a number of points. 1 offsets by a single point on the curve (regardless of how far away they are). 1.5 offsets to half way between `Point Index` + 1 and `Point Index` + 2, returning the `Length` and the `Factor` for this point on the curve"
-  "Clamp the offset to not exceed the points in the spline" {
+  {
     curve_of_point = CurveOfPoint(point_index: point_index)
     integer_math = IntegerMath[NEGATE](value: curve_of_point.index_in_curve)
     integer_math_2 = IntegerMath[SUBTRACT](
@@ -308,7 +302,7 @@ geometry graph "Offset Point Along Curve"(
         Value_001: 1),
       Value_001: curve_of_point.index_in_curve)
     clamp = Clamp(value: Offset, min: integer_math, max: integer_math_2)
-  }
+  } @frame title: "Clamp the offset to not exceed the points in the spline"
   group = index_mixed(index: point_index, offset: clamp)
   spline_parameter = SplineParameter()
   return (
@@ -517,18 +511,15 @@ geometry graph "Curve Split Splines"(
     Normal: Normal[legacy_corner_normals: true]().normal,
     Position: Position(),
     Trailing: AccumulateField[INT](value: not Selection).trailing)
-  "Potentially sample a new interpolated point along the curve" {
-    sample_curve = MenuSwitch(
-        menu: offset_spline_type,
-        Poly: capture_attribute.geometry,
-        Bezier: SetSplineResolution(
-          capture_attribute.geometry,
-          resolution: offset_resolution)).output
-      |> SampleCurve[QUATERNION](
-        value: capture_attribute.rotation,
-        factor: capture_attribute.factor,
-        curve_index: capture_attribute.curve_index)
-  }
+  sample_curve = MenuSwitch(
+      menu: offset_spline_type,
+      Poly: capture_attribute.geometry,
+      Bezier: SetSplineResolution(capture_attribute.geometry, resolution: offset_resolution)).output
+    |> SampleCurve[QUATERNION](
+      value: capture_attribute.rotation,
+      factor: capture_attribute.factor,
+      curve_index: capture_attribute.curve_index) @frame(
+    title: "Potentially sample a new interpolated point along the curve")
   capture_attribute_2 = capture_attribute.geometry
     |> SetSplineType[BEZIER]()
     |> SetHandleType()
@@ -539,10 +530,9 @@ geometry graph "Curve Split Splines"(
     capture_attribute_2.geometry,
     selection: IsSplineCyclic(),
     "Point Count": spline_length.point_count)
-  "Check if we should make the cyclic peptide cyclic again" {
-    boolean_math = capture_attribute_3.selection
-      and spline_length.point_count == capture_attribute_3.point_count
-  }
+  boolean_math = capture_attribute_3.selection
+    and spline_length.point_count == capture_attribute_3.point_count @frame(
+    title: "Check if we should make the cyclic peptide cyclic again")
   set_spline_cyclic = capture_attribute_3.geometry
     |> CurveToPoints[EVALUATED]().points
     |> SeparateGeometry(selection: capture_attribute.selection_2).selection
@@ -650,22 +640,21 @@ geometry(is_modifier: false) graph ".CA to loops"(
   group_2 = sample_from_ca_curve(Geometry, offset: -0.1)
   group_3 = tmp_ss_attributes()
   endpoint_selection = EndpointSelection(end_size: 0)
-  "Find where it transitions direction from one SS to another" {
+  {
     group_4 = is_helix()
     group_5 = is_sheet()
     boolean_math = expand_boolean(boolean: group_4.selection, expand: 1) and group_5.selection
       or group_4.selection and expand_boolean(boolean: group_5.selection, expand: 1)
-  }
+  } @frame title: "Find where it transitions direction from one SS to another"
   group_6 = is_helix(and_: EndpointSelection() and as_cylinders)
-  "catch direct change from one to another (needs improving)" {
-    boolean_math_2 = is_helix().selection
-        and offset_boolean(boolean: is_sheet().selection, offset: 1)
-      or is_sheet().selection and offset_boolean(boolean: is_helix().selection, offset: -1)
-  }
+  boolean_math_2 = is_helix().selection and offset_boolean(boolean: is_sheet().selection, offset: 1)
+    or is_sheet().selection
+      and offset_boolean(
+        boolean: is_helix().selection,
+        offset: -1) @frame title: "catch direct change from one to another (needs improving)"
   group_7 = is_loop()
-  "Expand selection by 1 so the ribbon stops where the SS starts" {
-    boolean_math_3 = expand_boolean(boolean: group_7.selection, expand: 1) or boolean_math
-  }
+  boolean_math_3 = expand_boolean(boolean: group_7.selection, expand: 1)
+    or boolean_math @frame title: "Expand selection by 1 so the ribbon stops where the SS starts"
   capture_attribute = CaptureAttribute(
     Geometry,
     Boolean: boolean_math_3,
@@ -673,9 +662,8 @@ geometry(is_modifier: false) graph ".CA to loops"(
     Radius: Radius)
   rotate_rotation = RotateRotation[LOCAL](rotation: curve_rotation())
   capture_attribute_2 = CaptureAttribute(capture_attribute.geometry, Rotation: rotate_rotation)
-  "Don't resample when directly from one SS to another" {
-    compare = SplineLength().point_count > 2
-  }
+  compare = SplineLength().point_count
+    > 2 @frame title: "Don't resample when directly from one SS to another"
   switch = endpoint_selection ? group_2.position : group.position
   capture_attribute_3 = capture_attribute_2.geometry
     |> curve_split_splines(

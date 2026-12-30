@@ -17,9 +17,8 @@ geometry graph "Edge Info"(
 ) {
   edge_vertices = EdgeVertices()
   edges_of_vertex = EdgesOfVertex(vertex_index: vertex_index, sort_index: edge_index)
-  "Check edge exists, or return index -1 and (0, 0, 0) vector" {
-    compare = edge_index < edges_of_vertex.total
-  }
+  compare = edge_index < edges_of_vertex.total @frame(
+    title: "Check edge exists, or return index -1 and (0, 0, 0) vector")
   math = EvaluateAtIndex[EDGE, INT](
       value: edge_vertices.vertex_index_1 + edge_vertices.vertex_index_2,
       index: edges_of_vertex.edge_index)
@@ -65,12 +64,12 @@ geometry graph "Points of Edge"(
     value: edge_info(vertex_index: vertex_index, edge_index: 2).point_index,
     index: group.point_index)
   index = Index()
-  "check if selecting self, return -1 if so" {
+  {
     switch = evaluate_at_index == index ? -1 : evaluate_at_index
     switch_2 = evaluate_at_index_2 == index ? -1 : evaluate_at_index_2
     switch_3 = evaluate_at_index_3 == index ? -1 : evaluate_at_index_3
     switch_4 = evaluate_at_index_4 == index ? -1 : evaluate_at_index_4
-  }
+  } @frame title: "check if selecting self, return -1 if so"
   return (
     "0": switch_2,
     "1": switch_3,

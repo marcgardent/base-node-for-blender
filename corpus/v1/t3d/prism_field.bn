@@ -4,13 +4,11 @@ geometry graph "Prism Field"(
     Rotation: Rotation,
     Scale: Vector = (1.0, 1.0, 1.0) in -10000.0..10000.0
 ) -> (Factor: Float) {
-  "Transformation" {
-    vector_math = RotateVector(
-        vector: Position() - Location,
-        rotation: InvertRotation(rotation: Rotation))
-      / (Scale * 0.5)
-  }
-  "SDF Prism" {
+  vector_math = RotateVector(
+      vector: Position() - Location,
+      rotation: InvertRotation(rotation: Rotation))
+    / (Scale * 0.5) @frame title: "Transformation"
+  {
     vector_math_2 = vector_math / (0.866025, 0.866025, 1.0)
     math_2 = abs(vector_math_2.z) - Scale.z * 0.5
     combine_xyz = CombineXYZ(x: abs(vector_math_2.x) - 1.0, y: vector_math_2.y + 0.57735026)
@@ -25,6 +23,6 @@ geometry graph "Prism Field"(
       * sign(-mix.y)
     math_4 = -(length(max(CombineXYZ(x: math, y: math_2), 0.0)) + min(max(math, math_2), 0.0))
     switch = Clamp ? Clamp(value: math_4) : math_4
-  }
+  } @frame title: "SDF Prism"
   return (Factor: switch)
 }

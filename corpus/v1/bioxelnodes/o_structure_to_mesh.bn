@@ -36,18 +36,18 @@ geometry graph "O Grid Info"(
       description: "Side length along each axis",
       hide_value: true) = (100.0, 100.0, 100.0) in 1.0..512.0
 ) -> ("Voxel Size": Vector(subtype: XYZ), "Median Point": Vector) {
-  grid_info = GridInfo(grid: Grid) @ hide
-  cube = Cube(size: Shape) @ hide
-  vector_math_3 = Shape * 0.5 @ hide
-  transform_geometry_2 = TransformGeometry(cube.mesh, translation: vector_math_3) @ hide
+  grid_info = GridInfo(grid: Grid) @look hide
+  cube = Cube(size: Shape) @look hide
+  vector_math_3 = Shape * 0.5 @look hide
+  transform_geometry_2 = TransformGeometry(cube.mesh, translation: vector_math_3) @look hide
   transform_geometry = TransformGeometry(
     transform_geometry_2,
     mode: Matrix,
-    transform: grid_info.transform) @ hide
-  bounding_box = BoundingBox(transform_geometry) @ hide
-  vector_math_2 = bounding_box.min + bounding_box.max @ hide
-  vector_math = vector_math_2 * 0.5 @ hide
-  combine_transform = CombineTransform(translation: vector_math) @ hide
+    transform: grid_info.transform) @look hide
+  bounding_box = BoundingBox(transform_geometry) @look hide
+  vector_math_2 = bounding_box.min + bounding_box.max @look hide
+  vector_math = vector_math_2 * 0.5 @look hide
+  combine_transform = CombineTransform(translation: vector_math) @look hide
   return (
     "Voxel Size": SeparateTransform(transform: grid_info.transform).scale,
     "Median Point": vector_math)
@@ -63,26 +63,26 @@ geometry graph "O Smooth Attributes"(
     Iterations: Int(description: "How many times to blur the values for all elements") = 1 in 1..10,
     Weight: Float(subtype: FACTOR) = 1.0 in 0.0..1.0
 ) -> (Mesh: Geometry) {
-  find_in_string = FindInString(string: Float, search: ",") @ hide
-  math = find_in_string.count + 1.0 @ hide
-  find_in_string_3 = FindInString(string: Vector, search: ",") @ hide
-  math_3 = find_in_string_3.count + 1.0 @ hide
-  find_in_string_5 = FindInString(string: Color, search: ",") @ hide
-  math_5 = find_in_string_5.count + 1.0 @ hide
+  find_in_string = FindInString(string: Float, search: ",") @look hide
+  math = find_in_string.count + 1.0 @look hide
+  find_in_string_3 = FindInString(string: Vector, search: ",") @look hide
+  math_3 = find_in_string_3.count + 1.0 @look hide
+  find_in_string_5 = FindInString(string: Color, search: ",") @look hide
+  math_5 = find_in_string_5.count + 1.0 @look hide
   menu_switch = MenuSwitch(menu: on, Point: 0, Edge: 1, Face: 2, "Face Corner": 3)
   repeat_output = repeat(math, Rest: Float, Mesh: Mesh) -> {
-    find_in_string_2 = FindInString(string: Rest, search: ",") @ hide
-    slice_string = SliceString(string: Rest, length: find_in_string_2.first_found) @ hide
-    string_length = StringLength(string: Rest) @ hide
-    math_2 = find_in_string_2.first_found + 1.0 @ hide
-    slice_string_2 = SliceString(string: Rest, position: math_2, length: string_length) @ hide
-    compare = find_in_string_2.count > 0 @ hide
-    switch = compare ? slice_string : Rest @ hide
-    replace_string = ReplaceString(string: switch, find: " ") @ hide
+    find_in_string_2 = FindInString(string: Rest, search: ",") @look hide
+    slice_string = SliceString(string: Rest, length: find_in_string_2.first_found) @look hide
+    string_length = StringLength(string: Rest) @look hide
+    math_2 = find_in_string_2.first_found + 1.0 @look hide
+    slice_string_2 = SliceString(string: Rest, position: math_2, length: string_length) @look hide
+    compare = find_in_string_2.count > 0 @look hide
+    switch = compare ? slice_string : Rest @look hide
+    replace_string = ReplaceString(string: switch, find: " ") @look hide
     blur_attribute = BlurAttribute(
       value: NamedAttribute(name: replace_string).attribute,
       iterations: Iterations,
-      weight: Weight) @ hide
+      weight: Weight) @look hide
     return (
       Rest: slice_string_2,
       Mesh: IndexSwitch(
@@ -108,22 +108,22 @@ geometry graph "O Smooth Attributes"(
           name: replace_string,
           value: blur_attribute)))
   }
-  compare_4 = StringLength(string: Float) > 0 @ hide
+  compare_4 = StringLength(string: Float) > 0 @look hide
   switch_4 = compare_4 ? repeat_output.mesh : Mesh
   repeat_output_2 = repeat(math_3, Rest: Vector, Mesh: switch_4) -> {
-    find_in_string_4 = FindInString(string: Rest, search: ",") @ hide
-    slice_string_3 = SliceString(string: Rest, length: find_in_string_4.first_found) @ hide
-    string_length_2 = StringLength(string: Rest) @ hide
-    math_4 = find_in_string_4.first_found + 1.0 @ hide
-    slice_string_4 = SliceString(string: Rest, position: math_4, length: string_length_2) @ hide
-    compare_2 = find_in_string_4.count > 0 @ hide
-    switch_2 = compare_2 ? slice_string_3 : Rest @ hide
-    replace_string_2 = ReplaceString(string: switch_2, find: " ") @ hide
-    named_attribute = NamedAttribute[FLOAT_VECTOR](name: replace_string_2) @ hide
+    find_in_string_4 = FindInString(string: Rest, search: ",") @look hide
+    slice_string_3 = SliceString(string: Rest, length: find_in_string_4.first_found) @look hide
+    string_length_2 = StringLength(string: Rest) @look hide
+    math_4 = find_in_string_4.first_found + 1.0 @look hide
+    slice_string_4 = SliceString(string: Rest, position: math_4, length: string_length_2) @look hide
+    compare_2 = find_in_string_4.count > 0 @look hide
+    switch_2 = compare_2 ? slice_string_3 : Rest @look hide
+    replace_string_2 = ReplaceString(string: switch_2, find: " ") @look hide
+    named_attribute = NamedAttribute[FLOAT_VECTOR](name: replace_string_2) @look hide
     blur_attribute_2 = BlurAttribute[FLOAT_VECTOR](
       value: named_attribute.attribute,
       iterations: Iterations,
-      weight: Weight) @ hide
+      weight: Weight) @look hide
     return (
       Rest: slice_string_4,
       Mesh: IndexSwitch(
@@ -149,22 +149,22 @@ geometry graph "O Smooth Attributes"(
           name: replace_string_2,
           value: blur_attribute_2)))
   }
-  compare_5 = StringLength(string: Vector) > 0 @ hide
+  compare_5 = StringLength(string: Vector) > 0 @look hide
   switch_5 = compare_5 ? repeat_output_2.mesh : switch_4
   repeat_output_3 = repeat(math_5, Rest: Color, Mesh: switch_5) -> {
-    find_in_string_6 = FindInString(string: Rest, search: ",") @ hide
-    slice_string_5 = SliceString(string: Rest, length: find_in_string_6.first_found) @ hide
-    string_length_3 = StringLength(string: Rest) @ hide
-    math_6 = find_in_string_6.first_found + 1.0 @ hide
-    slice_string_6 = SliceString(string: Rest, position: math_6, length: string_length_3) @ hide
-    compare_3 = find_in_string_6.count > 0 @ hide
-    switch_3 = compare_3 ? slice_string_5 : Rest @ hide
-    replace_string_3 = ReplaceString(string: switch_3, find: " ") @ hide
-    named_attribute_2 = NamedAttribute[FLOAT_COLOR](name: replace_string_3) @ hide
+    find_in_string_6 = FindInString(string: Rest, search: ",") @look hide
+    slice_string_5 = SliceString(string: Rest, length: find_in_string_6.first_found) @look hide
+    string_length_3 = StringLength(string: Rest) @look hide
+    math_6 = find_in_string_6.first_found + 1.0 @look hide
+    slice_string_6 = SliceString(string: Rest, position: math_6, length: string_length_3) @look hide
+    compare_3 = find_in_string_6.count > 0 @look hide
+    switch_3 = compare_3 ? slice_string_5 : Rest @look hide
+    replace_string_3 = ReplaceString(string: switch_3, find: " ") @look hide
+    named_attribute_2 = NamedAttribute[FLOAT_COLOR](name: replace_string_3) @look hide
     blur_attribute_3 = BlurAttribute[FLOAT_COLOR](
       value: named_attribute_2.attribute,
       iterations: Iterations,
-      weight: Weight) @ hide
+      weight: Weight) @look hide
     return (
       Rest: slice_string_6,
       Mesh: IndexSwitch(
@@ -190,7 +190,7 @@ geometry graph "O Smooth Attributes"(
           name: replace_string_3,
           value: blur_attribute_3)))
   }
-  compare_6 = StringLength(string: Color) > 0 @ hide
+  compare_6 = StringLength(string: Color) > 0 @look hide
   return (Mesh: compare_6 ? repeat_output_3.mesh : switch_5)
 }
 
@@ -219,24 +219,26 @@ geometry graph "O Project Geometry"(
     }
 ) -> Geometry {
   normal = Normal()
-  sample_nearest_surface = SampleNearestSurface[FLOAT_VECTOR](Source, value: normal.normal) @ hide
-  vector_math = -normal.normal @ hide
+  sample_nearest_surface = SampleNearestSurface[FLOAT_VECTOR](
+    Source,
+    value: normal.normal) @look hide
+  vector_math = -normal.normal @look hide
   math = sqrt(FaceArea()) * max_distance
   raycast = Raycast(Source, ray_direction: normal.normal, ray_length: math)
   raycast_2 = Raycast(Source, ray_direction: vector_math, ray_length: math)
-  normal_2 = Normal() @ hide
-  vector_math_2 = raycast_2.hit_normal ⋅ normal_2.normal @ hide
-  compare = vector_math_2 > 0.0 @ hide
-  boolean_math = raycast_2.is_hit and compare @ hide
-  normal_3 = Normal() @ hide
-  vector_math_3 = raycast.hit_normal ⋅ normal_3.normal @ hide
-  compare_2 = vector_math_3 > 0.0 @ hide
-  boolean_math_2 = raycast.is_hit and compare_2 @ hide
+  normal_2 = Normal() @look hide
+  vector_math_2 = raycast_2.hit_normal ⋅ normal_2.normal @look hide
+  compare = vector_math_2 > 0.0 @look hide
+  boolean_math = raycast_2.is_hit and compare @look hide
+  normal_3 = Normal() @look hide
+  vector_math_3 = raycast.hit_normal ⋅ normal_3.normal @look hide
+  compare_2 = vector_math_3 > 0.0 @look hide
+  boolean_math_2 = raycast.is_hit and compare_2 @look hide
   position = Position()
-  math_2 = boolean_math * negative_weight @ hide
-  mix = Mix[VECTOR](factor: math_2, a: position, b: raycast_2.hit_position) @ hide
-  math_3 = boolean_math_2 * positive_weight @ hide
-  mix_2 = Mix[VECTOR](factor: math_3, a: position, b: raycast.hit_position) @ hide
+  math_2 = boolean_math * negative_weight @look hide
+  mix = Mix[VECTOR](factor: math_2, a: position, b: raycast_2.hit_position) @look hide
+  math_3 = boolean_math_2 * positive_weight @look hide
+  mix_2 = Mix[VECTOR](factor: math_3, a: position, b: raycast.hit_position) @look hide
   set_position = SetPosition(
     Geometry,
     selection: Selection,
@@ -246,7 +248,7 @@ geometry graph "O Project Geometry"(
       b: MenuSwitch(
         menu: Menu,
         "Minimum Distance": GeometryProximity(Source).position,
-        Project: raycast.is_hit ? mix_2 : mix).output)) @ hide
+        Project: raycast.is_hit ? mix_2 : mix).output)) @look hide
   return set_position
 }
 
@@ -279,27 +281,30 @@ geometry(is_modifier: true) graph "O Smooth Geometry"(
           hide_value: true)
     }
 ) -> Geometry {
-  position = Position() @ hide
-  blur_attribute = BlurAttribute[FLOAT_VECTOR](value: position) @ hide
-  position_2 = Position() @ hide
-  blur_attribute_2 = BlurAttribute[FLOAT_VECTOR](value: position_2, weight: 0.5) @ hide
-  normal = Normal() @ hide
+  position = Position() @look hide
+  blur_attribute = BlurAttribute[FLOAT_VECTOR](value: position) @look hide
+  position_2 = Position() @look hide
+  blur_attribute_2 = BlurAttribute[FLOAT_VECTOR](value: position_2, weight: 0.5) @look hide
+  normal = Normal() @look hide
   menu_switch = MenuSwitch(menu: Source, Original: 0, Custom: 1)
-  index_switch = IndexSwitch(menu_switch.output, Geometry, source_geometry) @ hide
-  index_switch_2 = IndexSwitch(menu_switch.output, MeshIsland().island_index, mesh_island) @ hide
+  index_switch = IndexSwitch(menu_switch.output, Geometry, source_geometry) @look hide
+  index_switch_2 = IndexSwitch(
+    menu_switch.output,
+    MeshIsland().island_index,
+    mesh_island) @look hide
   repeat_output = repeat(Iterations, Geometry: Geometry) -> {
     separate_geometry = SeparateGeometry(
       Geometry,
-      selection: EvaluateOnDomain[BOOLEAN](value: o_is_edge_boundary())) @ hide
-    sample_nearest = SampleNearest(separate_geometry.selection) @ hide
+      selection: EvaluateOnDomain[BOOLEAN](value: o_is_edge_boundary())) @look hide
+    sample_nearest = SampleNearest(separate_geometry.selection) @look hide
     sample_index = SampleIndex[FLOAT_VECTOR](
       separate_geometry.selection,
       value: blur_attribute_2,
-      index: sample_nearest) @ hide
+      index: sample_nearest) @look hide
     mix = Mix[VECTOR](
       factor: pin_boundary,
       a: blur_attribute,
-      b: o_is_edge_boundary() ? sample_index : blur_attribute) @ hide
+      b: o_is_edge_boundary() ? sample_index : blur_attribute) @look hide
     set_position = SetPosition(
       Geometry,
       selection: Selection,
@@ -310,14 +315,14 @@ geometry(is_modifier: true) graph "O Smooth Geometry"(
               BlurAttribute[FLOAT_VECTOR](value: normal.normal, iterations: 10, weight: pin_sharp))
             : 1.0),
         a: Position(),
-        b: pin_boundary ? mix : blur_attribute)) @ hide
+        b: pin_boundary ? mix : blur_attribute)) @look hide
     split_to_instances = SplitToInstances(set_position, group_id: MeshIsland().island_index)
     foreach_output = foreach[INSTANCE](
       split_to_instances.instances,
       "Group ID": split_to_instances.group_id) -> {
       separate_geometry_2 = SeparateGeometry(
         index_switch,
-        selection: group_id == index_switch_2) @ hide
+        selection: group_id == index_switch_2) @look hide
       return (
         Geometry: element
           |> RealizeInstances[realize_to_point_domain: true]()
@@ -352,20 +357,20 @@ geometry graph "O Transfer Attributes"(
         "Sample Group ID": Int(hide_value: true)
     }
 ) -> (Mesh: Geometry) {
-  find_in_string = FindInString(string: Color, search: ",") @ hide
-  math = find_in_string.count + 1.0 @ hide
-  find_in_string_3 = FindInString(string: Vector, search: ",") @ hide
-  math_3 = find_in_string_3.count + 1.0 @ hide
-  find_in_string_5 = FindInString(string: Integer, search: ",") @ hide
-  math_5 = find_in_string_5.count + 1.0 @ hide
-  find_in_string_7 = FindInString(string: Float, search: ",") @ hide
-  math_7 = find_in_string_7.count + 1.0 @ hide
+  find_in_string = FindInString(string: Color, search: ",") @look hide
+  math = find_in_string.count + 1.0 @look hide
+  find_in_string_3 = FindInString(string: Vector, search: ",") @look hide
+  math_3 = find_in_string_3.count + 1.0 @look hide
+  find_in_string_5 = FindInString(string: Integer, search: ",") @look hide
+  math_5 = find_in_string_5.count + 1.0 @look hide
+  find_in_string_7 = FindInString(string: Float, search: ",") @look hide
+  math_7 = find_in_string_7.count + 1.0 @look hide
   menu_switch = MenuSwitch(menu: on, Point: 0, Edge: 1, Face: 2, "Face Corner": 3)
   switch_5 = DomainSize(Source).point_count > 0 ? Source : Mesh
-  compare_5 = StringLength(string: Float) > 0 @ hide
-  compare_6 = StringLength(string: Integer) > 0 @ hide
-  compare_7 = StringLength(string: Vector) > 0 @ hide
-  compare_8 = StringLength(string: Color) > 0 @ hide
+  compare_5 = StringLength(string: Float) > 0 @look hide
+  compare_6 = StringLength(string: Integer) > 0 @look hide
+  compare_7 = StringLength(string: Vector) > 0 @look hide
+  compare_8 = StringLength(string: Color) > 0 @look hide
   menu_switch_2 = MenuSwitch(
     menu: evaluate_on,
     Same: menu_switch.output,
@@ -374,14 +379,14 @@ geometry graph "O Transfer Attributes"(
     "Eval on Face": 2,
     "Eval on Face Corner": 3)
   repeat_output_4 = repeat(math_7, Rest: Float, Mesh: Mesh) -> {
-    find_in_string_8 = FindInString(string: Rest, search: ",") @ hide
-    slice_string_7 = SliceString(string: Rest, length: find_in_string_8.first_found) @ hide
-    string_length_4 = StringLength(string: Rest) @ hide
-    math_8 = find_in_string_8.first_found + 1.0 @ hide
-    slice_string_8 = SliceString(string: Rest, position: math_8, length: string_length_4) @ hide
-    compare_4 = find_in_string_8.count > 0 @ hide
-    switch_4 = compare_4 ? slice_string_7 : Rest @ hide
-    replace_string_4 = ReplaceString(string: switch_4, find: " ") @ hide
+    find_in_string_8 = FindInString(string: Rest, search: ",") @look hide
+    slice_string_7 = SliceString(string: Rest, length: find_in_string_8.first_found) @look hide
+    string_length_4 = StringLength(string: Rest) @look hide
+    math_8 = find_in_string_8.first_found + 1.0 @look hide
+    slice_string_8 = SliceString(string: Rest, position: math_8, length: string_length_4) @look hide
+    compare_4 = find_in_string_8.count > 0 @look hide
+    switch_4 = compare_4 ? slice_string_7 : Rest @look hide
+    replace_string_4 = ReplaceString(string: switch_4, find: " ") @look hide
     sample_nearest_surface_4 = SampleNearestSurface(
       switch_5,
       value: NamedAttribute(name: replace_string_4).attribute,
@@ -421,14 +426,14 @@ geometry graph "O Transfer Attributes"(
   }
   switch_6 = compare_5 ? repeat_output_4.mesh : Mesh
   repeat_output_3 = repeat(math_5, Rest: Integer, Mesh: switch_6) -> {
-    find_in_string_6 = FindInString(string: Rest, search: ",") @ hide
-    slice_string_5 = SliceString(string: Rest, length: find_in_string_6.first_found) @ hide
-    string_length_3 = StringLength(string: Rest) @ hide
-    math_6 = find_in_string_6.first_found + 1.0 @ hide
-    slice_string_6 = SliceString(string: Rest, position: math_6, length: string_length_3) @ hide
-    compare_3 = find_in_string_6.count > 0 @ hide
-    switch_3 = compare_3 ? slice_string_5 : Rest @ hide
-    replace_string_3 = ReplaceString(string: switch_3, find: " ") @ hide
+    find_in_string_6 = FindInString(string: Rest, search: ",") @look hide
+    slice_string_5 = SliceString(string: Rest, length: find_in_string_6.first_found) @look hide
+    string_length_3 = StringLength(string: Rest) @look hide
+    math_6 = find_in_string_6.first_found + 1.0 @look hide
+    slice_string_6 = SliceString(string: Rest, position: math_6, length: string_length_3) @look hide
+    compare_3 = find_in_string_6.count > 0 @look hide
+    switch_3 = compare_3 ? slice_string_5 : Rest @look hide
+    replace_string_3 = ReplaceString(string: switch_3, find: " ") @look hide
     sample_nearest_surface_3 = SampleNearestSurface[INT](
       switch_5,
       value: NamedAttribute[INT](name: replace_string_3).attribute,
@@ -468,14 +473,14 @@ geometry graph "O Transfer Attributes"(
   }
   switch_7 = compare_6 ? repeat_output_3.mesh : switch_6
   repeat_output_2 = repeat(math_3, Rest: Vector, Mesh: switch_7) -> {
-    find_in_string_4 = FindInString(string: Rest, search: ",") @ hide
-    slice_string_3 = SliceString(string: Rest, length: find_in_string_4.first_found) @ hide
-    string_length_2 = StringLength(string: Rest) @ hide
-    math_4 = find_in_string_4.first_found + 1.0 @ hide
-    slice_string_4 = SliceString(string: Rest, position: math_4, length: string_length_2) @ hide
-    compare_2 = find_in_string_4.count > 0 @ hide
-    switch_2 = compare_2 ? slice_string_3 : Rest @ hide
-    replace_string_2 = ReplaceString(string: switch_2, find: " ") @ hide
+    find_in_string_4 = FindInString(string: Rest, search: ",") @look hide
+    slice_string_3 = SliceString(string: Rest, length: find_in_string_4.first_found) @look hide
+    string_length_2 = StringLength(string: Rest) @look hide
+    math_4 = find_in_string_4.first_found + 1.0 @look hide
+    slice_string_4 = SliceString(string: Rest, position: math_4, length: string_length_2) @look hide
+    compare_2 = find_in_string_4.count > 0 @look hide
+    switch_2 = compare_2 ? slice_string_3 : Rest @look hide
+    replace_string_2 = ReplaceString(string: switch_2, find: " ") @look hide
     sample_nearest_surface_2 = SampleNearestSurface[FLOAT_VECTOR](
       switch_5,
       value: NamedAttribute[FLOAT_VECTOR](name: replace_string_2).attribute,
@@ -515,14 +520,14 @@ geometry graph "O Transfer Attributes"(
   }
   switch_8 = compare_7 ? repeat_output_2.mesh : switch_7
   repeat_output = repeat(math, Rest: Color, Mesh: switch_8) -> {
-    find_in_string_2 = FindInString(string: Rest, search: ",") @ hide
-    slice_string = SliceString(string: Rest, length: find_in_string_2.first_found) @ hide
-    string_length = StringLength(string: Rest) @ hide
-    math_2 = find_in_string_2.first_found + 1.0 @ hide
-    slice_string_2 = SliceString(string: Rest, position: math_2, length: string_length) @ hide
-    compare = find_in_string_2.count > 0 @ hide
-    switch = compare ? slice_string : Rest @ hide
-    replace_string = ReplaceString(string: switch, find: " ") @ hide
+    find_in_string_2 = FindInString(string: Rest, search: ",") @look hide
+    slice_string = SliceString(string: Rest, length: find_in_string_2.first_found) @look hide
+    string_length = StringLength(string: Rest) @look hide
+    math_2 = find_in_string_2.first_found + 1.0 @look hide
+    slice_string_2 = SliceString(string: Rest, position: math_2, length: string_length) @look hide
+    compare = find_in_string_2.count > 0 @look hide
+    switch = compare ? slice_string : Rest @look hide
+    replace_string = ReplaceString(string: switch, find: " ") @look hide
     sample_nearest_surface = SampleNearestSurface[FLOAT_COLOR](
       switch_5,
       value: NamedAttribute[FLOAT_COLOR](name: replace_string).attribute,
@@ -570,26 +575,26 @@ geometry graph "O Is UV Split"(
   corners_of_edge = CornersOfEdge()
   evaluate_at_index = EvaluateAtIndex[CORNER, FLOAT_VECTOR](
     value: named_attribute.attribute,
-    index: corners_of_edge.corner_index) @ hide
+    index: corners_of_edge.corner_index) @look hide
   evaluate_at_index_2 = EvaluateAtIndex[CORNER, FLOAT_VECTOR](
     value: named_attribute.attribute,
-    index: OffsetCornerInFace(corner_index: corners_of_edge.corner_index, offset: 1)) @ hide
+    index: OffsetCornerInFace(corner_index: corners_of_edge.corner_index, offset: 1)) @look hide
   corners_of_edge_2 = CornersOfEdge(sort_index: 1)
   evaluate_at_index_3 = EvaluateAtIndex[CORNER, FLOAT_VECTOR](
     value: named_attribute.attribute,
-    index: corners_of_edge_2.corner_index) @ hide
+    index: corners_of_edge_2.corner_index) @look hide
   evaluate_at_index_4 = EvaluateAtIndex[CORNER, FLOAT_VECTOR](
     value: named_attribute.attribute,
-    index: OffsetCornerInFace(corner_index: corners_of_edge_2.corner_index, offset: 1)) @ hide
+    index: OffsetCornerInFace(corner_index: corners_of_edge_2.corner_index, offset: 1)) @look hide
   boolean_math = not o_is_edge_boundary()
     and (evaluate_at_index != evaluate_at_index_4 or evaluate_at_index_3 != evaluate_at_index_2)
   edges_to_face_groups = EdgesToFaceGroups(boundary_edges: boolean_math)
   evaluate_at_index_5 = EvaluateAtIndex[CORNER, INT](
     value: edges_to_face_groups,
-    index: CornersOfEdge().corner_index) @ hide
+    index: CornersOfEdge().corner_index) @look hide
   evaluate_at_index_6 = EvaluateAtIndex[CORNER, INT](
     value: edges_to_face_groups,
-    index: CornersOfEdge(sort_index: 1).corner_index) @ hide
+    index: CornersOfEdge(sort_index: 1).corner_index) @look hide
   compare = evaluate_at_index_5 == evaluate_at_index_6
   return (
     "Is UV Split": boolean_math,
@@ -646,19 +651,19 @@ geometry graph "O Transfer UV"(
         UV: String = "UVMap"
     }
 ) -> (Mesh: Geometry) {
-  sample_nearest = SampleNearest[FACE](Source) @ hide
+  sample_nearest = SampleNearest[FACE](Source) @look hide
   sample_index = SampleIndex[INT, FACE](
     Source,
     value: o_uv_island(uv: UV),
-    index: sample_nearest) @ hide
-  named_attribute = NamedAttribute[FLOAT_VECTOR](name: UV) @ "UV Map" hide
+    index: sample_nearest) @look hide
+  named_attribute = NamedAttribute[FLOAT_VECTOR](name: UV) @look label: "UV Map", hide
   position = Position()
-  named_attribute_2 = NamedAttribute[FLOAT_VECTOR](name: UV) @ "UV Map" hide
+  named_attribute_2 = NamedAttribute[FLOAT_VECTOR](name: UV) @look label: "UV Map", hide
   attribute_statistic = AttributeStatistic[FLOAT_VECTOR, CORNER](
     Source,
-    attribute: named_attribute_2.attribute) @ hide
+    attribute: named_attribute_2.attribute) @look hide
   menu_switch = MenuSwitch(menu: Menu, "Face Corner": 0, Point: 1)
-  group = o_uv_island(uv: UV) @ hide
+  group = o_uv_island(uv: UV) @look hide
   group_2 = o_selection_to_mask(
     Source,
     menu: Edge,
@@ -686,11 +691,11 @@ geometry graph "O Transfer UV"(
   store_named_attribute = StoreNamedAttribute[FLOAT2, CORNER](
     Mesh,
     name: "UVMap",
-    value: sample_nearest_surface.value) @ hide
+    value: sample_nearest_surface.value) @look hide
   store_named_attribute_2 = StoreNamedAttribute[FLOAT2](
     Mesh,
     name: "UVMap",
-    value: sample_nearest_surface.value) @ hide
+    value: sample_nearest_surface.value) @look hide
   return (
     Mesh: Compare[GREATER_THAN](a: attribute_statistic.mean)
       ? IndexSwitch(menu_switch.output, store_named_attribute, store_named_attribute_2)
@@ -727,45 +732,41 @@ geometry(is_modifier: true, is_tool: true) graph "O Fast Remesh"(
         UV: String = "UVMap"
     }
 ) -> (Mesh: Geometry) {
-  "Too Small Areas" {
-    compare = AccumulateField[FACE](value: FaceArea(), group_id: MeshIsland().island_index).total
-      < pow(Resolution, 2.0)
-  }
-  "Non-manifold" {
-    boolean_math = EvaluateOnDomain[FACE](value: EvaluateOnDomain[EDGE](value: EdgeNeighbors() > 2))
-      and EvaluateOnDomain[FACE](value: EvaluateOnDomain[EDGE](value: EdgeNeighbors() < 2))
-  }
-  "Plane" {
-    compare_2 = AccumulateField[INT, FACE](
-        value: EdgeNeighbors(),
-        group_id: EdgesToFaceGroups(
-          boundary_edges: EvaluateOnDomain[EDGE](
-            value: EvaluateOnDomain[FACE](
-              value: EvaluateOnDomain[EDGE](value: EdgeNeighbors() < 2))))).total
-      < 2
-  }
+  compare = AccumulateField[FACE](value: FaceArea(), group_id: MeshIsland().island_index).total
+    < pow(Resolution, 2.0) @frame title: "Too Small Areas"
+  boolean_math = EvaluateOnDomain[FACE](value: EvaluateOnDomain[EDGE](value: EdgeNeighbors() > 2))
+    and EvaluateOnDomain[FACE](
+      value: EvaluateOnDomain[EDGE](value: EdgeNeighbors() < 2)) @frame title: "Non-manifold"
+  compare_2 = AccumulateField[INT, FACE](
+      value: EdgeNeighbors(),
+      group_id: EdgesToFaceGroups(
+        boundary_edges: EvaluateOnDomain[EDGE](
+          value: EvaluateOnDomain[FACE](
+            value: EvaluateOnDomain[EDGE](value: EdgeNeighbors() < 2))))).total
+    < 2 @frame title: "Plane"
   capture_attribute_2 = CaptureAttribute[CORNER](Mesh, "Face Group ID": o_uv_island())
   capture_attribute = CaptureAttribute[FACE](
     capture_attribute_2.geometry,
     "Island Index": MeshIsland().island_index)
   menu_switch = MenuSwitch(menu: Source, Original: 0, Custom: 1)
-  index_switch = IndexSwitch(menu_switch.output, capture_attribute.geometry, source_geometry) @ hide
+  index_switch = IndexSwitch(
+    menu_switch.output,
+    capture_attribute.geometry,
+    source_geometry) @look hide
   index_switch_2 = IndexSwitch(
     menu_switch.output,
     capture_attribute.island_index,
-    mesh_island) @ hide
+    mesh_island) @look hide
   repeat_output = repeat(
     Iterations,
     Geometry: Triangulate(capture_attribute.geometry),
     Iter: 0) -> {
     merge_by_distance = MergeByDistance(Geometry, mode: Connected, distance: Resolution)
-    "Topo Fix" {
-      repeat_output_2 = repeat(fix_topo_steps, Geometry: merge_by_distance) -> {
-        return Geometry
-          |> SeparateGeometry[FACE](selection: boolean_math).inverted
-          |> SeparateGeometry[FACE](selection: compare_2).inverted
-      }
-    }
+    repeat_output_2 = repeat(fix_topo_steps, Geometry: merge_by_distance) -> {
+      return Geometry
+        |> SeparateGeometry[FACE](selection: boolean_math).inverted
+        |> SeparateGeometry[FACE](selection: compare_2).inverted
+    } @frame title: "Topo Fix"
     Smooth = o_smooth_geometry(
       repeat_output_2,
       iterations: 1,
@@ -779,7 +780,7 @@ geometry(is_modifier: true, is_tool: true) graph "O Fast Remesh"(
       Source: Custom,
       source_geometry: index_switch,
       mesh_island: index_switch_2)
-    math = Iter + 1.0 @ hide
+    math = Iter + 1.0 @look hide
     return (Geometry: Smooth, Iter: Int = math)
   }
   return (
@@ -820,10 +821,10 @@ geometry(is_modifier: true, is_tool: true) graph "O Voxel Remesh"(
         "Fix Iterations": Int = 3 in 1..10
     }
 ) -> (Mesh: Geometry) {
-  math = -Resolution @ hide
-  math_2 = Resolution * 0.8 @ hide
-  transform_geometry_3 = TransformGeometry(Mesh, rotation: topo_rotation) @ hide
-  transform_geometry = TransformGeometry(transform_geometry_3, translation: Resolution) @ hide
+  math = -Resolution @look hide
+  math_2 = Resolution * 0.8 @look hide
+  transform_geometry_3 = TransformGeometry(Mesh, rotation: topo_rotation) @look hide
+  transform_geometry = TransformGeometry(transform_geometry_3, translation: Resolution) @look hide
   transform_geometry_2 = transform_geometry
     |> MeshToVolume(
       resolution_mode: Size,
@@ -836,10 +837,10 @@ geometry(is_modifier: true, is_tool: true) graph "O Voxel Remesh"(
       voxel_amount: 12.0,
       threshold: Threshold,
       adaptivity: Adaptivity)
-    |> TransformGeometry(translation: math) @ hide
+    |> TransformGeometry(translation: math) @look hide
   transform_geometry_4 = TransformGeometry(
     transform_geometry_2,
-    rotation: InvertRotation(rotation: topo_rotation)) @ hide
+    rotation: InvertRotation(rotation: topo_rotation)) @look hide
   return (
     Mesh: IndexSwitch(
         MenuSwitch(menu: Menu, Quad: 0, Triangulate: 1).output,
@@ -926,38 +927,40 @@ geometry graph "O Structure to Mesh"(
     Bump: Float,
     Name: String,
     ID: Int)
-  sample_grid = SampleGrid[VECTOR](grid: separate_bundle.albedo) @ hide
-  sample_grid_2 = SampleGrid(grid: separate_bundle.opacity) @ hide
-  sample_grid_4 = SampleGrid(grid: separate_bundle.roughness) @ hide
+  sample_grid = SampleGrid[VECTOR](grid: separate_bundle.albedo) @look hide
+  sample_grid_2 = SampleGrid(grid: separate_bundle.opacity) @look hide
+  sample_grid_4 = SampleGrid(grid: separate_bundle.roughness) @look hide
   grid_to_mesh = GridToMesh(grid: separate_bundle.solid, threshold: Threshold)
-  math_3 = sample_depth * -0.01 @ hide
-  vector_math_2 = Normal().normal * math_3 @ hide
-  vector_math = Position() + vector_math_2 @ hide
-  sample_grid_3 = SampleGrid[VECTOR](grid: separate_bundle.albedo, position: vector_math) @ hide
-  sample_grid_5 = SampleGrid[VECTOR](grid: separate_bundle.emission) @ hide
-  sample_grid_6 = SampleGrid(grid: separate_bundle.bump) @ hide
-  mix = Mix[RGBA](factor: sample_grid_2, a: sample_grid_3, b: sample_grid) @ hide
-  sample_grid_7 = SampleGrid(grid: separate_bundle.opacity, position: vector_math) @ hide
-  mix_2 = Mix(factor: sample_grid_2, a: sample_grid_7, b: sample_grid_2) @ hide
-  math_2 = Math[SUBTRACT, use_clamp: true](Value: 1.0, Value_001: mix_2) @ hide
-  math = math_2 * subsurface_depth @ hide
-  sample_grid_8 = SampleGrid[VECTOR](grid: separate_bundle.emission, position: vector_math) @ hide
-  mix_3 = Mix[RGBA](factor: sample_grid_2, a: sample_grid_8, b: sample_grid_5) @ hide
-  math_4 = bump_scale * 0.01 @ hide
-  math_6 = sample_grid_6 - 0.5 @ hide
+  math_3 = sample_depth * -0.01 @look hide
+  vector_math_2 = Normal().normal * math_3 @look hide
+  vector_math = Position() + vector_math_2 @look hide
+  sample_grid_3 = SampleGrid[VECTOR](grid: separate_bundle.albedo, position: vector_math) @look hide
+  sample_grid_5 = SampleGrid[VECTOR](grid: separate_bundle.emission) @look hide
+  sample_grid_6 = SampleGrid(grid: separate_bundle.bump) @look hide
+  mix = Mix[RGBA](factor: sample_grid_2, a: sample_grid_3, b: sample_grid) @look hide
+  sample_grid_7 = SampleGrid(grid: separate_bundle.opacity, position: vector_math) @look hide
+  mix_2 = Mix(factor: sample_grid_2, a: sample_grid_7, b: sample_grid_2) @look hide
+  math_2 = Math[SUBTRACT, use_clamp: true](Value: 1.0, Value_001: mix_2) @look hide
+  math = math_2 * subsurface_depth @look hide
+  sample_grid_8 = SampleGrid[VECTOR](
+    grid: separate_bundle.emission,
+    position: vector_math) @look hide
+  mix_3 = Mix[RGBA](factor: sample_grid_2, a: sample_grid_8, b: sample_grid_5) @look hide
+  math_4 = bump_scale * 0.01 @look hide
+  math_6 = sample_grid_6 - 0.5 @look hide
   capture_attribute = CaptureAttribute(
     small_parts_threshold
       ? o_delete_small_parts(grid_to_mesh, threshold: small_parts_threshold * 0.01)
       : grid_to_mesh,
     Value: math_6)
-  math_5 = capture_attribute.value * math_4 @ hide
-  switch = Switch[RGBA](switch: sample_depth, false_: sample_grid, true_: sample_grid_3) @ hide
-  separate_xyz = SeparateXYZ(vector: switch) @ hide
+  math_5 = capture_attribute.value * math_4 @look hide
+  switch = Switch[RGBA](switch: sample_depth, false_: sample_grid, true_: sample_grid_3) @look hide
+  separate_xyz = SeparateXYZ(vector: switch) @look hide
   combine_color = CombineColor(
     red: separate_xyz.x,
     green: separate_xyz.y,
     blue: separate_xyz.z,
-    alpha: math) @ hide
+    alpha: math) @look hide
   separate_color = SeparateColor(color: mix)
   separate_color_2 = SeparateColor(color: mix_3)
   group = o_smooth_geometry(

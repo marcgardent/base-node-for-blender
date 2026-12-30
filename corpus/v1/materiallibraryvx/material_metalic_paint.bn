@@ -2,7 +2,7 @@ shader graph "FlakesHomogeneous.001"(
     BaseColor: Color = (0.8, 0.8, 0.8),
     Scale: Float = 500.0
 ) -> Shader {
-  hue_saturation_value = HueSaturationValue(color: BaseColor) @ "ColorRepeater" hide
+  hue_saturation_value = HueSaturationValue(color: BaseColor) @look label: "ColorRepeater", hide
   return MixShader(
     factor: Gamma(color: VoronoiTexture(scale: Scale).color, gamma: 5.0),
     a: GlossyBSDF[BECKMANN](

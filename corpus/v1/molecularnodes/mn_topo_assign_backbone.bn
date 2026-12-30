@@ -678,7 +678,7 @@ geometry graph "Menu Residue Mask"(
 geometry(is_modifier: false) graph ".MN_topo_assign_backbone"(
     Atoms: Geometry(description: "Atomic geometry that contains vertices and edges")
 ) -> (Atoms: Geometry, "CA Atoms": Geometry, "Sample Index": Int) {
-  "Compute only on backbone atoms, but capture their idx first" {
+  {
     group = is_alpha_carbon()
     capture_attribute = CaptureAttribute(
       Atoms,
@@ -687,7 +687,7 @@ geometry(is_modifier: false) graph ".MN_topo_assign_backbone"(
     separate_geometry = SeparateGeometry(
       capture_attribute.geometry,
       selection: is_backbone().selection)
-  }
+  } @frame title: "Compute only on backbone atoms, but capture their idx first"
   string = "backbone"
   repeat_output = repeat(4, Geometry: separate_geometry.selection) -> {
     group_2 = menu_residue_mask(atom_name: IndexSwitch[MENU](iteration, N, CA, C, O))

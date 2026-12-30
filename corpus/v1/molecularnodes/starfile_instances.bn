@@ -157,10 +157,9 @@ geometry(is_modifier: false) graph "Starfile Instances"(
       description: "Material to apply to the resulting geometry",
       optional_label: true)
 ) -> (Instances: Geometry) {
-  "Selection" {
-    boolean_math = Image == NamedAttribute[INT](name: "image_id").attribute and Selection
-  }
-  "Instance" {
+  boolean_math = Image == NamedAttribute[INT](name: "image_id").attribute
+    and Selection @frame title: "Selection"
+  {
     value = 2.0
     group = MenuSwitch(
         menu: Menu,
@@ -169,25 +168,25 @@ geometry(is_modifier: false) graph "Starfile Instances"(
       |> fallback_geometry(
         fallback: primitive_gimbal(vertices: 3, material: Material)
           |> TransformGeometry(scale: value))
-  }
-  "Scale Pixel Coordinates" {
-    set_position = SetPosition(Points, position: Position() * pixel_scale)
-  }
-  "Instances" {
-    "Rotation" {
+  } @frame title: "Instance"
+  set_position = SetPosition(
+    Points,
+    position: Position() * pixel_scale) @frame title: "Scale Pixel Coordinates"
+  {
+    {
       group_2 = rotation_cistem()
       group_3 = fallback_matrix(
         name: "transform",
         fallback: fallback_rotation(
           name: "rotation",
           fallback: group_2.is_valid ? group_2.rotation : rotation_relion().rotation))
-    }
+    } @frame title: "Rotation"
     instance_on_points = InstanceOnPoints(
       set_position,
       selection: boolean_math,
       instance: group,
       rotation: group_3,
       scale: instance_scale)
-  }
+  } @frame title: "Instances"
   return (Instances: instance_on_points)
 }

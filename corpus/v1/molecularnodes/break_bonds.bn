@@ -95,9 +95,7 @@ geometry graph "Unique Residue ID"() -> (
   group = atom_name()
   accumulate_field = AccumulateField[INT](
     value: group == 1 or group == 50 or integer_run(value: residue_id()).is_different)
-  {
-    integer_math = IntegerMath[SUBTRACT](Value: accumulate_field.leading, Value_001: 1)
-  }
+  integer_math = IntegerMath[SUBTRACT](Value: accumulate_field.leading, Value_001: 1) @frame
   return ("Group ID": integer_math)
 }
 
@@ -107,7 +105,7 @@ geometry graph "Set URes ID"(Geometry: Geometry) -> Geometry {
 
 geometry graph ".MN_ensure_ures_id"(Input: Geometry) -> (Output: Geometry) {
   "If the `ures_id` attribute doesn't exist, create it"
-  "Check if `ures_id` exists" {
+  {
     get_attribute_names = GetAttributeNames(
       Input,
       filter_data_type: true,
@@ -117,7 +115,7 @@ geometry graph ".MN_ensure_ures_id"(Input: Geometry) -> (Output: Geometry) {
       list: FilterList[STRING](
         list: get_attribute_names,
         selection: get_attribute_names == "ures_id").selection)
-  }
+  } @frame title: "Check if `ures_id` exists"
   return (Output: list_length ? Input : set_ures_id(Input))
 }
 
@@ -171,14 +169,13 @@ geometry graph "Evaluate on Atoms"(
       optional_label: true) = Geometry
 ) -> Geometry {
   group = get_geometry_atoms(Geometry)
-  "Evaluate the closure on the 'Atoms'" {
-    evaluate_closure = EvaluateClosure(
-      Closure,
-      Atoms: group.atoms
-        |> check_geometry(message: "'Atoms' contains no geometry, check your node connections.")
-        |> mn_ensure_ures_id()
-        |> SeparateGeometry(selection: Selection).selection) -> Geometry
-  }
+  evaluate_closure = EvaluateClosure(
+    Closure,
+    Atoms: group.atoms
+      |> check_geometry(message: "'Atoms' contains no geometry, check your node connections.")
+      |> mn_ensure_ures_id()
+      |> SeparateGeometry(selection: Selection).selection) -> Geometry @frame(
+    title: "Evaluate the closure on the 'Atoms'")
   menu_switch = MenuSwitch(menu: Result, Geometry: 0, Bundle: 1)
   string = "Evaluate the 'Closure' on the 'Atoms' geometry, join the resulting geometry with the input geometry.\n\nIf the input 'Geometry' doesn't contain a 'MN/Atoms' bundle then we treat the input geometry as the 'Atoms'."
   return SetGeometryBundle(

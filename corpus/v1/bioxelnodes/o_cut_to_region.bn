@@ -15,7 +15,7 @@ geometry graph "O Cut Structure"(
     Bump: Float(structure_type: GRID),
     Name: String(structure_type: SINGLE),
     ID: Int(structure_type: SINGLE))
-  boolean_math = separate_bundle.solid and xnor(Selection, Invert) @ hide
+  boolean_math = separate_bundle.solid and xnor(Selection, Invert) @look hide
   return (
     Structure: CombineBundle(
       Solid(structure_type: GRID): boolean_math,

@@ -1,5 +1,5 @@
 shader(material: true) graph "Polished Walnut"() -> (surface: Shader, displacement: Vector) {
-  value = 1.0 @ "Scale" #ff1a1a
+  value = 1.0 @look label: "Scale", color: #ff1a1a
   math = value * 5.0
   mapping = Mapping(
     vector: TextureCoordinate().generated,

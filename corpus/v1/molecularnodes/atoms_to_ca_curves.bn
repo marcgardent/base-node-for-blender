@@ -884,7 +884,7 @@ geometry graph "Menu Residue Mask"(
 geometry graph ".MN_topo_assign_backbone"(
     Atoms: Geometry(description: "Atomic geometry that contains vertices and edges")
 ) -> (Atoms: Geometry, "CA Atoms": Geometry, "Sample Index": Int) {
-  "Compute only on backbone atoms, but capture their idx first" {
+  {
     group = is_alpha_carbon()
     capture_attribute = CaptureAttribute(
       Atoms,
@@ -893,7 +893,7 @@ geometry graph ".MN_topo_assign_backbone"(
     separate_geometry = SeparateGeometry(
       capture_attribute.geometry,
       selection: is_backbone().selection)
-  }
+  } @frame title: "Compute only on backbone atoms, but capture their idx first"
   string = "backbone"
   repeat_output = repeat(4, Geometry: separate_geometry.selection) -> {
     group_2 = menu_residue_mask(atom_name: IndexSwitch[MENU](iteration, N, CA, C, O))
@@ -1024,11 +1024,11 @@ geometry(is_modifier: false) graph "Atoms to CA Curves"(
     Threshold: Float(
       description: "Distance (Angstroms) over which subsequent CA points are treated as a new chain") = 4.5 in 0.0..10000.0
 ) -> (Curves: Geometry) {
-  "Turn backbone points to curves" {
-    group = Atoms
-      |> mn_topo_assign_backbone().atoms
-      |> atoms_to_curves(selection: is_alpha_carbon(and_: Selection).selection, cutoff: Threshold)
-  }
+  group = Atoms
+    |> mn_topo_assign_backbone().atoms
+    |> atoms_to_curves(
+      selection: is_alpha_carbon(and_: Selection).selection,
+      cutoff: Threshold) @frame title: "Turn backbone points to curves"
   position = Position()
   return (
     Curves: group

@@ -5,8 +5,8 @@ geometry(is_modifier: false) graph "Store Segment Rotation"(
   position = Position()
   evaluate_at_index = EvaluateAtIndex[FLOAT_VECTOR](
     value: position,
-    index: OffsetPointInCurve(offset: 1).point_index) @ hide
-  vector_math = evaluate_at_index - position @ hide
+    index: OffsetPointInCurve(offset: 1).point_index) @look hide
+  vector_math = evaluate_at_index - position @look hide
   return (
     Curves: StoreNamedAttribute[QUATERNION](
       Curves,

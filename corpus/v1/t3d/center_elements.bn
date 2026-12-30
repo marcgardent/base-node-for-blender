@@ -23,18 +23,14 @@ geometry graph "Center Elements"(
       |> CaptureAttribute(Value: true)
     join_geometry = separate_components.mesh + capture_attribute.geometry
   }
-  {
-    set_position = SetPosition(
-      join_geometry,
-      selection: Selection,
-      offset: Center
-        - (join_geometry
-          |> ScaleElements[EDGE](scale: 0.0)
-          |> SampleIndex[FLOAT_VECTOR](value: Position(), index: Index())))
-  }
-  {
-    separate_geometry = SeparateGeometry(set_position, selection: capture_attribute.value)
-  }
+  set_position = SetPosition(
+    join_geometry,
+    selection: Selection,
+    offset: Center
+      - (join_geometry
+        |> ScaleElements[EDGE](scale: 0.0)
+        |> SampleIndex[FLOAT_VECTOR](value: Position(), index: Index()))) @frame
+  separate_geometry = SeparateGeometry(set_position, selection: capture_attribute.value) @frame
   {
     bounding_box = BoundingBox(separate_components.point_cloud)
     set_position_2 = SetPosition(
@@ -43,11 +39,9 @@ geometry graph "Center Elements"(
         - Mix[VECTOR, clamp_factor: false](factor: 0.5, a: bounding_box.min, b: bounding_box.max),
       offset: Center)
   }
-  {
-    join_geometry_2 = set_position_2
-      + separate_geometry.inverted
-      + MeshToCurve(separate_geometry.selection)
-  }
+  join_geometry_2 = set_position_2
+    + separate_geometry.inverted
+    + MeshToCurve(separate_geometry.selection) @frame
   return MenuSwitch(
     menu: Menu,
     "Bound Center": set_position_3,

@@ -270,6 +270,7 @@ impl<'a> Body<'a> {
             line: at.line,
             col: at.col,
             look: None,
+            annotations: Vec::new(),
         })
     }
 

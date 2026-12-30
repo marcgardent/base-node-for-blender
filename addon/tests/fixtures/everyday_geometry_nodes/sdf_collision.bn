@@ -18,36 +18,30 @@ geometry(is_modifier: false) graph "SDF Collision"(
   named_attribute = NamedAttribute[FLOAT_VECTOR](name: __string)
   capture_attribute_2 = CaptureAttribute(_, Value: signed_distance)
   capture_attribute = CaptureAttribute(capture_attribute_2.geometry, Value: Normal)
-  "Normal Impulse" {
-    vector_math = capture_attribute.value ⋅ named_attribute.attribute @ hide
-    math = vector_math * mix @ hide
-    vector_math_2 = capture_attribute.value * math @ hide
-  }
-  "New Velocity" {
-    vector_math_3 = vector_math_2 + named_attribute.attribute @ hide
-  }
-  "Tangent Impulse" {
-    math_2 = math * Friction @ hide
-  }
-  "Tangent" {
+  {
+    vector_math = capture_attribute.value ⋅ named_attribute.attribute @look hide
+    math = vector_math * mix @look hide
+    vector_math_2 = capture_attribute.value * math @look hide
+  } @frame title: "Normal Impulse"
+  vector_math_3 = vector_math_2 + named_attribute.attribute @look hide @frame title: "New Velocity"
+  math_2 = math * Friction @look hide @frame title: "Tangent Impulse"
+  {
     vector_math_9 = VectorMath[PROJECT](
       Vector: named_attribute.attribute,
-      Vector_001: capture_attribute.value) @ hide
-    vector_math_4 = named_attribute.attribute - vector_math_9 @ hide
-    vector_math_5 = normalize(vector_math_4) @ hide
-    vector_math_6 = length(vector_math_4) @ hide
-  }
-  "Tangent Impulse" .. {
-    math_3 = min(math_2, vector_math_6) @ hide
-    vector_math_7 = vector_math_5 * math_3 @ hide
-  }
-  "New Velocity" .. {
-    vector_math_8 = vector_math_3 - vector_math_7 @ hide
-  }
-  compare = capture_attribute_2.value < 0.0 @ hide
-  boolean_math = Selection and compare @ hide
-  math_4 = 0.0 - capture_attribute_2.value @ hide
-  vector_math_10 = capture_attribute.value * math_4 @ hide
+      Vector_001: capture_attribute.value) @look hide
+    vector_math_4 = named_attribute.attribute - vector_math_9 @look hide
+    vector_math_5 = normalize(vector_math_4) @look hide
+    vector_math_6 = length(vector_math_4) @look hide
+  } @frame title: "Tangent"
+  {
+    math_3 = min(math_2, vector_math_6) @look hide
+    vector_math_7 = vector_math_5 * math_3 @look hide
+  } @frame title: "Tangent Impulse", continues
+  vector_math_8 = vector_math_3 - vector_math_7 @look hide @frame title: "New Velocity", continues
+  compare = capture_attribute_2.value < 0.0 @look hide
+  boolean_math = Selection and compare @look hide
+  math_4 = 0.0 - capture_attribute_2.value @look hide
+  vector_math_10 = capture_attribute.value * math_4 @look hide
   return (
     ">": capture_attribute.geometry
       |> SetPosition(selection: boolean_math, offset: vector_math_10)

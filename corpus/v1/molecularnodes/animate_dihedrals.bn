@@ -1644,9 +1644,7 @@ geometry graph "Unique Residue ID"() -> (
   group = atom_name()
   accumulate_field = AccumulateField[INT](
     value: group == 1 or group == 50 or integer_run(value: residue_id()).is_different)
-  {
-    integer_math = IntegerMath[SUBTRACT](Value: accumulate_field.leading, Value_001: 1)
-  }
+  integer_math = IntegerMath[SUBTRACT](Value: accumulate_field.leading, Value_001: 1) @frame
   return ("Group ID": integer_math)
 }
 
@@ -1844,7 +1842,7 @@ geometry(is_modifier: false) graph "Animate Dihedrals"(
         set_position,
         b: set_position_2,
         angle: dihedral_psi(method: Read).psi,
-        factor: group_2)) @ mute
+        factor: group_2)) @look mute
   return (
     Atoms: TransformGeometry(
       group_4,

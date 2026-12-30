@@ -3,9 +3,9 @@ geometry graph "For Each Sim Geometry"(World: Bundle, Closure: Closure) -> (Worl
     bundle: World,
     mode: "Data Type",
     data_type: Geometry)
-  list_length = ListLength[STRING](list: get_nested_bundle_paths) @ hide
+  list_length = ListLength[STRING](list: get_nested_bundle_paths) @look hide
   repeat_output = repeat(list_length, World: World) -> {
-    get_list_item = GetListItem[STRING](list: get_nested_bundle_paths, index: iteration) @ hide
+    get_list_item = GetListItem[STRING](list: get_nested_bundle_paths, index: iteration) @look hide
     get_bundle_item = GetBundleItem[GEOMETRY](bundle: World, path: get_list_item, remove: true)
     evaluate_closure = EvaluateClosure[define_signature: true](
       Closure,
@@ -35,7 +35,7 @@ geometry graph "Is Effector for Geometry"(
 }
 
 geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) {
-  "Pin Position Constraint" {
+  {
     string = "Blender.Constraint.PinPosition"
     closure_output = graph(
       Geometry: Geometry,
@@ -64,8 +64,8 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string,
       closure: closure_output)
-  }
-  "Pin Rotation Constraint" {
+  } @frame title: "Pin Position Constraint"
+  {
     string_2 = "Blender.Constraint.PinRotation"
     closure_output_3 = graph(
       Geometry: Geometry,
@@ -94,8 +94,8 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string_2,
       closure: closure_output_3)
-  }
-  "Damping" {
+  } @frame title: "Pin Rotation Constraint"
+  {
     string_3 = "Blender.Damping"
     closure_output_4 = graph(
       Geometry: Geometry,
@@ -120,8 +120,8 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string_3,
       closure: closure_output_4)
-  }
-  "Edge Length Constraint" {
+  } @frame title: "Damping"
+  {
     string_4 = "Blender.Constraint.EdgeLength"
     closure_output_5 = graph(
       Geometry: Geometry,
@@ -145,8 +145,8 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string_4,
       closure: closure_output_5)
-  }
-  "Rod Stretch Shear Constraint" {
+  } @frame title: "Edge Length Constraint"
+  {
     string_5 = "Blender.Constraint.RodStretchShear"
     closure_output_6 = graph(
       Geometry: Geometry,
@@ -170,8 +170,8 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string_5,
       closure: closure_output_6)
-  }
-  "Rod Bend Twist Constraint" {
+  } @frame title: "Rod Stretch Shear Constraint"
+  {
     string_6 = "Blender.Constraint.RodBendTwist"
     closure_output_7 = graph(
       Geometry: Geometry,
@@ -196,8 +196,8 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string_6,
       closure: closure_output_7)
-  }
-  "Cross Edge Length Constraint" {
+  } @frame title: "Rod Bend Twist Constraint"
+  {
     string_7 = "Blender.Constraint.CrossEdgeLength"
     closure_output_8 = graph(
       Geometry: Geometry,
@@ -221,7 +221,7 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
       Type: "Blender.FieldPreEvaluation",
       effector_type: string_7,
       closure: closure_output_8)
-  }
+  } @frame title: "Cross Edge Length Constraint"
   combine_bundle_2 = CombineBundle(
     "Pin Position": combine_bundle,
     "Pin Rotation": combine_bundle_3,
@@ -234,44 +234,42 @@ geometry graph "Evaluate Effector Attributes"(World: Bundle) -> (World: Bundle) 
     bundle: combine_bundle_2,
     mode: "Bundle Type",
     bundle_type: "Blender.FieldPreEvaluation")
-  list_length = ListLength[STRING](list: get_nested_bundle_paths) @ hide
-  "For each geomery > for each effector type > for each effector" {
-    closure_output_2 = graph(
-      World: Bundle(structure_type: SINGLE),
-      Geometry: Geometry(structure_type: SINGLE),
-      Path: String(structure_type: SINGLE)
-    ) -> (World: Bundle(structure_type: SINGLE), Geometry: Geometry(structure_type: SINGLE)) {
-      repeat_output = repeat(list_length, Geometry: Geometry) -> {
-        separate_bundle_2 = SeparateBundle(
-          GetBundleItem[BUNDLE](
-            bundle: combine_bundle_2,
-            path: GetListItem[STRING](
-              list: get_nested_bundle_paths,
-              index: iteration)).item) -> (effector_type: String, closure: Closure)
-        get_nested_bundle_paths_2 = GetNestedBundlePaths(
-          bundle: World,
-          mode: "Bundle Type",
-          bundle_type: separate_bundle_2.effector_type)
-        list_length_2 = ListLength[STRING](list: get_nested_bundle_paths_2) @ hide
-        repeat_output_2 = repeat(list_length_2, Geometry: Geometry) -> {
-          get_list_item = GetListItem[STRING](list: get_nested_bundle_paths_2, index: iteration)
-          get_bundle_item = GetBundleItem[BUNDLE](bundle: World, path: get_list_item)
-          return is_effector_for_geometry(
-              effector: get_bundle_item.item,
-              effector_path: get_list_item,
-              geometry: Geometry,
-              geometry_path: Path)
-            ? EvaluateClosure(
-              separate_bundle_2.closure,
-              Geometry: Geometry,
-              Effector: get_bundle_item.item,
-              "Effector Path": get_list_item) -> Geometry
-            : Geometry
-        }
-        return repeat_output_2
+  list_length = ListLength[STRING](list: get_nested_bundle_paths) @look hide
+  closure_output_2 = graph(
+    World: Bundle(structure_type: SINGLE),
+    Geometry: Geometry(structure_type: SINGLE),
+    Path: String(structure_type: SINGLE)
+  ) -> (World: Bundle(structure_type: SINGLE), Geometry: Geometry(structure_type: SINGLE)) {
+    repeat_output = repeat(list_length, Geometry: Geometry) -> {
+      separate_bundle_2 = SeparateBundle(
+        GetBundleItem[BUNDLE](
+          bundle: combine_bundle_2,
+          path: GetListItem[STRING](
+            list: get_nested_bundle_paths,
+            index: iteration)).item) -> (effector_type: String, closure: Closure)
+      get_nested_bundle_paths_2 = GetNestedBundlePaths(
+        bundle: World,
+        mode: "Bundle Type",
+        bundle_type: separate_bundle_2.effector_type)
+      list_length_2 = ListLength[STRING](list: get_nested_bundle_paths_2) @look hide
+      repeat_output_2 = repeat(list_length_2, Geometry: Geometry) -> {
+        get_list_item = GetListItem[STRING](list: get_nested_bundle_paths_2, index: iteration)
+        get_bundle_item = GetBundleItem[BUNDLE](bundle: World, path: get_list_item)
+        return is_effector_for_geometry(
+            effector: get_bundle_item.item,
+            effector_path: get_list_item,
+            geometry: Geometry,
+            geometry_path: Path)
+          ? EvaluateClosure(
+            separate_bundle_2.closure,
+            Geometry: Geometry,
+            Effector: get_bundle_item.item,
+            "Effector Path": get_list_item) -> Geometry
+          : Geometry
       }
-      return (World: World, Geometry: repeat_output)
+      return repeat_output_2
     }
-  }
+    return (World: World, Geometry: repeat_output)
+  } @frame title: "For each geomery > for each effector type > for each effector"
   return (World: for_each_sim_geometry(world: World, closure: closure_output_2))
 }

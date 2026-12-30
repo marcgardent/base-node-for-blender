@@ -116,8 +116,8 @@ geometry(is_modifier: false) graph "Curve Visualize"(
   group = curve_rotation(normal: capture_attribute.normal)
   set_spline_type = capture_attribute.geometry
     |> SeparateComponents().curve
-    |> SetSplineType[BEZIER]() @ mute
-  set_handle_type = SetHandleType(set_spline_type) @ mute
+    |> SetSplineType[BEZIER]() @look mute
+  set_handle_type = SetHandleType(set_spline_type) @look mute
   group_2 = set_color(set_handle_type, color: (0.0, 0.0, 0.0, 1.0))
   group_3 = unit_convert(from: 2.0)
   group_4 = unit_convert(from: 2.0)

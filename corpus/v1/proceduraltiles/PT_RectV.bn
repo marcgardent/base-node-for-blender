@@ -26,13 +26,13 @@ shader graph PT_RectV(
   mix_3 = Mix[VECTOR](
     factor: math_5,
     a: vector_math_7,
-    b: CombineXYZ(x: vector_math_7.y, y: vector_math_7.x)) @ "center"
+    b: CombineXYZ(x: vector_math_7.y, y: vector_math_7.x)) @look label: "center"
   mix_4 = Mix[VECTOR](
     factor: math_5,
     a: vector_math_5,
-    b: CombineXYZ(x: vector_math_5.y, y: vector_math_5.x)) @ "uv"
+    b: CombineXYZ(x: vector_math_5.y, y: vector_math_5.x)) @look label: "uv"
   value = 1000.0
-  vector_math_6 = vector_math_3 + value + (1000.0, 1000.0, 0.0) @ hide
+  vector_math_6 = vector_math_3 + value + (1000.0, 1000.0, 0.0) @look hide
   return (
     Position: vector_math_3 * math_4,
     UV: mix_4,

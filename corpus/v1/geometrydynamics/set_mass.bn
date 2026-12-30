@@ -5,15 +5,15 @@ geometry graph "Thin Rod Moment of Inertia"(
   offset_point_in_curve = OffsetPointInCurve(offset: 1)
   evaluate_at_index = EvaluateAtIndex[FLOAT_VECTOR](
     value: position,
-    index: offset_point_in_curve.point_index) @ hide
-  vector_math = evaluate_at_index - position @ hide
-  vector_math_2 = vector_math ⋅ vector_math @ hide
+    index: offset_point_in_curve.point_index) @look hide
+  vector_math = evaluate_at_index - position @look hide
+  vector_math_2 = vector_math ⋅ vector_math @look hide
   evaluate_at_index_2 = EvaluateAtIndex(
     value: Mass,
-    index: offset_point_in_curve.point_index) @ hide
-  math = Mass + evaluate_at_index_2 @ hide
-  math_2 = math * vector_math_2 @ hide
-  math_3 = math_2 * 0.083333336 @ "1/12" hide
+    index: offset_point_in_curve.point_index) @look hide
+  math = Mass + evaluate_at_index_2 @look hide
+  math_2 = math * vector_math_2 @look hide
+  math_3 = math_2 * 0.083333336 @look label: "1/12", hide
   return ("Moment of Inertia": CombineXYZ(x: math_3, y: math_3))
 }
 
@@ -31,9 +31,8 @@ geometry(is_modifier: false) graph "Set Mass"(
     }
 ) -> Geometry {
   store_named_attribute = StoreNamedAttribute(Geometry, name: "mass", value: Mass)
-  "Simple Rod Model for Moments of Inertia" {
-    named_attribute = NamedAttribute(name: "mass")
-  }
+  named_attribute = NamedAttribute(
+    name: "mass") @frame title: "Simple Rod Model for Moments of Inertia"
   return moment_of_inertia
     ? StoreNamedAttribute[FLOAT_VECTOR](
       store_named_attribute,

@@ -31,18 +31,16 @@ shader graph "Selector.002"(
   group_9 = output_1_if_input_is_equal_value_002(value: 0.9000001, input: Input)
   group_10 = output_1_if_input_is_equal_value_002(value: 0.6, input: Input)
   group_11 = output_1_if_input_is_equal_value_002(value: 0.0, input: Input)
-  "bwide.wordpress.com" {
-    return (
-      "0": group_11,
-      "0.1": group_6,
-      "0.2": group_3,
-      "0.3": group_7,
-      "0.4": group_5,
-      "0.5": group_2,
-      "0.6": group_10,
-      "0.7": group_8,
-      "0.8": group,
-      "0.9": group_9,
-      "1": group_4)
-  }
+  return (
+    "0": group_11,
+    "0.1": group_6,
+    "0.2": group_3,
+    "0.3": group_7,
+    "0.4": group_5,
+    "0.5": group_2,
+    "0.6": group_10,
+    "0.7": group_8,
+    "0.8": group,
+    "0.9": group_9,
+    "1": group_4) @frame title: "bwide.wordpress.com"
 }

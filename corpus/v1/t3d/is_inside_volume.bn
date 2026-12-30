@@ -1,11 +1,9 @@
 geometry graph "Is Inside Volume"(Mesh: Geometry) -> ("Is Volume": Bool) {
-  "Is Inside Volume" {
-    boolean_math = Raycast(Mesh).is_hit
-      and Raycast(Mesh, ray_direction: (0.0, 0.0, 1.0)).is_hit
-      and (Raycast(Mesh, ray_direction: (0.0, -1.0, 0.0)).is_hit
-        and Raycast(Mesh, ray_direction: (0.0, 1.0, 0.0)).is_hit)
-      and (Raycast(Mesh, ray_direction: (-1.0, 0.0, 0.0)).is_hit
-        and Raycast(Mesh, ray_direction: (1.0, 0.0, 0.0)).is_hit)
-  }
+  boolean_math = Raycast(Mesh).is_hit
+    and Raycast(Mesh, ray_direction: (0.0, 0.0, 1.0)).is_hit
+    and (Raycast(Mesh, ray_direction: (0.0, -1.0, 0.0)).is_hit
+      and Raycast(Mesh, ray_direction: (0.0, 1.0, 0.0)).is_hit)
+    and (Raycast(Mesh, ray_direction: (-1.0, 0.0, 0.0)).is_hit
+      and Raycast(Mesh, ray_direction: (1.0, 0.0, 0.0)).is_hit) @frame title: "Is Inside Volume"
   return ("Is Volume": boolean_math)
 }

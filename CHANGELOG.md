@@ -21,6 +21,11 @@ Versions below 1.0.0 are pre-releases: the text format can change between them.
   back from 5.3 says `// @written blender@5.3` and `Blackbody(temperature: 1500.0)`. A text that says
   no version, or that another tool wrote, means the defaults of the Blender that builds it, as before.
 
+- Changed: Tree → Text and *Format* write looks and frames as the annotations of the language 1.4
+  ([reference, 4.1](https://github.com/marcgardent/base-node-language/blob/main/spec/reference.md#41-annotations-)):
+  `p = Position() @look hide`, `h = p.z * 0.1 @frame title: "Height", color: teal`, and
+  `{ … } @frame title: "Noise"` around several statements. A frame that holds a comment keeps its
+  braces around it. The forms before (`@ hide`, `"Noise" #teal { … }`) read as ever.
 - Added: `.bnl`, the whole graph and its canvas in one text (spec/bnl.md of base-node-language).
   *Copy as .bnl* puts a tree on the clipboard with where each node, frame and reroute is; Paste and
   *File > Import* lay the trees out as it says, and a `.bnl` next to a `.bn` or a `.bny` lays out
@@ -50,7 +55,8 @@ Versions below 1.0.0 are pre-releases: the text format can change between them.
   and its `// @written` is rewritten (`--from` for a text that says none, `--check` for a CI).
   Cases in `conformance/blender-version.json`.
 
-- Changed: the core needed is base-node 1.2.0 (`.bny`, `record`, `enum`, `with` and `match`).
+- Changed: the core needed is base-node 1.4.0 (`.bny`, `record`, `enum`, `with` and `match`;
+  `// @written`; the annotations `@look` and `@frame`, which the formatter writes).
 - Added (Python): records, enums, `with` and `match` are built in Blender trees (`records.lower`,
   [spec/blender.md, 3.5](spec/blender.md#35-records-and-enums)): a record is a Bundle (Combine
   Bundle, one Separate Bundle per name for its fields, Store Bundle Item for `with`), a plain enum an
@@ -90,6 +96,11 @@ Versions below 1.0.0 are pre-releases: the text format can change between them.
   arithmetic, comparisons and Random Value only, and a Blender test checks its values. Records are
   Bundles, so the whole module needs Blender 5.2 or 5.3; Blender 4.5 LTS builds `approach`,
   `damp`, their vector forms and `ease` (`stdlib/4.5/tick.bn`).
+
+### Corpus
+
+- Changed: 435 texts of `corpus/v1` write their looks and frames as the formatter of the core 1.4.0
+  does; the trees they stand for are the same. The baselines of the libraries hash the new texts.
 
 ## [1.1.0] - 2026-11-29
 

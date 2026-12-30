@@ -32,13 +32,11 @@ geometry(is_modifier: false) graph "XPBD Init"(
     Drag: Float = 10.0 in -10000.0..10000.0,
     deltaT: Float(force_non_field: true, structure_type: SINGLE) = 1.0 in -10000.0..10000.0
 ) -> Geometry {
-  "New Forces" {
-    vector_math = Force * deltaT * inverse_mass().w
-  }
-  "Drag Force" {
+  vector_math = Force * deltaT * inverse_mass().w @frame title: "New Forces"
+  {
     Velocity = Velocity()
     vector_math_2 = Velocity * Clamp(value: 1.0 - Drag * deltaT)
-  }
+  } @frame title: "Drag Force"
   return Geometry
     |> StoreNamedAttribute[FLOAT_VECTOR](name: "p_i", value: Position())
     |> StoreNamedAttribute[FLOAT_VECTOR](name: "velocity", value: vector_math_2 + vector_math)

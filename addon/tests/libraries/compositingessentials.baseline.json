@@ -7,7 +7,7 @@
  "groups": {
   ".Halation 3.021": {
    "status": "ok",
-   "text": "26c64c5e231fc9ac"
+   "text": "648a1ee7f948e8cb"
   },
   ".Multisample Displace Group 2.010": {
    "status": "ok",
@@ -15,11 +15,11 @@
   },
   ".Noise Maschine 3.022": {
    "status": "ok",
-   "text": "21c95740b0fb9ef7"
+   "text": "32a45cc66f92ce45"
   },
   ".Noisegroup Internal 3.022": {
    "status": "ok",
-   "text": "abbe61fe0a9eb94d",
+   "text": "83f24091a061f8d6",
    "blender_quirk": [
     "composite Result"
    ]
@@ -30,7 +30,7 @@
   },
   "3D to Screen Space": {
    "status": "ok",
-   "text": "61d0523e8a645353"
+   "text": "9d760f7b9cf20263"
   },
   "Bloom": {
    "status": "ok",
@@ -42,7 +42,7 @@
   },
   "Chromatic Aberration": {
    "status": "ok",
-   "text": "07e66145a2ef9471"
+   "text": "327f644e1e17b05a"
   },
   "Combine Cylindrical": {
    "status": "ok",
@@ -54,18 +54,18 @@
   },
   "Film Grain": {
    "status": "ok",
-   "text": "9a7a7e16a5eb108a",
+   "text": "7773a9916b03d17e",
    "blender_quirk": [
     "composite Result"
    ]
   },
   "Project with Depth": {
    "status": "ok",
-   "text": "0fee678f292c05b9"
+   "text": "877db5a53433bdc3"
   },
   "Retime": {
    "status": "ok",
-   "text": "edfaab13f96fca9e"
+   "text": "0206470d40715b62"
   },
   "Rounded Square Mask": {
    "status": "ok",
@@ -73,7 +73,7 @@
   },
   "Screen to 3D Space": {
    "status": "ok",
-   "text": "5a29a54f71f55b77"
+   "text": "40250da11c3af185"
   },
   "Sensor Noise": {
    "status": "ok",
@@ -89,23 +89,23 @@
   },
   "Sepia": {
    "status": "ok",
-   "text": "f2bedf7f0202f5fd"
+   "text": "45f80cf69f247f4a"
   },
   "Split Toning": {
    "status": "ok",
-   "text": "57b3aed7e977f8f2"
+   "text": "d9c555a8e8c71b12"
   },
   "Transform and Project": {
    "status": "ok",
-   "text": "5d8bdfd06d4c4ef2"
+   "text": "c0ec9e0870c14777"
   },
   "Tune Image": {
    "status": "ok",
-   "text": "4d4e91d25a545317"
+   "text": "8a17587ce41a83e9"
   },
   "Unsharp Mask": {
    "status": "ok",
-   "text": "e2f5d03bf29f308a"
+   "text": "661a2f8f3e6b7254"
   },
   "Vignette": {
    "status": "ok",

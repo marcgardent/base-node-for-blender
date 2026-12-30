@@ -26,9 +26,8 @@ geometry(is_modifier: false) graph "Set Mass"(
           optional_label: true) = (1.0, 1.0, 1.0)
     }
 ) -> Geometry {
-  "Simple Rod Model for Moments of Inertia" {
-    named_attribute = NamedAttribute(name: "mass")
-  }
+  named_attribute = NamedAttribute(
+    name: "mass") @frame title: "Simple Rod Model for Moments of Inertia"
   store_named_attribute = StoreNamedAttribute(Geometry, name: "mass", value: Mass)
   return moment_of_inertia
     ? StoreNamedAttribute[FLOAT_VECTOR](

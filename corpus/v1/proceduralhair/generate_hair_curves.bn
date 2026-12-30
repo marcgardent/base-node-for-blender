@@ -65,7 +65,7 @@ geometry(show_modifier_manage_panel: false) graph "Set Attachment Surface"(
       default_attribute_name: "UVMap",
       structure_type: FIELD) = (0.0, 0.0)
 ) -> Geometry {
-  "Set provided attachment surface directly" {
+  {
     get_geometry_bundle = GetGeometryBundle(Geometry, remove: true)
     set_geometry_bundle = SetGeometryBundle(
       get_geometry_bundle.geometry,
@@ -82,8 +82,8 @@ geometry(show_modifier_manage_panel: false) graph "Set Attachment Surface"(
           remove: true).bundle,
         path: "surface_uv_map_name",
         remove: true).bundle)
-  }
-  "Take attachment surface from object" {
+  } @frame title: "Set provided attachment surface directly"
+  {
     get_geometry_bundle_2 = GetGeometryBundle(Geometry, remove: true)
     set_geometry_bundle_2 = SetGeometryBundle(
       get_geometry_bundle_2.geometry,
@@ -100,7 +100,7 @@ geometry(show_modifier_manage_panel: false) graph "Set Attachment Surface"(
           remove: true).bundle,
         path: "surface_uv_map_name",
         remove: true).bundle)
-  }
+  } @frame title: "Take attachment surface from object"
   return MenuSwitch(menu: Mode, Object: set_geometry_bundle_2, Geometry: set_geometry_bundle).output
 }
 
@@ -151,18 +151,16 @@ geometry(show_modifier_manage_panel: false) graph "Generate Hair Curves"(
       attribute_domain: CURVE,
       default_attribute_name: "surface_normal")
 ) {
-  "Base Curve" {
-    set_material = CurveLine[DIRECTION](length: hair_length)
-      |> ResampleCurve[keep_last_segment: false](count: control_points)
-      |> SetMaterial(material: hair_material)
-  }
+  set_material = CurveLine[DIRECTION](length: hair_length)
+    |> ResampleCurve[keep_last_segment: false](count: control_points)
+    |> SetMaterial(material: hair_material) @frame title: "Base Curve"
   vector = (0.0, 0.0, 1.0)
-  "Distribute Base Points" {
-    clamp = Clamp(value: viewport_amount) @ hide
+  {
+    clamp = Clamp(value: viewport_amount) @look hide
     switch_3 = IsViewport() ? clamp : 1.0
     menu_switch = MenuSwitch[GEOMETRY](menu: distribution_method, Random: _, "Poisson Disk": _)
-  }
-  "Surface Geometry" {
+  } @frame title: "Distribute Base Points"
+  {
     group = get_attachment_surface(hair_surface)
     menu_switch_2 = MenuSwitch(
       menu: surface_source,
@@ -175,8 +173,8 @@ geometry(show_modifier_manage_panel: false) graph "Generate Hair Curves"(
       ? rest_surface(menu_switch_2.output).rest_surface
       : menu_switch_2.output
     switch_5 = menu_switch_2.attached ? group.surface_uv_map : surface_uv_map
-  }
-  "Distribute Base Points" .. {
+  } @frame title: "Surface Geometry"
+  {
     distribute_points_on_faces = DistributePointsOnFaces(
       switch_2,
       density: Density * (switch_3 * density_mask),
@@ -194,8 +192,8 @@ geometry(show_modifier_manage_panel: false) graph "Generate Hair Curves"(
       Value: menu_switch.poisson_disk
         ? distribute_points_on_faces_2.normal
         : distribute_points_on_faces.normal)
-  }
-  "Remove by Density Texture" {
+  } @frame title: "Distribute Base Points", continues
+  {
     capture_attribute_2 = CaptureAttribute(capture_attribute_4.geometry, Value: switch_5)
     switch = ImageInfo(image: mask_texture).width > 0
       ? DeleteGeometry(
@@ -204,7 +202,7 @@ geometry(show_modifier_manage_panel: false) graph "Generate Hair Curves"(
           probability: ImageTexture(image: mask_texture, vector: capture_attribute_2.value).color,
           seed: Seed))
       : capture_attribute_2.geometry
-  }
+  } @frame title: "Remove by Density Texture"
   capture_attribute_3 = CaptureAttribute(switch, Value: ID())
   capture_attribute = set_material
     |> InterpolateCurves(
@@ -217,11 +215,11 @@ geometry(show_modifier_manage_panel: false) graph "Generate Hair Curves"(
     capture_attribute.geometry,
     name: "surface_uv_coordinate",
     value: capture_attribute.value)
-  "Stable IDs" {
-    set_id = SetID(
-      store_named_attribute,
-      id: HashValue(value: capture_attribute_3.value, seed: CurveOfPoint().index_in_curve))
-  }
+  set_id = SetID(
+    store_named_attribute,
+    id: HashValue(
+      value: capture_attribute_3.value,
+      seed: CurveOfPoint().index_in_curve)) @frame title: "Stable IDs"
   switch_4 = attach_to_surface
     ? set_attachment_surface(
       set_id,

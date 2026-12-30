@@ -63,7 +63,7 @@ geometry(is_modifier: false) graph "Set Geo Updater - Simulated Topology"(
       curve_id: NamedAttribute[INT](name: "original_curve_index").attribute,
       instance_id: NamedAttribute[INT](name: "original_instance_index").attribute)
   }
-  "Initialize original id attributes" {
+  {
     index = Index()
     store_named_attribute = Geometry
       |> StoreNamedAttribute[INT](name: "original_point_index", value: index)
@@ -72,7 +72,7 @@ geometry(is_modifier: false) graph "Set Geo Updater - Simulated Topology"(
       |> StoreNamedAttribute[INT, CORNER](name: "original_corner_index", value: index)
       |> StoreNamedAttribute[INT, CURVE](name: "original_curve_index", value: index)
       |> StoreNamedAttribute[INT, INSTANCE](name: "original_instance_index", value: index)
-  }
+  } @frame title: "Initialize original id attributes"
   get_geometry_bundle = GetGeometryBundle(store_named_attribute, remove: true)
   set_geometry_bundle = SetGeometryBundle(
     get_geometry_bundle.geometry,

@@ -35,7 +35,7 @@ geometry graph ".half_spheres"(
     rings: IntegerMath[MULTIPLY](
       Value: IntegerMath[DIVIDE_ROUND](Value: Resolution, Value_001: 2),
       Value_001: 2))
-  separate_xyz = SeparateXYZ(vector: Position()) @ hide
+  separate_xyz = SeparateXYZ(vector: Position()) @look hide
   capture_attribute_2 = group.mesh
     |> TransformGeometry()
     |> CaptureAttribute[FACE](Top: separate_xyz.z > 0.0)

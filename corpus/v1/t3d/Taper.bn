@@ -8,19 +8,19 @@ geometry graph Taper(
     "Limit Higher": Float(subtype: FACTOR) = 1.0 in 0.0..1.0,
     Smoothing: Float(subtype: FACTOR) in 0.0..1.0
 ) -> Geometry {
-  "Limits" {
+  {
     math = factor_lower + 1.0
     math_2 = factor_higher + 1.0
-  }
-  "Axis" {
+  } @frame title: "Limits"
+  {
     rotation_to_euler = RotationToEuler(
       rotation: AlignRotationToVector(
         vector: CombineXYZ(x: x_y_z == 1, y: x_y_z == 2, z: x_y_z == 3)))
     vector_rotate_2 = VectorRotate[EULER_XYZ, invert: true](
       vector: Position(),
       rotation: rotation_to_euler)
-  }
-  "Limits" .. {
+  } @frame title: "Axis"
+  {
     attribute_statistic = AttributeStatistic(Geometry, attribute: vector_rotate_2.z)
     mix = Mix(factor: limit_lower, a: attribute_statistic.min, b: attribute_statistic.max)
     mix_2 = Mix(factor: limit_higher, a: attribute_statistic.min, b: attribute_statistic.max)
@@ -38,17 +38,13 @@ geometry graph Taper(
         from_max: mix_2,
         to_min: math,
         to_max: math_2))
-  }
-  "Deformation" {
-    vector_rotate = VectorRotate[EULER_XYZ](
-      vector: VectorMath[MULTIPLY_ADD](
-        Vector: vector_rotate_2 * (1.0, 1.0, 0.0),
-        Vector_001: mix_3,
-        Vector_002: vector_rotate_2 * (0.0, 0.0, 1.0)),
-      rotation: rotation_to_euler)
-  }
-  {
-    set_position = SetPosition(Geometry, selection: Selection, position: vector_rotate)
-  }
+  } @frame title: "Limits", continues
+  vector_rotate = VectorRotate[EULER_XYZ](
+    vector: VectorMath[MULTIPLY_ADD](
+      Vector: vector_rotate_2 * (1.0, 1.0, 0.0),
+      Vector_001: mix_3,
+      Vector_002: vector_rotate_2 * (0.0, 0.0, 1.0)),
+    rotation: rotation_to_euler) @frame title: "Deformation"
+  set_position = SetPosition(Geometry, selection: Selection, position: vector_rotate) @frame
   return set_position
 }

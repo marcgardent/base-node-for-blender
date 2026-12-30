@@ -51,11 +51,11 @@ geometry graph "Curve Info"() -> (
       description: "Attachment surface UV coordinates of each curve",
       attribute_domain: CURVE)
 ) {
-  evaluate_on_domain = EvaluateOnDomain[CURVE, INT](value: Index()) @ hide
-  "ID per Curve" {
-    evaluate_on_domain_2 = EvaluateOnDomain[CURVE, INT](
-      value: EvaluateAtIndex[INT](value: ID(), index: curve_root().root_index))
-  }
+  evaluate_on_domain = EvaluateOnDomain[CURVE, INT](value: Index()) @look hide
+  evaluate_on_domain_2 = EvaluateOnDomain[CURVE, INT](
+    value: EvaluateAtIndex[INT](
+      value: ID(),
+      index: curve_root().root_index)) @frame title: "ID per Curve"
   return (
     "Curve Index": evaluate_on_domain,
     "Curve ID": evaluate_on_domain_2,
@@ -85,41 +85,37 @@ geometry(show_modifier_manage_panel: false) graph "Rotate Hair Curves"(
     "Lock Ends": Bool(description: "Lock rotation to the axis between the curve ends"),
     Seed: Int(description: "Random seed for the operation") in -10000..10000
 ) -> Geometry {
-  "Fallback Axis" {
-    evaluate_on_domain = EvaluateOnDomain[CURVE, BOOLEAN](value: lock_ends) @ hide
+  {
+    evaluate_on_domain = EvaluateOnDomain[CURVE, BOOLEAN](value: lock_ends) @look hide
     switch_2 = evaluate_on_domain ? curve_info().direction : Axis
-    compare = Compare[EQUAL, VECTOR](a: switch_2, epsilon: 0.0) @ hide
-    switch = compare ? curve_root().root_direction : switch_2 @ hide
-  }
-  "Random Offset" {
-    math = EvaluateOnDomain[CURVE](
-        value: RandomValue(
-          min: -0.5,
-          max: 0.5,
-          id: curve_info().curve_id,
-          seed: HashValue(value: Seed, seed: -87614)))
-      * random_offset
-  }
-  "Rotate Position Attribute" {
-    vector_rotate = VectorRotate(
-      vector: Position(),
-      center: EvaluateOnDomain[FLOAT_VECTOR](value: curve_root().root_position),
-      axis: switch,
-      angle: Factor * (Angle + math))
-  }
+    compare = Compare[EQUAL, VECTOR](a: switch_2, epsilon: 0.0) @look hide
+    switch = compare ? curve_root().root_direction : switch_2 @look hide
+  } @frame title: "Fallback Axis"
+  math = EvaluateOnDomain[CURVE](
+      value: RandomValue(
+        min: -0.5,
+        max: 0.5,
+        id: curve_info().curve_id,
+        seed: HashValue(value: Seed, seed: -87614)))
+    * random_offset @frame title: "Random Offset"
+  vector_rotate = VectorRotate(
+    vector: Position(),
+    center: EvaluateOnDomain[FLOAT_VECTOR](value: curve_root().root_position),
+    axis: switch,
+    angle: Factor * (Angle + math)) @frame title: "Rotate Position Attribute"
   get_geometry_component = GetGeometryComponent(Geometry, type: Curve)
-  "Optimization" {
+  {
     capture_attribute = CaptureAttribute[CURVE](
       get_geometry_component.component,
       Value: SplineResolution())
     set_spline_type = SetSplineType(capture_attribute.geometry)
-  }
+  } @frame title: "Optimization"
   set_position = SetPosition(set_spline_type, position: vector_rotate)
-  "Optimization" {
-    set_spline_resolution = set_position
-      |> SetSplineType[CATMULL_ROM]()
-      |> SetSplineResolution(
-        resolution: capture_attribute.value == 0 ? 12 : capture_attribute.value)
-  }
+  set_spline_resolution = set_position
+    |> SetSplineType[CATMULL_ROM]()
+    |> SetSplineResolution(
+      resolution: capture_attribute.value == 0
+        ? 12
+        : capture_attribute.value) @frame title: "Optimization"
   return get_geometry_component.geometry + set_spline_resolution
 }

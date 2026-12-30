@@ -28,7 +28,7 @@ geometry graph ".MN_utils_aa_atom_pos"(
     float: NamedAttribute(name: "b_factor").attribute,
     vector: Position(),
     integer: EdgesOfVertex(vertex_index: Index()).total)
-  "If atom_name is 0, return midpoint of backbone N and C" {
+  {
     position = Position()
     switch = atom_name != 0
       ? group.vector
@@ -42,7 +42,7 @@ geometry graph ".MN_utils_aa_atom_pos"(
           selection: named_attribute.attribute == 3,
           group_index: accumulate_field.leading,
           vector: position).vector)
-  }
+  } @frame title: "If atom_name is 0, return midpoint of backbone N and C"
   return (
     Position: switch,
     "Group Index": accumulate_field.leading,
@@ -114,7 +114,7 @@ geometry(is_modifier: false) graph "Animate Peptide to Curve"(
     |> TrimCurve(start: Start, end: End)
     |> mn_utils_curve_resample(offset: Offset, length: 3.13 / 100.0)
   domain_size = DomainSize[CURVE](group.geometry)
-  "Initial setup and alignment of amino acids" {
+  {
     group_2 = mn_utils_aa_atom_pos(atom_name: 1)
     position = Position()
     set_position = Atoms
@@ -132,7 +132,7 @@ geometry(is_modifier: false) graph "Animate Peptide to Curve"(
             vector: mn_utils_aa_atom_pos(atom_name: 4).position)))
       |> SetPosition(
         position: VectorRotate[Y_AXIS, invert: true](vector: position, angle: -0.5574582))
-  }
+  } @frame title: "Initial setup and alignment of amino acids"
   sample_index = SampleIndex[FLOAT_VECTOR](
     group.geometry,
     value: group.position,
@@ -144,7 +144,7 @@ geometry(is_modifier: false) graph "Animate Peptide to Curve"(
   sample_index_3 = group.geometry
     |> SetCurveTilt(tilt: AccumulateField(value: 1.5707964 * Twist).leading + Rotate)
     |> SampleIndex(value: CurveTilt(), index: group_2.group_index)
-  "Placing and Aligning AA Along the Curve" {
+  {
     position_2 = Position()
     set_position_2 = set_position
       |> SetPosition(offset: sample_index - group_2.position)
@@ -159,6 +159,6 @@ geometry(is_modifier: false) graph "Animate Peptide to Curve"(
           center: group_2.position,
           axis: sample_index_2,
           angle: sample_index_3))
-  }
+  } @frame title: "Placing and Aligning AA Along the Curve"
   return (Atoms: set_position_2)
 }

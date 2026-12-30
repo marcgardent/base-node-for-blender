@@ -2,22 +2,22 @@ geometry graph "Select Similar Edges"(
     Index: Int = 1 in 0..,
     Threshold: Float = 0.001 in 0.0..1.0
 ) -> (Length: Bool, Direction: Bool, "Adjacent Faces": Bool, "Edge Angle": Bool) {
-  "Direction" {
+  {
     edge_vertices = EdgeVertices()
     vector_math = edge_vertices.position_1 - edge_vertices.position_2
     compare = Compare[EQUAL](
       a: EvaluateAtIndex[FLOAT_VECTOR](value: vector_math, index: Index) ⋅ vector_math,
       b: 1.0,
       epsilon: Threshold)
-  }
-  "Length" {
+  } @frame title: "Direction"
+  {
     edge_vertices_2 = EdgeVertices()
     vector_math_2 = distance(edge_vertices_2.position_1, edge_vertices_2.position_2)
     compare_2 = Compare[EQUAL](
       a: EvaluateAtIndex(value: vector_math_2, index: Index),
       b: vector_math_2,
       epsilon: Threshold)
-  }
+  } @frame title: "Length"
   {
     edge_angle = EdgeAngle()
     compare_3 = Compare[EQUAL](

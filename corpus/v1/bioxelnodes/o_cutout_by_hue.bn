@@ -8,15 +8,15 @@ geometry graph "O Build Structure"(
     ID: Int
 ) -> (Structure: Bundle) {
   separate_color = SeparateColor(color: Color)
-  field_to_grid_2 = FieldToGrid[BOOLEAN](topology: Solid, Opacity: separate_color.alpha) @ hide
+  field_to_grid_2 = FieldToGrid[BOOLEAN](topology: Solid, Opacity: separate_color.alpha) @look hide
   combine_xyz = CombineXYZ(
     x: separate_color.red,
     y: separate_color.green,
-    z: separate_color.blue) @ hide
-  field_to_grid = FieldToGrid[BOOLEAN](topology: Solid, Albedo: combine_xyz) @ hide
-  field_to_grid_3 = FieldToGrid[BOOLEAN](topology: Solid, Roughness: Roughness) @ hide
-  field_to_grid_4 = FieldToGrid[BOOLEAN](topology: Solid, Emission: Vector = Emission) @ hide
-  map_range = MapRange(value: Bump, from_min: -1.0) @ hide
+    z: separate_color.blue) @look hide
+  field_to_grid = FieldToGrid[BOOLEAN](topology: Solid, Albedo: combine_xyz) @look hide
+  field_to_grid_3 = FieldToGrid[BOOLEAN](topology: Solid, Roughness: Roughness) @look hide
+  field_to_grid_4 = FieldToGrid[BOOLEAN](topology: Solid, Emission: Vector = Emission) @look hide
+  map_range = MapRange(value: Bump, from_min: -1.0) @look hide
   return (
     Structure: CombineBundle[define_signature: true](
       Solid: Solid,
@@ -72,32 +72,34 @@ geometry graph "O Cutout by Hue"(
   match_string = MatchString(
     string: separate_bundle_2.kind,
     operation: Contains,
-    key: "label") @ hide
-  sample_grid = SampleGrid[BOOLEAN](grid: separate_bundle_2.data) @ hide
-  switch = match_string ? sample_grid : true @ hide
-  "Color to Hue" {
-    math = Math[LESS_THAN](Value: separate_bundle.data.x, Value_001: separate_bundle.data.y) @ hide
-    math_3 = max(separate_bundle.data.x, separate_bundle.data.y) @ hide
-    math_2 = Math[GREATER_THAN](Value: math_3, Value_001: separate_bundle.data.z) @ hide
-    math_4 = max(separate_bundle.data.x, separate_bundle.data.y) @ hide
-    math_5 = max(math_4, separate_bundle.data.z) @ hide
-    math_6 = min(separate_bundle.data.x, separate_bundle.data.y) @ hide
-    math_7 = min(math_6, separate_bundle.data.z) @ hide
-    math_8 = math_5 - math_7 @ hide
+    key: "label") @look hide
+  sample_grid = SampleGrid[BOOLEAN](grid: separate_bundle_2.data) @look hide
+  switch = match_string ? sample_grid : true @look hide
+  {
+    math = Math[LESS_THAN](
+      Value: separate_bundle.data.x,
+      Value_001: separate_bundle.data.y) @look hide
+    math_3 = max(separate_bundle.data.x, separate_bundle.data.y) @look hide
+    math_2 = Math[GREATER_THAN](Value: math_3, Value_001: separate_bundle.data.z) @look hide
+    math_4 = max(separate_bundle.data.x, separate_bundle.data.y) @look hide
+    math_5 = max(math_4, separate_bundle.data.z) @look hide
+    math_6 = min(separate_bundle.data.x, separate_bundle.data.y) @look hide
+    math_7 = min(math_6, separate_bundle.data.z) @look hide
+    math_8 = math_5 - math_7 @look hide
     mix = Mix(factor: math_2, a: 2.0, b: math)
     mix_2 = Mix(
       factor: mix,
       a: (separate_bundle.data.y - separate_bundle.data.z) / math_8,
-      b: (separate_bundle.data.z - separate_bundle.data.x) / math_8 + 2.0) @ hide
-    math_11 = Math[SUBTRACT, use_clamp: true](Value: mix, Value_001: 1.0) @ hide
+      b: (separate_bundle.data.z - separate_bundle.data.x) / math_8 + 2.0) @look hide
+    math_11 = Math[SUBTRACT, use_clamp: true](Value: mix, Value_001: 1.0) @look hide
     mix_3 = Mix(
       factor: math_11,
       a: mix_2,
-      b: (separate_bundle.data.x - separate_bundle.data.y) / math_8 + 4.0) @ hide
+      b: (separate_bundle.data.x - separate_bundle.data.y) / math_8 + 4.0) @look hide
     math_10 = mix_3 * 0.16666667
-  }
+  } @frame title: "Color to Hue"
   math_9 = abs(sin(abs(SeparateColor[HSV](color: Hue).red - math_10) * 3.1415925))
-  boolean_math = switch and (Invert xor Tolerance > math_9) @ hide
+  boolean_math = switch and (Invert xor Tolerance > math_9) @look hide
   return (
     Structure: o_build_structure(
       solid: Prune ? PruneGrid(grid: math_9 * boolean_math) : boolean_math,

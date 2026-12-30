@@ -133,15 +133,15 @@ geometry graph Plexus(
     Distance: Float(subtype: DISTANCE) = 0.5 in -10000.0..10000.0,
     Radius: Float = 1.0
 ) -> Geometry {
-  "Create a clean set of points for instancing on" {
+  {
     index = Index()
     points = Points(
       count: DomainSize(Points).point_count,
       position: SampleIndex[FLOAT_VECTOR](Points, value: Position(), index: index),
       radius: SampleIndex(Points, value: Distance, index: index)
         * SampleIndex(Points, value: Radius, index: index))
-  }
-  "Create Distance Probe" {
+  } @frame title: "Create a clean set of points for instancing on"
+  {
     ico_sphere = IcoSphere()
     merge_by_distance = ico_sphere.mesh
       |> InstanceOnPoints(
@@ -153,8 +153,8 @@ geometry graph Plexus(
             index: Index())))
       |> RealizeInstances[realize_to_point_domain: true]()
       |> MergeByDistance()
-  }
-  "Apply the distance probe" {
+  } @frame title: "Create Distance Probe"
+  {
     capture_attribute = points
       |> InstanceOnPoints(instance: merge_by_distance, scale: Radius())
       |> RealizeInstances[realize_to_point_domain: true]()
@@ -162,10 +162,10 @@ geometry graph Plexus(
     merge_points = capture_attribute.geometry
       |> SetPosition(position: sample_position(points, index: capture_attribute.index))
       |> MergePoints(merge_id: capture_attribute.index)
-  }
-  "Potentially sort the results into same order" {
-    switch = Sort ? SortElements(merge_points, sort_weight: SampleNearest(Points)) : merge_points
-  }
+  } @frame title: "Apply the distance probe"
+  switch = Sort
+    ? SortElements(merge_points, sort_weight: SampleNearest(Points))
+    : merge_points @frame title: "Potentially sort the results into same order"
   return switch
 }
 

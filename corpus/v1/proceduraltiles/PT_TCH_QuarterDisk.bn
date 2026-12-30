@@ -17,8 +17,8 @@ shader graph PT_TCH_QuarterDisk(
   math_2 = length(vector_rotate) - 1.0
   math_3 = math_2 > 0.0
   {
-    math_4 = Math[PINGPONG](Value: vector_math_2.x) @ hide
-    math_5 = Math[PINGPONG](Value: vector_math_2.y) @ hide
+    math_4 = Math[PINGPONG](Value: vector_math_2.x) @look hide
+    math_5 = Math[PINGPONG](Value: vector_math_2.y) @look hide
     math_6 = min(math_4, math_5)
   }
   value = 0.223
@@ -28,7 +28,7 @@ shader graph PT_TCH_QuarterDisk(
       angle: math)
     + vector_math_3
   vector_math_5 = vector_math_4 / Scale
-  vector_math_6 = vector_math_4 + (1000.0, 1000.0, 0.0) @ hide
+  vector_math_6 = vector_math_4 + (1000.0, 1000.0, 0.0) @look hide
   return (
     Position: vector_math_5,
     UV: Vector - vector_math_5,

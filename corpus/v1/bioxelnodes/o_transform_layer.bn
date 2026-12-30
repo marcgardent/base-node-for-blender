@@ -5,18 +5,18 @@ geometry graph "O Grid Info"(
       description: "Side length along each axis",
       hide_value: true) = (100.0, 100.0, 100.0) in 1.0..512.0
 ) -> ("Voxel Size": Vector(subtype: XYZ), "Median Point": Vector) {
-  grid_info = GridInfo(grid: Grid) @ hide
-  cube = Cube(size: Shape) @ hide
-  vector_math_3 = Shape * 0.5 @ hide
-  transform_geometry_2 = TransformGeometry(cube.mesh, translation: vector_math_3) @ hide
+  grid_info = GridInfo(grid: Grid) @look hide
+  cube = Cube(size: Shape) @look hide
+  vector_math_3 = Shape * 0.5 @look hide
+  transform_geometry_2 = TransformGeometry(cube.mesh, translation: vector_math_3) @look hide
   transform_geometry = TransformGeometry(
     transform_geometry_2,
     mode: Matrix,
-    transform: grid_info.transform) @ hide
-  bounding_box = BoundingBox(transform_geometry) @ hide
-  vector_math_2 = bounding_box.min + bounding_box.max @ hide
-  vector_math = vector_math_2 * 0.5 @ hide
-  combine_transform = CombineTransform(translation: vector_math) @ hide
+    transform: grid_info.transform) @look hide
+  bounding_box = BoundingBox(transform_geometry) @look hide
+  vector_math_2 = bounding_box.min + bounding_box.max @look hide
+  vector_math = vector_math_2 * 0.5 @look hide
+  combine_transform = CombineTransform(translation: vector_math) @look hide
   return (
     "Voxel Size": SeparateTransform(transform: grid_info.transform).scale,
     "Median Point": vector_math)
@@ -50,12 +50,12 @@ geometry graph "O Transform Layer"(
     Kind: String(structure_type: SINGLE),
     Shape: Vector(structure_type: SINGLE),
     ID: Int(structure_type: SINGLE))
-  grid_info = GridInfo[BOOLEAN](grid: separate_bundle_2.data) @ hide
+  grid_info = GridInfo[BOOLEAN](grid: separate_bundle_2.data) @look hide
   menu_switch_2 = MenuSwitch(menu: menu_menu, Transform: 0, Matrix: 1, Center: 2)
   combine_transform = CombineTransform(
     translation: Translation,
     rotation: Rotation,
-    scale: Scale) @ hide
+    scale: Scale) @look hide
   separate_bundle_3 = SeparateBundle[define_signature: true](
     Color) -> (
     Data: Vector(structure_type: GRID),
@@ -63,22 +63,22 @@ geometry graph "O Transform Layer"(
     Kind: String(structure_type: SINGLE),
     Shape: Vector(structure_type: SINGLE),
     ID: Int(structure_type: SINGLE))
-  grid_info_2 = GridInfo(grid: separate_bundle.data) @ hide
+  grid_info_2 = GridInfo(grid: separate_bundle.data) @look hide
   vector_math = -o_grid_info(
     grid: separate_bundle.data,
-    shape: separate_bundle.shape).median_point @ hide
-  combine_transform_2 = CombineTransform(translation: vector_math) @ hide
+    shape: separate_bundle.shape).median_point @look hide
+  combine_transform_2 = CombineTransform(translation: vector_math) @look hide
   index_switch = IndexSwitch(menu_switch_2.output, combine_transform, Matrix, combine_transform_2)
   vector_math_2 = -o_grid_info(
     grid: separate_bundle_2.data,
-    shape: separate_bundle_2.shape).median_point @ hide
-  combine_transform_3 = CombineTransform(translation: vector_math_2) @ hide
+    shape: separate_bundle_2.shape).median_point @look hide
+  combine_transform_3 = CombineTransform(translation: vector_math_2) @look hide
   index_switch_2 = IndexSwitch(menu_switch_2.output, combine_transform, Matrix, combine_transform_3)
-  grid_info_3 = GridInfo[BOOLEAN](grid: separate_bundle_3.data) @ hide
+  grid_info_3 = GridInfo[BOOLEAN](grid: separate_bundle_3.data) @look hide
   vector_math_3 = -o_grid_info(
     grid: separate_bundle_3.data,
-    shape: separate_bundle_3.shape).median_point @ hide
-  combine_transform_4 = CombineTransform(translation: vector_math_3) @ hide
+    shape: separate_bundle_3.shape).median_point @look hide
+  combine_transform_4 = CombineTransform(translation: vector_math_3) @look hide
   return (
     Layer: IndexSwitch(
       menu_switch.output,

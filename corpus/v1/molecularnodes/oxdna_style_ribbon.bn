@@ -302,7 +302,7 @@ geometry(is_modifier: false) graph "oxDNA Style Ribbon"(
     }
 ) -> Geometry {
   separate_geometry = SeparateGeometry(Atoms, selection: Selection)
-  "Color strands if Auto-color is False" {
+  {
     integer_math = IntegerMath[MODULO](Value: chain_id(), Value_001: 4)
     group = set_color(
       separate_geometry.selection,
@@ -318,30 +318,28 @@ geometry(is_modifier: false) graph "oxDNA Style Ribbon"(
             strand_3,
             strand_4),
         Color(description: "Use the existing `Color` attribute"): Color()).output)
-  }
+  } @frame title: "Color strands if Auto-color is False"
   group_2 = oxdna_vectors()
   capture_attribute = CaptureAttribute(group, Rotation: group_2.rotation)
-  "Colored bases" {
-    instance_on_points = capture_attribute.geometry
-      |> set_instancer()
-      |> set_color(
-        color: MenuSwitch(
-          menu: base_colors,
-          Uniform: Bases,
-          Base: color_res_name(a: A, c: C, g: G, t: t_u, ra: A, rc: C, rg: G, ru: t_u),
-          Color: Color()).output)
-      |> SetPosition(offset: group_2.base_offset)
-      |> InstanceOnPoints(
-        instance: fallback_geometry(base_geometry, fallback: IcoSphere(subdivisions: Quality).mesh),
-        rotation: capture_attribute.rotation,
-        scale: base_scale)
-  }
+  instance_on_points = capture_attribute.geometry
+    |> set_instancer()
+    |> set_color(
+      color: MenuSwitch(
+        menu: base_colors,
+        Uniform: Bases,
+        Base: color_res_name(a: A, c: C, g: G, t: t_u, ra: A, rc: C, rg: G, ru: t_u),
+        Color: Color()).output)
+    |> SetPosition(offset: group_2.base_offset)
+    |> InstanceOnPoints(
+      instance: fallback_geometry(base_geometry, fallback: IcoSphere(subdivisions: Quality).mesh),
+      rotation: capture_attribute.rotation,
+      scale: base_scale) @frame title: "Colored bases"
   group_3 = oxdna_vectors()
   {
     set_position = SetPosition(capture_attribute.geometry, offset: group_3.backbone_offset)
-    "Backbone Stick" {
+    {
       group_4 = angstrom_to_world(angstrom: backbone_radius)
-      "Each segment is it's own mesh, flipping the circular endpoints" {
+      {
         edge_vertices = EdgeVertices()
         capture_attribute_2 = CaptureAttribute[EDGE](
           set_position,
@@ -352,7 +350,7 @@ geometry(is_modifier: false) graph "oxDNA Style Ribbon"(
           |> SplitEdges()
           |> MeshToCurve()
           |> ReverseCurve(selection: capture_attribute_2.selection)
-      }
+      } @frame title: "Each segment is it's own mesh, flipping the circular endpoints"
       curve_circle = CurveCircle(
         resolution: IntegerMath[MULTIPLY](Value: Quality, Value_001: 4),
         radius: ball_radius)
@@ -367,31 +365,27 @@ geometry(is_modifier: false) graph "oxDNA Style Ribbon"(
         reverse_curve,
         profile_curve: curve_circle,
         scale: EndpointSelection(start_size: 0) ? group_4 * arrow_taper : group_4)
-    }
-    "Backbone ball" {
-      instance_on_points_2 = set_position
-        |> set_instancer()
-        |> InstanceOnPoints(
-          instance: IcoSphere(
-            radius: angstrom_to_world(angstrom: ball_radius),
-            subdivisions: Quality).mesh)
-    }
-  }
-  "Base stem" {
-    instance_on_points_3 = set_position
+    } @frame title: "Backbone Stick"
+    instance_on_points_2 = set_position
       |> set_instancer()
       |> InstanceOnPoints(
-        instance: Cylinder(
-            vertices: IntegerMath[MULTIPLY](Value: Quality, Value_001: 5),
-            side_segments: Quality,
-            radius: angstrom_to_world(angstrom: 1.0),
-            depth: 1.0).mesh
-          |> TransformGeometry(translation: (0.0, 0.0, 0.5)),
-        rotation: RotateRotation[LOCAL](
-          rotation: capture_attribute.rotation,
-          rotate_by: (0.34906584, 0.0, 0.0)),
-        scale: stem_scale)
+        instance: IcoSphere(
+          radius: angstrom_to_world(angstrom: ball_radius),
+          subdivisions: Quality).mesh) @frame title: "Backbone ball"
   }
+  instance_on_points_3 = set_position
+    |> set_instancer()
+    |> InstanceOnPoints(
+      instance: Cylinder(
+          vertices: IntegerMath[MULTIPLY](Value: Quality, Value_001: 5),
+          side_segments: Quality,
+          radius: angstrom_to_world(angstrom: 1.0),
+          depth: 1.0).mesh
+        |> TransformGeometry(translation: (0.0, 0.0, 0.5)),
+      rotation: RotateRotation[LOCAL](
+        rotation: capture_attribute.rotation,
+        rotate_by: (0.34906584, 0.0, 0.0)),
+      scale: stem_scale) @frame title: "Base stem"
   return MenuSwitch(
         menu: backbone_shape,
         Arrows: instance_on_points_2 + curve_to_mesh_2,

@@ -3,10 +3,8 @@ geometry graph "Poke Faces"(
     Selection: Bool(hide_value: true, hide_in_modifier: true) = true,
     Depth: Float(subtype: DISTANCE)
 ) -> (Mesh: Geometry, "New Vertices": Bool) {
-  "Initial Index" {
-    capture_attribute = CaptureAttribute(Mesh, Value: Index())
-  }
-  "Poke" {
+  capture_attribute = CaptureAttribute(Mesh, Value: Index()) @frame title: "Initial Index"
+  {
     extrude_mesh = ExtrudeMesh(
       capture_attribute.geometry,
       selection: Selection,
@@ -14,11 +12,9 @@ geometry graph "Poke Faces"(
     merge_by_distance = extrude_mesh.mesh
       |> ScaleElements(selection: extrude_mesh.top, scale: 0.0)
       |> MergeByDistance(selection: extrude_mesh.top, mode: Connected, distance: 0.0005)
-  }
-  "New Vertices" {
-    capture_attribute_2 = CaptureAttribute(
-      merge_by_distance,
-      Value: Index() - capture_attribute.value > 0.0)
-  }
+  } @frame title: "Poke"
+  capture_attribute_2 = CaptureAttribute(
+    merge_by_distance,
+    Value: Index() - capture_attribute.value > 0.0) @frame title: "New Vertices"
   return (Mesh: capture_attribute_2.geometry, "New Vertices": capture_attribute_2.value)
 }

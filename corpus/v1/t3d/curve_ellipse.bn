@@ -5,7 +5,7 @@ geometry(is_modifier: true) graph "Curve Ellipse"(
     "Trim Start": Float(subtype: FACTOR) in 0.0..1.0,
     "Trim End": Float(subtype: FACTOR) = 1.0 in 0.0..1.0
 ) -> (Curve: Geometry) {
-  "Index On Trim" {
+  {
     map_range = MapRange[clamp: false](
       value: Index() / (Resolution - 1.0),
       to_min: MapRange[clamp: false](value: trim_start, to_max: 6.2831855),
@@ -13,28 +13,23 @@ geometry(is_modifier: true) graph "Curve Ellipse"(
     switch = Index() == Resolution
       ? (0.0, 0.0, 0.0)
       : CombineXYZ(x: sin(map_range), y: cos(map_range))
-  }
-  "Radius" {
-    vector_math = switch * CombineXYZ(x: radius_x, y: radius_y)
-  }
-  "Trim" {
-    compare = Compare[EQUAL](
-      a: MapRange[clamp: false](value: trim_end, to_max: 6.2831855)
-        - MapRange[clamp: false](value: trim_start, to_max: 6.2831855),
-      b: 6.2831855,
-      epsilon: 0.0)
-  }
-  "Resampling" {
-    resample_curve = CurveCircle(resolution: Resolution)
-      |> ResampleCurve[keep_last_segment: false](
-        count: Switch[INT](switch: compare, false_: Resolution + 1.0, true_: Resolution))
-  }
-  "Output" {
-    mesh_to_curve = resample_curve
-      |> SetPosition(position: vector_math)
-      |> CurveToMesh()
-      |> MergeByDistance()
-      |> MeshToCurve()
-  }
+  } @frame title: "Index On Trim"
+  vector_math = switch * CombineXYZ(x: radius_x, y: radius_y) @frame title: "Radius"
+  compare = Compare[EQUAL](
+    a: MapRange[clamp: false](value: trim_end, to_max: 6.2831855)
+      - MapRange[clamp: false](value: trim_start, to_max: 6.2831855),
+    b: 6.2831855,
+    epsilon: 0.0) @frame title: "Trim"
+  resample_curve = CurveCircle(resolution: Resolution)
+    |> ResampleCurve[keep_last_segment: false](
+      count: Switch[INT](
+        switch: compare,
+        false_: Resolution + 1.0,
+        true_: Resolution)) @frame title: "Resampling"
+  mesh_to_curve = resample_curve
+    |> SetPosition(position: vector_math)
+    |> CurveToMesh()
+    |> MergeByDistance()
+    |> MeshToCurve() @frame title: "Output"
   return (Curve: mesh_to_curve)
 }

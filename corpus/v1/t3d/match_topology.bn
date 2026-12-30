@@ -13,9 +13,7 @@ geometry graph "Match Topology"(
       a: GeometryProximity[POINTS](realize_instances).position,
       b: geometry_proximity.position)
   }
-  {
-    sample_nearest_surface = SampleNearestSurface[FLOAT_VECTOR](sample_mesh, value: Position())
-  }
+  sample_nearest_surface = SampleNearestSurface[FLOAT_VECTOR](sample_mesh, value: Position()) @frame
   {
     mix_2 = Mix[VECTOR](factor: Stiffness, a: mix, b: sample_nearest_surface.value)
     set_position = SetPosition(

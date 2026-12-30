@@ -678,7 +678,7 @@ geometry graph "Menu Residue Mask"(
 geometry graph ".MN_topo_assign_backbone"(
     Atoms: Geometry(description: "Atomic geometry that contains vertices and edges")
 ) -> (Atoms: Geometry, "CA Atoms": Geometry, "Sample Index": Int) {
-  "Compute only on backbone atoms, but capture their idx first" {
+  {
     group = is_alpha_carbon()
     capture_attribute = CaptureAttribute(
       Atoms,
@@ -687,7 +687,7 @@ geometry graph ".MN_topo_assign_backbone"(
     separate_geometry = SeparateGeometry(
       capture_attribute.geometry,
       selection: is_backbone().selection)
-  }
+  } @frame title: "Compute only on backbone atoms, but capture their idx first"
   string = "backbone"
   repeat_output = repeat(4, Geometry: separate_geometry.selection) -> {
     group_2 = menu_residue_mask(atom_name: IndexSwitch[MENU](iteration, N, CA, C, O))
@@ -731,19 +731,11 @@ geometry graph "HBond Energy"(
     N: Vector,
     H: Vector
 ) -> ("Is Bonded": Bool, "Bond Energy": Float, "Bond Vector": Vector) {
-  "1 / r(ON)" {
-    group = recip_ang_dis(a: O, b: N)
-  }
-  "1 / r(CH)" {
-    group_2 = recip_ang_dis(a: C, b: H)
-  }
-  "1 / r(OH)" {
-    group_3 = recip_ang_dis(a: O, b: H)
-  }
-  "1 / r(CN)" {
-    group_4 = recip_ang_dis(a: C, b: N)
-  }
-  math = -(group + group_2 - group_3 - group_4) @ mute
+  group = recip_ang_dis(a: O, b: N) @frame title: "1 / r(ON)"
+  group_2 = recip_ang_dis(a: C, b: H) @frame title: "1 / r(CH)"
+  group_3 = recip_ang_dis(a: O, b: H) @frame title: "1 / r(OH)"
+  group_4 = recip_ang_dis(a: C, b: N) @frame title: "1 / r(CN)"
+  math = -(group + group_2 - group_3 - group_4) @look mute
   math_2 = math * 0.084 * 332.0
   return ("Is Bonded": math_2 < -0.5, "Bond Energy": math_2, "Bond Vector": O - H)
 }
@@ -955,21 +947,20 @@ geometry graph "Boolean Run Fill"(
 geometry graph ".MN_topo_calc_sheet"(
     "CA Mesh": Geometry
 ) -> ("Is Sheet": Bool, Instances: Geometry) {
-  "Find Residues that we might be HBonding to" {
+  {
     group = backbone_nh(menu: Read)
     group_2 = backbone_o(method: Read)
     capture_attribute = CaptureAttribute(
       ca_mesh,
       "O -> NH": ca_mesh |> SetPosition(position: group) |> SampleNearest(sample_position: group_2),
       "NH -> O": ca_mesh |> SetPosition(position: group_2) |> SampleNearest(sample_position: group))
-  }
-  "Check if they are actually bonded to to the relevant atom" {
-    capture_attribute_2 = CaptureAttribute(
-      capture_attribute.geometry,
-      "CO:NH": check_hbond(nh_index: capture_attribute.o_nh, distance: 3).is_bonded,
-      "NH:CO": check_hbond(co_index: capture_attribute.nh_o, distance: 4).is_bonded)
-  }
-  "Debug arrows for HBonds" {
+  } @frame title: "Find Residues that we might be HBonding to"
+  capture_attribute_2 = CaptureAttribute(
+    capture_attribute.geometry,
+    "CO:NH": check_hbond(nh_index: capture_attribute.o_nh, distance: 3).is_bonded,
+    "NH:CO": check_hbond(co_index: capture_attribute.nh_o, distance: 4).is_bonded) @frame(
+    title: "Check if they are actually bonded to to the relevant atom")
+  {
     value = 1.0
     join_geometry = visualize_relative_atoms(
         capture_attribute_2.geometry,
@@ -985,15 +976,13 @@ geometry graph ".MN_topo_calc_sheet"(
         position: backbone_nh(menu: Read),
         target_index: capture_attribute.nh_o,
         target_position: backbone_o(method: Read))
-  }
-  "Not 100% correct but best I can do without Lists" {
-    group_3 = boolean_run_fill(
-      boolean: capture_attribute_2.co_nh
-          and offset_boolean(boolean: capture_attribute_2.nh_co, index: capture_attribute.o_nh)
-        or offset_boolean(boolean: capture_attribute_2.co_nh, offset: -1)
-          and offset_boolean(boolean: capture_attribute_2.nh_co, offset: 1),
-      fill_size: 2)
-  }
+  } @frame title: "Debug arrows for HBonds"
+  group_3 = boolean_run_fill(
+    boolean: capture_attribute_2.co_nh
+        and offset_boolean(boolean: capture_attribute_2.nh_co, index: capture_attribute.o_nh)
+      or offset_boolean(boolean: capture_attribute_2.co_nh, offset: -1)
+        and offset_boolean(boolean: capture_attribute_2.nh_co, offset: 1),
+    fill_size: 2) @frame title: "Not 100% correct but best I can do without Lists"
   capture_attribute_3 = CaptureAttribute(capture_attribute_2.geometry, Boolean: group_3)
   return (
     "Is Sheet": SampleIndex[BOOLEAN](
@@ -1067,9 +1056,7 @@ geometry graph "Unique Residue ID"() -> (
   group = atom_name()
   accumulate_field = AccumulateField[INT](
     value: group == 1 or group == 50 or integer_run(value: residue_id()).is_different)
-  {
-    integer_math = IntegerMath[SUBTRACT](Value: accumulate_field.leading, Value_001: 1)
-  }
+  integer_math = IntegerMath[SUBTRACT](Value: accumulate_field.leading, Value_001: 1) @frame
   return ("Group ID": integer_math)
 }
 
@@ -1079,7 +1066,7 @@ geometry graph "Set URes ID"(Geometry: Geometry) -> Geometry {
 
 geometry graph ".MN_ensure_ures_id"(Input: Geometry) -> (Output: Geometry) {
   "If the `ures_id` attribute doesn't exist, create it"
-  "Check if `ures_id` exists" {
+  {
     get_attribute_names = GetAttributeNames(
       Input,
       filter_data_type: true,
@@ -1089,7 +1076,7 @@ geometry graph ".MN_ensure_ures_id"(Input: Geometry) -> (Output: Geometry) {
       list: FilterList[STRING](
         list: get_attribute_names,
         selection: get_attribute_names == "ures_id").selection)
-  }
+  } @frame title: "Check if `ures_id` exists"
   return (Output: list_length ? Input : set_ures_id(Input))
 }
 
@@ -1143,14 +1130,13 @@ geometry graph "Evaluate on Atoms"(
       optional_label: true) = Geometry
 ) -> Geometry {
   group = get_geometry_atoms(Geometry)
-  "Evaluate the closure on the 'Atoms'" {
-    evaluate_closure = EvaluateClosure(
-      Closure,
-      Atoms: group.atoms
-        |> check_geometry(message: "'Atoms' contains no geometry, check your node connections.")
-        |> mn_ensure_ures_id()
-        |> SeparateGeometry(selection: Selection).selection) -> Geometry
-  }
+  evaluate_closure = EvaluateClosure(
+    Closure,
+    Atoms: group.atoms
+      |> check_geometry(message: "'Atoms' contains no geometry, check your node connections.")
+      |> mn_ensure_ures_id()
+      |> SeparateGeometry(selection: Selection).selection) -> Geometry @frame(
+    title: "Evaluate the closure on the 'Atoms'")
   menu_switch = MenuSwitch(menu: Result, Geometry: 0, Bundle: 1)
   string = "Evaluate the 'Closure' on the 'Atoms' geometry, join the resulting geometry with the input geometry.\n\nIf the input 'Geometry' doesn't contain a 'MN/Atoms' bundle then we treat the input geometry as the 'Atoms'."
   return SetGeometryBundle(

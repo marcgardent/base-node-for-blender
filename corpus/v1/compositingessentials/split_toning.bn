@@ -14,7 +14,7 @@ compositor graph "Split Toning"(
           description: "Controls transition between highlights and shadows") = 0.4 in 0.0..0.5
     }
 ) -> (Image: Color) {
-  math = Balance + (Smoothness + 0.0001) @ hide
+  math = Balance + (Smoothness + 0.0001) @look hide
   map_range = MapRange[SMOOTHSTEP](
     value: SeparateColor[HSV](Image).blue,
     from_min: Balance,

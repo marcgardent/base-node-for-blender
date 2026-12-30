@@ -499,22 +499,22 @@ geometry graph "RBD Select"(
 }
 
 geometry graph "RBD Bricks"(Geometry: Geometry) -> Geometry {
-  group = rbd_assemble(Geometry) @ "RBD Assemble"
+  group = rbd_assemble(Geometry) @look label: "RBD Assemble"
   group_2 = rbd_constraints_from_rules(
     group.geometry,
     constraint_geometry: group.constraint_geometry,
     proxy_geometry: group.proxy_geometry,
     strength: 0.6,
-    strength_variance: 0.5) @ "RBD Constraints From Rules"
-  group_5 = rbd_select(type: Attribute, attribute: "Stay") @ "RBD Select"
-  group_6 = rbd_select(height: 0.02) @ "RBD Select"
+    strength_variance: 0.5) @look label: "RBD Constraints From Rules"
+  group_5 = rbd_select(type: Attribute, attribute: "Stay") @look label: "RBD Select"
+  group_6 = rbd_select(height: 0.02) @look label: "RBD Select"
   group_4 = rbd_configure(
     group_2.geometry,
     constraint_geometry: group_2.constraint_geometry,
     proxy_geometry: group_2.proxy_geometry,
     selection: group_5 or group_6,
     set_active: true,
-    active: false) @ "RBD Configure"
+    active: false) @look label: "RBD Configure"
   group_3 = rbd_bullet_solver(
     group_4.geometry,
     constraint_geometry: group_4.constraint_geometry,
@@ -526,6 +526,6 @@ geometry graph "RBD Bricks"(Geometry: Geometry) -> Geometry {
     cache: "RBD Cache.Bricks",
     frozen_pieces: "RBD Rest.Bricks",
     piece_count: 120,
-    frame_count: 110) @ "RBD Bullet Solver"
+    frame_count: 110) @look label: "RBD Bullet Solver"
   return group_3.geometry
 }

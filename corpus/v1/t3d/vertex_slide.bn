@@ -4,23 +4,15 @@ geometry graph "Vertex Slide"(
     "Vertex Index": Int in 0..,
     Value: Int
 ) -> (Mesh: Geometry) {
-  {
-    compare = Index() == vertex_index
-  }
-  {
-    position = Position()
-  }
+  compare = Index() == vertex_index @frame
+  position = Position() @frame
   math = DomainSize(Mesh).point_count - 1.0
-  .. {
-    mix = Mix[VECTOR, clamp_factor: false](
-      factor: Factor,
-      a: position,
-      b: EvaluateAtIndex[FLOAT_VECTOR](
-        value: position,
-        index: IndexOfNearest().index + mod(Value, math)))
-  }
-  {
-    set_position = SetPosition(Mesh, selection: compare, position: mix)
-  }
+  mix = Mix[VECTOR, clamp_factor: false](
+    factor: Factor,
+    a: position,
+    b: EvaluateAtIndex[FLOAT_VECTOR](
+      value: position,
+      index: IndexOfNearest().index + mod(Value, math))) @frame continues
+  set_position = SetPosition(Mesh, selection: compare, position: mix) @frame
   return (Mesh: set_position)
 }

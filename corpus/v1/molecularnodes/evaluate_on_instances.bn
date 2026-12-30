@@ -22,13 +22,13 @@ geometry graph "Evaluate Per Group"(
     Group: Menu(menu_expanded: true, optional_label: true) = chain_id,
     "Group ID": Int(hide_value: true)
 ) -> (Geometry: Geometry, Instances: Geometry) {
-  "Count number of chains" {
+  {
     menu_switch = MenuSwitch(menu: Group, chain_id: chain_id(), "Group ID": group_id)
     separate_geometry = SeparateGeometry(
       Geometry,
       selection: not AccumulateField[INT](group_id: menu_switch.output).trailing)
     domain_size = DomainSize(separate_geometry.selection)
-  }
+  } @frame title: "Count number of chains"
   repeat_output = repeat(
     domain_size.point_count,
     Geometry as Geometry_2: Geometry = _,
@@ -55,7 +55,7 @@ geometry(is_modifier: false) graph "Evaluate on Instances"(
     Geometry: Geometry(description: "Geometry to split into two parts"),
     Closure: Closure
 ) -> Geometry {
-  "Get unique geometry references and evaluate on them" {
+  {
     instance_reference = InstanceReference()
     capture_attribute = Geometry
       |> SeparateGeometry[INSTANCE](
@@ -63,17 +63,15 @@ geometry(is_modifier: false) graph "Evaluate on Instances"(
           group_id: instance_reference).trailing).selection
       |> SortElements[INSTANCE](sort_weight: instance_reference)
       |> CaptureAttribute[INSTANCE](Index: Index())
-    "Clear Instance Transforms" {
-      realize_instances = capture_attribute.geometry
-        |> SetInstanceTransform(transform: CombineMatrix())
-        |> RealizeInstances()
-    }
+    realize_instances = capture_attribute.geometry
+      |> SetInstanceTransform(transform: CombineMatrix())
+      |> RealizeInstances() @frame title: "Clear Instance Transforms"
     group = evaluate_per_group(
       realize_instances,
       closure: Closure,
       group: "Group ID",
       group_id: capture_attribute.index)
-  }
+  } @frame title: "Get unique geometry references and evaluate on them"
   index = Index()
   return Geometry
     |> InstancesToPoints()

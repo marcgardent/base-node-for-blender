@@ -28,9 +28,7 @@ shader graph "Coat II.003"(
           b: edge_roughness)),
       normal: Normal))
   emission = Emission(color: mix)
-  "bwide.wordpress.com" {
-    return (Shader: mix_shader, Control: emission)
-  }
+  return (Shader: mix_shader, Control: emission) @frame title: "bwide.wordpress.com"
 }
 
 shader graph "FresnelRoughness.001"(
@@ -44,25 +42,23 @@ shader graph "FresnelRoughness.001"(
     factor: Mix[RGBA](factor: fresnel_facing, a: layer_weight.fresnel, b: layer_weight.facing),
     a: Center,
     b: Edge)
-  "bwide.wordpress.com" {
-    return mix
-  }
+  return mix @frame title: "bwide.wordpress.com"
 }
 
 shader graph "NanometerColor.000"(
     Nanometer: Float = 390.0 in -10000.0..10000.0,
     "Manual 0-1": Float in -10000.0..1.0
 ) -> (Image: Color) {
-  "Map Range 390-720 to 0-1" {
+  {
     Add = 720.0 - Nanometer
     math = 1.0 - Add / 330.0
-  }
+  } @frame title: "Map Range 390-720 to 0-1"
   color_ramp = ColorRamp[
     color_ramp: Ramp(
       (0.0, (0.0, 0.0, 0.0, 1.0)),
       (0.3545456, (0.5, 0.5, 0.5, 1.0)),
       (0.7454544, (0.75, 0.75, 0.75, 1.0)),
-      (1.0, (1.0, 1.0, 1.0, 1.0)))](factor: math + manual_0_1) @ "Adjust" hide
+      (1.0, (1.0, 1.0, 1.0, 1.0)))](factor: math + manual_0_1) @look label: "Adjust", hide
   combine_color = CombineColor(
     red: ColorRamp[
       color_ramp: Ramp(
@@ -104,9 +100,7 @@ shader graph "NanometerColor.000"(
         (0.875, (0.0, 0.0, 0.0, 1.0)),
         (0.95113635, (0.005394194, 0.005394194, 0.005394194, 1.0)),
         (1.0, (0.0, 0.0, 0.0, 1.0)))](factor: color_ramp.color).color)
-  "bwide.wordpress.com" {
-    return (Image: combine_color)
-  }
+  return (Image: combine_color) @frame title: "bwide.wordpress.com"
 }
 
 shader(material: true) graph "Soap Bubble"() -> (surface: Shader) {

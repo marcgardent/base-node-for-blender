@@ -14,8 +14,11 @@ shader graph "PBR.Fresnel"(
   mix = Mix[RGBA](
     factor: pow(LayerWeight(normal: Normal).facing, fresnel_power),
     a: f_0,
-    b: (1.0, 1.0, 1.0, 1.0)) @ hide
-  mix_2 = Mix[RGBA](factor: math_root(value: Roughness, root: fresnel_power), a: mix, b: f_0) @ hide
+    b: (1.0, 1.0, 1.0, 1.0)) @look hide
+  mix_2 = Mix[RGBA](
+    factor: math_root(value: Roughness, root: fresnel_power),
+    a: mix,
+    b: f_0) @look hide
   return (Output: mix_2)
 }
 
@@ -30,7 +33,7 @@ shader graph SpecularLayer(
     b: GlossyBSDF[GGX](
       color: (1.0, 1.0, 1.0, 1.0),
       roughness: pow(Roughness, 0.5),
-      normal: Normal)) @ hide
+      normal: Normal)) @look hide
   return mix_shader
 }
 
@@ -48,16 +51,16 @@ shader graph "PBR (Specular Setup)"(
     "Volume Color": Color = (1.0, 1.0, 1.0),
     "Volume Density %": Float(subtype: FACTOR) in 0.0..100.0
 ) -> (Shader: Shader, Volume: Shader) {
-  math = use_refraction / 100.0 @ "Percent" hide
-  math_2 = roughness / 100.0 @ "Percent" hide
-  math_3 = use_specular / 100.0 @ "Percent" hide
+  math = use_refraction / 100.0 @look label: "Percent", hide
+  math_2 = roughness / 100.0 @look label: "Percent", hide
+  math_3 = use_specular / 100.0 @look label: "Percent", hide
   mix_shader = MixShader(
     factor: math_3,
     a: DiffuseBSDF(color: base_color, roughness: math_2, normal: Normal),
     b: GlossyBSDF[GGX](
       color: specular_color,
       roughness: pow(math_2, 0.5),
-      normal: Normal)) @ "Specular Factor"
+      normal: Normal)) @look label: "Specular Factor"
   mix_shader_2 = MixShader(
     factor: math,
     a: mix_shader,
@@ -65,9 +68,9 @@ shader graph "PBR (Specular Setup)"(
       color: refraction_color,
       roughness: pow(math_2, 0.5),
       ior: IOR,
-      normal: Normal)) @ "Refraction Factor"
-  math_4 = coat_roughness / 100.0 @ "Percent" hide
-  math_5 = volume_density / 100.0 @ "Percent" hide
+      normal: Normal)) @look label: "Refraction Factor"
+  math_4 = coat_roughness / 100.0 @look label: "Percent", hide
+  math_5 = volume_density / 100.0 @look label: "Percent", hide
   return (
     Shader: SpecularLayer(shader: mix_shader_2, roughness: math_4, normal: coat_normal),
     Volume: VolumeAbsorption(color: volume_color, density: math_5))

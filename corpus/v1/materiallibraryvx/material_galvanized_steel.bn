@@ -1,5 +1,5 @@
 shader(material: true) graph "Galvanized Steel"() -> (surface: Shader) {
-  value = 15.0 @ "Scale" #ff1a1a
+  value = 15.0 @look label: "Scale", color: #ff1a1a
   mix = Mix[RGBA](
     factor: 0.75,
     a: NoiseTexture(scale: value * 4.0).color,

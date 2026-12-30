@@ -51,11 +51,11 @@ geometry graph "Curve Info"() -> (
       description: "Attachment surface UV coordinates of each curve",
       attribute_domain: CURVE)
 ) {
-  evaluate_on_domain = EvaluateOnDomain[CURVE, INT](value: Index()) @ hide
-  "ID per Curve" {
-    evaluate_on_domain_2 = EvaluateOnDomain[CURVE, INT](
-      value: EvaluateAtIndex[INT](value: ID(), index: curve_root().root_index))
-  }
+  evaluate_on_domain = EvaluateOnDomain[CURVE, INT](value: Index()) @look hide
+  evaluate_on_domain_2 = EvaluateOnDomain[CURVE, INT](
+    value: EvaluateAtIndex[INT](
+      value: ID(),
+      index: curve_root().root_index)) @frame title: "ID per Curve"
   return (
     "Curve Index": evaluate_on_domain,
     "Curve ID": evaluate_on_domain_2,
@@ -78,12 +78,12 @@ geometry graph "Curve Segment"() -> (
   evaluate_on_domain_2 = EvaluateOnDomain[CURVE, BOOLEAN](value: boolean)
   offset_point_in_curve = OffsetPointInCurve(offset: -1)
   switch_4 = offset_point_in_curve.is_valid_offset ? offset_point_in_curve.point_index : Index()
-  switch_3 = evaluate_on_domain_2 ? EvaluateOnDomain[INT](value: switch_4) : 0 @ hide
+  switch_3 = evaluate_on_domain_2 ? EvaluateOnDomain[INT](value: switch_4) : 0 @look hide
   position = Position()
   evaluate_on_domain = EvaluateOnDomain[FLOAT_VECTOR](
     value: position - EvaluateAtIndex[FLOAT_VECTOR](value: position, index: switch_4))
-  switch = evaluate_on_domain_2 ? normalize(evaluate_on_domain) : (0.0, 0.0, 0.0) @ hide
-  switch_2 = evaluate_on_domain_2 ? length(evaluate_on_domain) : 0.0 @ hide
+  switch = evaluate_on_domain_2 ? normalize(evaluate_on_domain) : (0.0, 0.0, 0.0) @look hide
+  switch_2 = evaluate_on_domain_2 ? length(evaluate_on_domain) : 0.0 @look hide
   return ("Segment Length": switch_2, "Segment Direction": switch, "Neighbor Index": switch_3)
 }
 
@@ -93,35 +93,28 @@ geometry(is_modifier: true, show_modifier_manage_panel: false) graph "Redistribu
     "Feature Awareness": Bool(
       description: "Use simple feature awareness to keep feature definition")
 ) -> (Curves: Geometry) {
+  blur_attribute = BlurAttribute(
+    value: SplineParameter().factor,
+    iterations: 10,
+    weight: (not EndpointSelection())
+      * MapRange[SMOOTHSTEP](value: abs(CurveTangent() ⋅ curve_segment().segment_direction))) @frame
   {
-    blur_attribute = BlurAttribute(
-      value: SplineParameter().factor,
-      iterations: 10,
-      weight: (not EndpointSelection())
-        * MapRange[SMOOTHSTEP](value: abs(CurveTangent() ⋅ curve_segment().segment_direction)))
-  }
-  "Equidistant Distribution" {
-    math = PointsOfCurve(curve_index: curve_info().curve_index).total - 1.0 @ hide
+    math = PointsOfCurve(curve_index: curve_info().curve_index).total - 1.0 @look hide
     math_2 = SplineParameter().index / math
-  }
-  {
-    mix = Mix(
-      factor: Factor,
-      a: SplineParameter().factor,
-      b: feature_awareness ? blur_attribute : math_2)
-  }
-  "Mask Selection" {
-    boolean_math = not EndpointSelection() and Factor > 0.0
-  }
-  "Resample Position Along Curves" {
-    set_position = SetPosition(
+  } @frame title: "Equidistant Distribution"
+  mix = Mix(
+    factor: Factor,
+    a: SplineParameter().factor,
+    b: feature_awareness ? blur_attribute : math_2) @frame
+  boolean_math = not EndpointSelection() and Factor > 0.0 @frame title: "Mask Selection"
+  set_position = SetPosition(
+    Curves,
+    selection: boolean_math,
+    position: SampleCurve[FLOAT_VECTOR](
       Curves,
-      selection: boolean_math,
-      position: SampleCurve[FLOAT_VECTOR](
-        Curves,
-        factor: mix,
-        curve_index: curve_info().curve_index).position)
-  }
+      factor: mix,
+      curve_index: curve_info().curve_index).position) @frame(
+    title: "Resample Position Along Curves")
   return (Curves: set_position)
 }
 
@@ -143,29 +136,25 @@ geometry(show_modifier_manage_panel: false) graph "Trim Hair Curves"(
     Seed: Int(description: "Random seed for the operation") in -10000..10000
 ) -> Geometry {
   curve_of_point = CurveOfPoint()
-  "Extrapolation" {
+  {
     group = curve_tip()
     group_2 = curve_root()
-    vector_math = -group_2.root_direction @ hide
-  }
-  "Calculate Trimmed Ends" {
-    math_10 = 1.0 - pin_at_parameter @ hide
-  }
+    vector_math = -group_2.root_direction @look hide
+  } @frame title: "Extrapolation"
+  math_10 = 1.0 - pin_at_parameter @look hide @frame title: "Calculate Trimmed Ends"
   get_geometry_component = GetGeometryComponent(Geometry, type: Curve)
   capture_attribute = CaptureAttribute[CURVE](
     get_geometry_component.component,
     Value: curve_info().length)
-  "Scale Uniform" {
-    sample_curve_2 = SampleCurve(
-      capture_attribute.geometry,
-      factor: pin_at_parameter,
-      curve_index: curve_info().curve_index)
-  }
-  "Calculate Trimmed Ends" .. {
-    math_4 = pin_at_parameter * capture_attribute.value @ hide
-    math_7 = pin_at_parameter * capture_attribute.value @ hide
-  }
-  "Calculate Length" {
+  sample_curve_2 = SampleCurve(
+    capture_attribute.geometry,
+    factor: pin_at_parameter,
+    curve_index: curve_info().curve_index) @frame title: "Scale Uniform"
+  {
+    math_4 = pin_at_parameter * capture_attribute.value @look hide
+    math_7 = pin_at_parameter * capture_attribute.value @look hide
+  } @frame title: "Calculate Trimmed Ends", continues
+  {
     math_11 = max(
       (replace_length ? Length : capture_attribute.value) * length_factor
         + RandomValue(
@@ -174,32 +163,30 @@ geometry(show_modifier_manage_panel: false) graph "Trim Hair Curves"(
             id: curve_info().curve_id,
             seed: HashValue(value: Seed, seed: 14699))
           * random_offset,
-      0.0001) @ hide
+      0.0001) @look hide
     mix = Mix(factor: Mask, a: capture_attribute.value, b: math_11)
-  }
-  "Scale Uniform" .. {
-    set_position = SetPosition(
-      capture_attribute.geometry,
-      position: (Position() - sample_curve_2.position) * (mix / curve_info().length)
-        + sample_curve_2.position)
-  }
-  "Calculate Trimmed Ends" .. {
-    math_6 = pin_at_parameter * mix @ hide
-    math_5 = math_4 - math_6 @ hide
-    math_9 = mix * math_10 @ hide
-    math_8 = math_9 + math_7 @ hide
-  }
-  "Extrapolation" .. {
-    compare = math_5 < 0.0 @ hide
-    compare_2 = math_8 > capture_attribute.value @ hide
-    math = math_8 - capture_attribute.value @ hide
-    boolean_math = compare_2 and group.tip_selection @ hide
-    boolean_math_2 = compare and group_2.root_selection @ hide
+  } @frame title: "Calculate Length"
+  set_position = SetPosition(
+    capture_attribute.geometry,
+    position: (Position() - sample_curve_2.position) * (mix / curve_info().length)
+      + sample_curve_2.position) @frame title: "Scale Uniform", continues
+  {
+    math_6 = pin_at_parameter * mix @look hide
+    math_5 = math_4 - math_6 @look hide
+    math_9 = mix * math_10 @look hide
+    math_8 = math_9 + math_7 @look hide
+  } @frame title: "Calculate Trimmed Ends", continues
+  {
+    compare = math_5 < 0.0 @look hide
+    compare_2 = math_8 > capture_attribute.value @look hide
+    math = math_8 - capture_attribute.value @look hide
+    boolean_math = compare_2 and group.tip_selection @look hide
+    boolean_math_2 = compare and group_2.root_selection @look hide
     vector_math_2 = vector_math * math_5 * boolean_math_2
     vector_math_3 = group.tip_direction * math * boolean_math
-    math_2 = max(math_5, 0.0) @ hide
-    math_3 = min(math_8, capture_attribute.value) @ hide
-  }
+    math_2 = max(math_5, 0.0) @look hide
+    math_3 = min(math_8, capture_attribute.value) @look hide
+  } @frame title: "Extrapolation", continues
   sample_curve = SampleCurve[LENGTH](
     capture_attribute.geometry,
     length: Mix(
@@ -207,10 +194,8 @@ geometry(show_modifier_manage_panel: false) graph "Trim Hair Curves"(
       a: math_2,
       b: math_3),
     curve_index: curve_of_point.curve_index)
-  "Reposition Points for Trimmed Curves" {
-    group_3 = capture_attribute.geometry
-      |> SetPosition(offset: sample_curve.position - vector_math_2 + vector_math_3 - Position())
-      |> redistribute_curve_points()
-  }
+  group_3 = capture_attribute.geometry
+    |> SetPosition(offset: sample_curve.position - vector_math_2 + vector_math_3 - Position())
+    |> redistribute_curve_points() @frame title: "Reposition Points for Trimmed Curves"
   return get_geometry_component.geometry + (scale_uniform ? set_position : group_3)
 }

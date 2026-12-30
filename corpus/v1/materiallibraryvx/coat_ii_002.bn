@@ -28,7 +28,5 @@ shader graph "Coat II.002"(
           b: edge_roughness)),
       normal: Normal))
   emission = Emission(color: mix)
-  "bwide.wordpress.com" {
-    return (Shader: mix_shader, Control: emission)
-  }
+  return (Shader: mix_shader, Control: emission) @frame title: "bwide.wordpress.com"
 }

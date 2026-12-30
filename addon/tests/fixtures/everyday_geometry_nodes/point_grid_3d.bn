@@ -13,23 +13,25 @@ geometry graph "Point Grid 3D"(
     Radius: Float(subtype: DISTANCE) = 0.01 in 0.0..,
     "Center Cell": Bool
 ) -> (Points: Geometry, UVW: Vector, "XYZ Index": Vector) {
-  position = Position() @ hide
-  vector_math = position + (center_cell ? (0.5, 0.5, 0.5) : (0.0, 0.0, 0.0)) @ hide
-  vector_math_2 = Increment * vector_math @ hide
-  index = Index() @ hide
-  combine_xyz_3 = CombineXYZ(z: index) @ hide
+  position = Position() @look hide
+  vector_math = position + (center_cell ? (0.5, 0.5, 0.5) : (0.0, 0.0, 0.0)) @look hide
+  vector_math_2 = Increment * vector_math @look hide
+  index = Index() @look hide
+  combine_xyz_3 = CombineXYZ(z: index) @look hide
   duplicate_elements = Points(count: z_amount, position: combine_xyz_3, radius: Radius)
     |> DuplicateElements(amount: y_amount)
-  combine_xyz = CombineXYZ(y: duplicate_elements.duplicate_index) @ hide
-  set_position = SetPosition(duplicate_elements.geometry, offset: combine_xyz) @ hide
+  combine_xyz = CombineXYZ(y: duplicate_elements.duplicate_index) @look hide
+  set_position = SetPosition(duplicate_elements.geometry, offset: combine_xyz) @look hide
   duplicate_elements_2 = DuplicateElements(set_position, amount: x_amount)
-  combine_xyz_2 = CombineXYZ(x: duplicate_elements_2.duplicate_index) @ hide
-  set_position_2 = SetPosition(duplicate_elements_2.geometry, offset: combine_xyz_2) @ hide
-  position_2 = Position() @ hide
-  combine_xyz_4 = CombineXYZ(x: x_amount, y: y_amount, z: z_amount) @ hide
-  capture_attribute_2 = CaptureAttribute(set_position_2, Value: position_2) @ hide
-  vector_math_3 = capture_attribute_2.value / combine_xyz_4 @ hide
-  capture_attribute = CaptureAttribute(capture_attribute_2.geometry, Value: vector_math_3) @ hide
+  combine_xyz_2 = CombineXYZ(x: duplicate_elements_2.duplicate_index) @look hide
+  set_position_2 = SetPosition(duplicate_elements_2.geometry, offset: combine_xyz_2) @look hide
+  position_2 = Position() @look hide
+  combine_xyz_4 = CombineXYZ(x: x_amount, y: y_amount, z: z_amount) @look hide
+  capture_attribute_2 = CaptureAttribute(set_position_2, Value: position_2) @look hide
+  vector_math_3 = capture_attribute_2.value / combine_xyz_4 @look hide
+  capture_attribute = CaptureAttribute(
+    capture_attribute_2.geometry,
+    Value: vector_math_3) @look hide
   return (
     Points: SetPosition(capture_attribute.geometry, position: vector_math_2),
     UVW: capture_attribute.value,

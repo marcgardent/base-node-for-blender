@@ -8,7 +8,7 @@ geometry(is_modifier: false, show_modifier_manage_panel: false) graph "Set Attac
       default_attribute_name: "UVMap",
       structure_type: FIELD) = (0.0, 0.0)
 ) -> Geometry {
-  "Set provided attachment surface directly" {
+  {
     get_geometry_bundle = GetGeometryBundle(Geometry, remove: true)
     set_geometry_bundle = SetGeometryBundle(
       get_geometry_bundle.geometry,
@@ -25,8 +25,8 @@ geometry(is_modifier: false, show_modifier_manage_panel: false) graph "Set Attac
           remove: true).bundle,
         path: "surface_uv_map_name",
         remove: true).bundle)
-  }
-  "Take attachment surface from object" {
+  } @frame title: "Set provided attachment surface directly"
+  {
     get_geometry_bundle_2 = GetGeometryBundle(Geometry, remove: true)
     set_geometry_bundle_2 = SetGeometryBundle(
       get_geometry_bundle_2.geometry,
@@ -43,6 +43,6 @@ geometry(is_modifier: false, show_modifier_manage_panel: false) graph "Set Attac
           remove: true).bundle,
         path: "surface_uv_map_name",
         remove: true).bundle)
-  }
+  } @frame title: "Take attachment surface from object"
   return MenuSwitch(menu: Mode, Object: set_geometry_bundle_2, Geometry: set_geometry_bundle).output
 }

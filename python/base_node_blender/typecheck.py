@@ -341,7 +341,7 @@ class GraphChecker:
         return f"{where} expects {sock.type}, receives a String ({const.label}): {hint}"
 
     def look(self, node, look):
-        """`@ "Label" #color hide mute`: the Blender properties of how a node is shown."""
+        """`@look label: "Label", color: teal, hide, mute`: the Blender properties of how a node is shown."""
         if look is None:
             return
         if look.label is not None:

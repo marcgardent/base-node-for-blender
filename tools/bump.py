@@ -65,7 +65,8 @@ PLACES = [
     ("site/index.html", r"<span>\(\.bn\) v{V}</span>", "semver", EACH),
     ("site/*.html", r"<span>\(\.bn\) v{V}</span>", "semver", ANY),
     ("README.md", r"dist/base_node-{V}\.zip", "semver", EACH),
-    ("spec/blender.md", r"\b\w+@{V}", "semver", EACH),
+    # A module's version, not that of the tool that wrote a text: `math@1.1.0`, `// @written blade@0.105.0`
+    ("spec/blender.md", r"\b(?!blender@|blade@)\w+@{V}", "semver", EACH),
     ("spec/blender.md", r"Python: base-node-blender {V} ", "pep440", EACH),
     ("spec/blender.md", r"Rust:   base-node-blender {V} ", "semver", EACH),
     ("spec/blender.md", r"Blender Extension: {V} ", "semver", EACH),

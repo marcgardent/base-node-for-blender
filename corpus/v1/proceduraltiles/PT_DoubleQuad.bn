@@ -19,7 +19,7 @@ shader graph PT_DoubleQuad(
   vector_math_3 = CombineXYZ(x: math_3 ? math_6 : math_5, y: math_4 ? math_6 : math_5)
     + floor(vector_math)
   vector_math_4 = vector_math_3 / Scale
-  vector_math_5 = vector_math_3 + (1000.0, 1000.0, 0.0) @ hide
+  vector_math_5 = vector_math_3 + (1000.0, 1000.0, 0.0) @look hide
   return (
     Position: vector_math_4,
     UV: Vector - vector_math_4,

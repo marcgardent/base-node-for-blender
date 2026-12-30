@@ -123,5 +123,6 @@ def test_a_zone_takes_its_body_after_an_arrow(schema):
     assert errors(framed, schema)[0] == "t.bn:2:7  unknown node 'repeat' in a geometry tree"
     # A frame with no title after a call of any other name is what it was
     framed = graph("  a = sin(t)\n  {\n    b = a * 2.0\n  }\n  return b")
-    assert to_source(parse(framed)) == framed
-    assert len(compile_one(framed, schema).frames) == 1
+    printed = graph("  a = sin(t)\n  b = a * 2.0 @frame\n  return b")
+    assert to_source(parse(framed)) == to_source(parse(printed)) == printed
+    assert len(compile_one(framed, schema).frames) == len(compile_one(printed, schema).frames) == 1

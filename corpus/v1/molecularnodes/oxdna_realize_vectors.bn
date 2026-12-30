@@ -56,20 +56,20 @@ geometry(is_modifier: false) graph "oxDNA Realize Vectors"(
 ) -> Geometry {
   value = 0.15
   group = oxdna_vectors()
-  "Store attribute_ID on edge verts: 0=bbone, 1=base vec, 2=normal" {
+  {
     string = "attribute_ID"
     string_2 = "attribute_ID"
-  }
-  "Transfer all attrib to new verts to retain thru Merge by Dist" {
+  } @frame title: "Store attribute_ID on edge verts: 0=bbone, 1=base vec, 2=normal"
+  {
     integer = 0
     string_3 = "position,attribute_ID"
-  }
+  } @frame title: "Transfer all attrib to new verts to retain thru Merge by Dist"
   foreach_output = foreach(
     Atoms,
     Position: Position(),
     base_vector: group.base_vector,
     base_normal: group.base_normal) -> {
-    "Create edges pointing along base and normal vectors" {
+    {
       mesh_line = MeshLine[END_POINTS](
         count: 2,
         start_location: Position,
@@ -78,8 +78,8 @@ geometry(is_modifier: false) graph "oxDNA Realize Vectors"(
         count: 2,
         start_location: Position,
         offset: Position + base_normal * value)
-    }
-    "Store attribute_ID on edge verts: 0=bbone, 1=base vec, 2=normal" .. {
+    } @frame title: "Create edges pointing along base and normal vectors"
+    {
       sample_nearest = SampleNearest(mesh_line, sample_position: Position)
       store_named_attribute = mesh_line
         |> StoreNamedAttribute[INT](selection: Index() == sample_nearest, name: string)
@@ -91,18 +91,18 @@ geometry(is_modifier: false) graph "oxDNA Realize Vectors"(
           selection: Index() != sample_nearest_2,
           name: string_2,
           value: 2)
-    }
+    } @frame title: "Store attribute_ID on edge verts: 0=bbone, 1=base vec, 2=normal", continues
     join_geometry = store_named_attribute_2 + store_named_attribute
-    "Transfer all attrib to new verts to retain thru Merge by Dist" .. {
-      transfer_attributes = TransferAttributes(
-        join_geometry,
-        target_point_id: integer,
-        source: element,
-        source_point_id: integer,
-        pattern_mode: Exact,
-        attribute_names: SplitString(string: string_3, separator: ","),
-        exclude_names: true)
-    }
+    transfer_attributes = TransferAttributes(
+      join_geometry,
+      target_point_id: integer,
+      source: element,
+      source_point_id: integer,
+      pattern_mode: Exact,
+      attribute_names: SplitString(string: string_3, separator: ","),
+      exclude_names: true) @frame(
+      title: "Transfer all attrib to new verts to retain thru Merge by Dist",
+      continues)
     return (Geometry: transfer_attributes.target)
   }
   string_4 = "attribute_ID"

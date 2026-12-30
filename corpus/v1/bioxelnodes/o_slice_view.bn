@@ -17,27 +17,27 @@ geometry graph "O Slice"(
     Position: Float(subtype: FACTOR) = 0.5 in 0.0..1.0,
     Space: Float = 2.0 in 1.0..5.0
 ) -> ("Slice Mesh": Geometry) {
-  vector_math = Shape * 0.5 @ hide
-  separate_xyz = SeparateXYZ(vector: Math[DIVIDE](Value: Shape, Value_001: Space)) @ hide
+  vector_math = Shape * 0.5 @look hide
+  separate_xyz = SeparateXYZ(vector: Math[DIVIDE](Value: Shape, Value_001: Space)) @look hide
   cube = Cube(
     size: Shape,
     vertices_x: separate_xyz.x,
     vertices_y: separate_xyz.y,
-    vertices_z: separate_xyz.z) @ hide
-  math = Shape.x * Position @ hide
-  combine_xyz = CombineXYZ(x: math) @ hide
-  math_2 = Shape.y * Position @ hide
-  combine_xyz_2 = CombineXYZ(y: math_2) @ hide
-  math_3 = Shape.z * Position @ hide
-  combine_xyz_3 = CombineXYZ(z: math_3) @ hide
-  group = normal_selection(direction: (-1.0, 0.0, 0.0)) @ hide
-  group_2 = normal_selection(direction: (0.0, -1.0, 0.0)) @ hide
-  group_3 = normal_selection(direction: (0.0, 0.0, -1.0)) @ hide
+    vertices_z: separate_xyz.z) @look hide
+  math = Shape.x * Position @look hide
+  combine_xyz = CombineXYZ(x: math) @look hide
+  math_2 = Shape.y * Position @look hide
+  combine_xyz_2 = CombineXYZ(y: math_2) @look hide
+  math_3 = Shape.z * Position @look hide
+  combine_xyz_3 = CombineXYZ(z: math_3) @look hide
+  group = normal_selection(direction: (-1.0, 0.0, 0.0)) @look hide
+  group_2 = normal_selection(direction: (0.0, -1.0, 0.0)) @look hide
+  group_3 = normal_selection(direction: (0.0, 0.0, -1.0)) @look hide
   transform_geometry = cube.mesh
     |> SeparateGeometry[FACE](selection: IndexSwitch(Index, group, group_2, group_3)).selection
     |> TransformGeometry(
       translation: vector_math
-        + IndexSwitch(Index, combine_xyz, combine_xyz_2, combine_xyz_3)) @ hide
+        + IndexSwitch(Index, combine_xyz, combine_xyz_2, combine_xyz_3)) @look hide
   return ("Slice Mesh": transform_geometry)
 }
 
@@ -76,19 +76,19 @@ geometry graph "O Slice View"(
   map_range = MapRange(
     value: separate_bundle.data,
     from_min: separate_bundle.min,
-    from_max: separate_bundle.max) @ hide
-  map_range_2 = MapRange(value: map_range, from_min: from_min, from_max: from_max) @ hide
-  menu_switch_2 = MenuSwitch(menu: menu_menu, X: 0, Y: 1, Z: 2) @ hide
+    from_max: separate_bundle.max) @look hide
+  map_range_2 = MapRange(value: map_range, from_min: from_min, from_max: from_max) @look hide
+  menu_switch_2 = MenuSwitch(menu: menu_menu, X: 0, Y: 1, Z: 2) @look hide
   group = o_slice(
     index: menu_switch_2.output,
     shape: separate_bundle.shape,
     position: Position,
-    space: Space) @ hide
+    space: Space) @look hide
   group_2 = o_slice(
     index: menu_switch_2.output,
     shape: separate_bundle_2.shape,
     position: Position,
-    space: Space) @ hide
+    space: Space) @look hide
   separate_bundle_3 = SeparateBundle[define_signature: true](
     Color) -> (
     Data: Vector(structure_type: GRID),
@@ -107,17 +107,17 @@ geometry graph "O Slice View"(
     index: menu_switch_2.output,
     shape: separate_bundle_3.shape,
     position: Position,
-    space: Space) @ hide
+    space: Space) @look hide
   group_4 = Group()
-  cube = Cube(size: separate_bundle.shape) @ hide
-  cube_2 = Cube(size: separate_bundle_2.shape) @ hide
-  cube_3 = Cube(size: separate_bundle_3.shape) @ hide
-  vector_math = separate_bundle.shape * 0.5 @ hide
-  transform_geometry = TransformGeometry(cube.mesh, translation: vector_math) @ hide
-  vector_math_2 = separate_bundle_2.shape * 0.5 @ hide
-  transform_geometry_2 = TransformGeometry(cube_2.mesh, translation: vector_math_2) @ hide
-  vector_math_3 = separate_bundle_3.shape * 0.5 @ hide
-  transform_geometry_3 = TransformGeometry(cube_3.mesh, translation: vector_math_3) @ hide
+  cube = Cube(size: separate_bundle.shape) @look hide
+  cube_2 = Cube(size: separate_bundle_2.shape) @look hide
+  cube_3 = Cube(size: separate_bundle_3.shape) @look hide
+  vector_math = separate_bundle.shape * 0.5 @look hide
+  transform_geometry = TransformGeometry(cube.mesh, translation: vector_math) @look hide
+  vector_math_2 = separate_bundle_2.shape * 0.5 @look hide
+  transform_geometry_2 = TransformGeometry(cube_2.mesh, translation: vector_math_2) @look hide
+  vector_math_3 = separate_bundle_3.shape * 0.5 @look hide
+  transform_geometry_3 = TransformGeometry(cube_3.mesh, translation: vector_math_3) @look hide
   index_switch = IndexSwitch(
     menu_switch.output,
     TransformGeometry(transform_geometry, mode: Matrix, transform: grid_info.transform),

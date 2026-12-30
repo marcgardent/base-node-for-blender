@@ -19,12 +19,8 @@ geometry graph "Smooth Geometry"(
         a: blur_attribute,
         b: (blur_attribute + EvaluateOnDomain[FACE, FLOAT_VECTOR](value: position)) * 0.5))
   }
-  {
-    separate_components = SeparateComponents(Geometry)
-  }
-  {
-    separate_components_2 = SeparateComponents(Geometry)
-  }
+  separate_components = SeparateComponents(Geometry) @frame
+  separate_components_2 = SeparateComponents(Geometry) @frame
   {
     capture_attribute_2 = CaptureAttribute(
       separate_components_2.curve,
@@ -39,14 +35,10 @@ geometry graph "Smooth Geometry"(
       |> SetSplineType[BEZIER]()
       |> SetHandleType()
   }
-  {
-    set_position = SetPosition(separate_components_2.mesh, selection: Selection, position: mix)
-  }
-  {
-    join_geometry = set_position
-      + set_handle_type
-      + separate_components.point_cloud
-      + separate_components.volume
-  }
+  set_position = SetPosition(separate_components_2.mesh, selection: Selection, position: mix) @frame
+  join_geometry = set_position
+    + set_handle_type
+    + separate_components.point_cloud
+    + separate_components.volume @frame
   return join_geometry
 }

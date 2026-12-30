@@ -1,5 +1,5 @@
 geometry graph "i32 mBeB"() -> (mBits: Int, eBias: Int) {
-  mBits = 32 @ "mBits" #83314a
-  eBias = 65536 @ "eBias" #83314a
+  mBits = 32 @look label: "mBits", color: #83314a
+  eBias = 65536 @look label: "eBias", color: #83314a
   return (mBits: mBits, eBias: eBias)
 }

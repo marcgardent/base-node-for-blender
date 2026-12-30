@@ -21,9 +21,7 @@ shader graph "Paper.002"(
         a: DiffuseBSDF(color: color_back, normal: Normal),
         b: TranslucentBSDF(color: color_back, normal: Normal))),
     b: GlossyBSDF[BECKMANN](color: Gloss, roughness: pow(gloss_roughness, 0.5), normal: Normal))
-  "bwide.wordpress.com" {
-    return mix_shader
-  }
+  return mix_shader @frame title: "bwide.wordpress.com"
 }
 
 shader(material: true) graph "Double  Sided"() -> (surface: Shader) {

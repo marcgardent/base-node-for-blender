@@ -33,11 +33,9 @@ geometry(is_modifier: false) graph "Attachment Info"(
 ) {
   named_attribute = NamedAttribute[FLOAT_VECTOR](name: "surface_normal")
   group = get_attachment_surface(hair_curves)
-  "Smooth Normals" {
-    capture_attribute = CaptureAttribute(
-      group.surface_geometry,
-      Value: Normal[legacy_corner_normals: true]().normal) @ hide
-  }
+  capture_attribute = CaptureAttribute(
+    group.surface_geometry,
+    Value: Normal[legacy_corner_normals: true]().normal) @look hide @frame title: "Smooth Normals"
   sample_uvsurface = SampleUVSurface[FLOAT_VECTOR](
     capture_attribute.geometry,
     value: capture_attribute.value,
@@ -45,7 +43,7 @@ geometry(is_modifier: false) graph "Attachment Info"(
     sample_uv: NamedAttribute[FLOAT_VECTOR](name: "surface_uv_coordinate").attribute)
   switch = Switch[GEOMETRY](
     switch: Warning[WARNING](show: not group.exists, message: "Missing hair surface geometry."),
-    false_: group.surface_geometry) @ hide
+    false_: group.surface_geometry) @look hide
   return (
     "Surface Geometry": switch,
     "Surface Exists": group.exists,

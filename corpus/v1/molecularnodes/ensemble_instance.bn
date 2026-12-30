@@ -123,7 +123,7 @@ geometry(is_modifier: false) graph "Ensemble Instance"(
 ) -> (Instances: Geometry) {
   menu_switch = MenuSwitch(menu: selection_type, Simple: 0, Precise: 1)
   boolean_math = Selection and RandomValue[BOOLEAN](probability: Fraction)
-  "Simple Selection" {
+  {
     separate_geometry = IndexSwitch(
         menu_switch.output,
         SeparateGeometry(Points, selection: boolean_math).selection,
@@ -139,11 +139,11 @@ geometry(is_modifier: false) graph "Ensemble Instance"(
       |> MeshToPoints(radius: point_radius)
       |> SetMaterial(material: point_material)
     join_geometry = set_material + instance_on_points
-  }
-  "Precise Selection" {
+  } @frame title: "Simple Selection"
+  {
     group = slice_edge_instances(instance_on_points, selection: Selection)
     join_geometry_2 = group.instances
       + SetMaterial(group.realized_points + set_material, material: point_material)
-  }
+  } @frame title: "Precise Selection"
   return (Instances: IndexSwitch(menu_switch.output, join_geometry, join_geometry_2))
 }
