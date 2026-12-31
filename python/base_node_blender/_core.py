@@ -22,3 +22,7 @@ else:
     from base_node.names import RESERVED, goes_on_name, is_bare, is_word, key, snake, starts_name
     from base_node.parser import WORDS
     from base_node.lexer import string_literal
+
+# The code of an error of the checker: what the text says and Blender's nodes cannot be. A program
+# tells the errors of this library apart by their code, never by their message
+CHECK = "blender.check"

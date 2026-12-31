@@ -1300,7 +1300,7 @@ mod tests {
     use super::*;
 
     fn build(src: &str) -> Vec<Tree> {
-        trees(&base_node::parse(src, "t.bn").expect("parses"))
+        trees(&base_node::parse(src, "t.bn", base_node::ReadOptions::default()).expect("parses"))
     }
 
     fn titles(t: &Tree) -> Vec<&str> {

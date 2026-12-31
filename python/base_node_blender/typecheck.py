@@ -9,7 +9,7 @@ from . import ir, sugar, zones
 from .lints import deprecation
 from .interface import BARE_NAMES, InterfaceChecker
 from .node_settings import SettingsChecker, type_setting
-from ._core import Diagnostic, ast, colors, printer
+from ._core import CHECK, Diagnostic, ast, colors, printer
 from .values import Const, Empty, Lit, Out, Sym, Typed, Zone
 from .schema import (CLOSURE_INPUT, CLOSURE_OUTPUT, CLOSURE_TO_LIST, COMBINE_BUNDLE, DATABLOCKS, DEPRECATED, EVALUATE_CLOSURE, FIELD_TYPES, IMPLICIT,
                      ITEM_NODES, ITEM_TYPES, NO_DEFAULT, NO_VALUE, SEPARATE_BUNDLE, SIGNATURE_NODES, STRICT,
@@ -19,8 +19,8 @@ from .schema import (CLOSURE_INPUT, CLOSURE_OUTPUT, CLOSURE_TO_LIST, COMBINE_BUN
 
 # The type of what a node of each kind of tree works on, given first and unnamed when linked: the pipe's
 SUBJECTS = {"geometry": "Geometry", "compositor": "Color"}
-# In the error of a value by position that goes by name: an editor offers to write the name
-BY_NAME = "write it by name"
+# The code of the error of a value by position that goes by name: an editor offers to write the name
+BY_NAME = "blender.input-by-name"
 
 GROUP_NODES = {
     "geometry": "GeometryNodeGroup",
@@ -128,8 +128,8 @@ class GraphChecker:
         self.interface = InterfaceChecker(graph, self.error, self.eval, variant)
         self.node_settings = SettingsChecker(self.error, self.eval, lambda name: name in self.env, self.type_args)
 
-    def error(self, at, message):
-        self.diags.append(Diagnostic(self.filename, at.line, at.col, message))
+    def error(self, at, message, code=CHECK):
+        self.diags.append(Diagnostic(self.filename, at.line, at.col, message, code=code))
 
     def group_name(self, g):
         """The node group a graph of the text or of a module is built into: see Modules.name_groups."""
@@ -1422,8 +1422,8 @@ class GraphChecker:
             head = f"{c.name}[…]"
         before = "…, " if k else ""
         after = ", …" if k + 1 < count or any(a.name is not None for a in c.args) else ""
-        self.error(arg or value, f"{c.name}: input {i + 1} is '{name}'; {BY_NAME}, "
-                          f"{head}({before}{printer.label(name)}: {shown}{after})")
+        self.error(arg or value, f"{c.name}: input {i + 1} is '{name}'; write it by name, "
+                          f"{head}({before}{printer.label(name)}: {shown}{after})", BY_NAME)
 
     def tuple_type(self, spec, node, positional, named):
         """A tuple only fits a Vector or a Color: when one would reach a number input of a node

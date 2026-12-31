@@ -18,8 +18,8 @@ use std::collections::{HashMap, HashSet};
 use serde::Serialize;
 
 use base_node::ast::{flatten, key, AssignValue, Expr, File, Graph, ReturnValue, Stmt};
-use base_node::header::{read_head_by, unquote, unquoted, Directive};
-use base_node::{parse, BnError, Diagnostic, Written};
+use base_node::header::{read_head, unquote, unquoted, Directive};
+use base_node::{parse, BnError, Diagnostic, ReadOptions, Written};
 
 use crate::parts::children;
 use crate::targets::promise_refusal;
@@ -161,7 +161,7 @@ fn calls_of(e: &Expr, out: &mut HashSet<String>) {
 /// graph allows, a graph named that is not one of the file or not of its shape; a syntax error
 /// is the parser's.
 pub fn header(source: &str, filename: &str) -> Result<Header, BnError> {
-    let file = parse(source, filename)?;
+    let file = parse(source, filename, ReadOptions::default())?;
     header_of(source, filename, &file)
 }
 
@@ -172,11 +172,12 @@ struct Errors<'a> {
 }
 
 impl Errors<'_> {
-    fn at(&mut self, line: usize, col: usize, message: String) {
+    fn at(&mut self, name: &str, line: usize, col: usize, message: String) {
         self.diagnostics.push(Diagnostic {
             filename: self.filename.to_owned(),
             line,
             col,
+            code: format!("@{name}"),
             message,
         });
     }
@@ -207,7 +208,7 @@ fn pick_graph(
             "@{kind} {}: a graph's name, quoted, or a bare identifier",
             d.value
         );
-        errors.at(d.line, d.col, message);
+        errors.at(kind, d.line, d.col, message);
         return None;
     };
     let graph = if file.graphs.iter().any(|g| g.name == name) {
@@ -221,11 +222,11 @@ fn pick_graph(
     };
     let Some(graph) = graph else {
         let message = format!("@{kind} '{name}': no graph of that name in this file");
-        errors.at(d.line, d.col, message);
+        errors.at(kind, d.line, d.col, message);
         return None;
     };
     if !candidates.contains(&graph) {
-        errors.at(d.line, d.col, format!("@{kind} '{name}': {shape}"));
+        errors.at(kind, d.line, d.col, format!("@{kind} '{name}': {shape}"));
         return None;
     }
     Some(graph)
@@ -241,7 +242,7 @@ fn read_mesh(errors: &mut Errors, directive: Option<&Directive>, default: String
         return mesh;
     }
     let message = format!("@mesh '{}': one of {}", d.value, MESHES.join(", "));
-    errors.at(d.line, d.col, message);
+    errors.at("mesh", d.line, d.col, message);
     default
 }
 
@@ -288,7 +289,7 @@ fn read_blender(
         Some(why) => {
             let at = d.value.chars().position(|c| c == '@').unwrap_or(0) + 1;
             let message = format!("@written '{HOST}@{}': {why}", w.version);
-            errors.at(d.line, d.col + at, message);
+            errors.at("written", d.line, d.col + at, message);
             None
         }
     }
@@ -305,7 +306,7 @@ fn offered_words<'d>(errors: &mut Errors, d: &'d Directive) -> Vec<&'d str> {
         at += part.chars().count() + 1;
         if !OFFERS.contains(&word) {
             let message = format!("@offer '{word}': one of {}", OFFERS.join(", "));
-            errors.at(d.line, where_, message);
+            errors.at("offer", d.line, where_, message);
         } else if !offered.contains(&word) {
             offered.push(word);
         }
@@ -356,7 +357,7 @@ fn written_offer(
         }
     }
     for message in missing {
-        errors.at(d.line, d.col, message);
+        errors.at("offer", d.line, d.col, message);
     }
     OFFERS
         .iter()
@@ -381,7 +382,12 @@ fn inferred_offer(h: &Header, example: &Option<String>, modifier: &Option<String
 
 /// The checked header of a source whose syntax tree `file` the caller has already.
 pub fn header_of(source: &str, filename: &str, file: &File) -> Result<Header, BnError> {
-    let head = read_head_by(source, filename, &promise_refusal, &KNOWN);
+    let options = ReadOptions {
+        refuse: Some(&promise_refusal),
+        extra: &KNOWN,
+        ..Default::default()
+    };
+    let head = read_head(source, filename, options);
     let core = head.header.clone();
     let mut h = Header {
         module: core.module,

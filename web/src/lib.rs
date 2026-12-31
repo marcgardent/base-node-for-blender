@@ -58,7 +58,7 @@ struct GraphView {
 
 fn view(source: &str) -> View {
     let code = code::highlight(source);
-    match base_node::parse(source, "view.bn") {
+    match base_node::parse(source, "view.bn", base_node::ReadOptions::default()) {
         Ok(file) => {
             let backends = backends::backends(&file);
             let mut trees = graph::trees(&file);
@@ -113,7 +113,7 @@ struct FileView {
 }
 
 fn file_view(source: &str) -> FileView {
-    match base_node::parse(source, "view.bn") {
+    match base_node::parse(source, "view.bn", base_node::ReadOptions::default()) {
         Ok(file) => FileView {
             error: None,
             drop: Some(drop_of(source, &file, &backends::backends(&file))),

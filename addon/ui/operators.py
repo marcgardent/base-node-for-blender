@@ -345,7 +345,7 @@ class BASE_NODE_OT_import(bpy.types.Operator, ImportHelper):
                     built.update((id(t), t) for t in actions.import_file(path, warnings))
                     errors.pop(name, None)
                     warned.pop(name, None)
-                    if any(d.message.startswith(MISSING) for d in warnings):
+                    if any(d.code == MISSING for d in warnings):
                         failing.append(name)
                         warned[name] = warnings
                 except BnError as e:

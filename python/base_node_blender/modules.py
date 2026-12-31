@@ -4,10 +4,10 @@ tree and every type a call needs."""
 import copy
 import dataclasses
 import itertools
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from . import records, sugar
-from ._core import BnError, Diagnostic, ast, parse
+from ._core import CHECK, BnError, Diagnostic, ast, parse
 from .hints import short_list
 from .lints import deprecated_calls, member_names, precision_warnings, unreturned_warnings
 from .schema import TYPES, is_material, key
@@ -126,13 +126,13 @@ class Modules:
         # Graphs are called by their key: "Smooth by Angle" is called as smooth_by_angle(...)
         for g in file.graphs:
             if key(g.name) in by_name:
-                diags.append(Diagnostic(filename, g.line, g.col, f"graph '{key(g.name)}' defined twice"))
+                diags.append(Diagnostic(filename, g.line, g.col, f"graph '{key(g.name)}' defined twice", code=CHECK))
             elif key(g.name) in imported:
                 diags.append(Diagnostic(filename, g.line, g.col, f"'{key(g.name)}' is defined here and imported from "
-                                                                 f"{imported[key(g.name)][1].name}"))
+                                                                 f"{imported[key(g.name)][1].name}", code=CHECK))
             elif key(g.name) in sugar.FUNCS:
                 # It would take every call of the function in the file, and of the files that use it
-                diags.append(Diagnostic(filename, g.line, g.col, function_name(key(g.name))))
+                diags.append(Diagnostic(filename, g.line, g.col, function_name(key(g.name)), code=CHECK))
             by_name[key(g.name)] = g
         callable_ = {k: g for k, (g, _u) in imported.items()} | by_name
         # A module that failed would make every call to it an unknown node too
@@ -189,7 +189,7 @@ class Modules:
         keys = {p.key for p in g.params} | {o.key for o in g.outputs}
         for t in g.type_params:
             def error(message):
-                diags.append(Diagnostic(filename, t.line, t.col, message))
+                diags.append(Diagnostic(filename, t.line, t.col, message, code=CHECK))
             if t.name in TYPES:
                 error(f"'{t.name}' is a type: name a type parameter otherwise, such as T")
                 ok = False
@@ -229,7 +229,7 @@ class Modules:
                         written.add(at)
                         diags.append(d)
                 else:
-                    diags.append(Diagnostic(d.file, d.line, d.col, f"{shown(key(g.name), types)}: {d.message}"))
+                    diags.append(replace(d, message=f"{shown(key(g.name), types)}: {d.message}"))
 
     def variant(self, callee, kind, types=()):
         """(ir.Graph, diagnostics) of a module's graph built for a tree of `kind` and, for a template,
@@ -249,7 +249,7 @@ class Modules:
             # Being built: a call of the same graph inside it is a recursion
             self.variants[at] = (None, [Diagnostic(filename, callee.line, callee.col,
                                                    f"recursive call: '{shown(key(callee.name), types)}' "
-                                                   "calls itself")])
+                                                   "calls itself", code=CHECK)])
             mapping = dict(zip((t.name for t in callee.type_params), types))
             g = specialize(callee, mapping)
             g.kind = kind
@@ -258,7 +258,7 @@ class Modules:
                                    type_args=mapping, variant=kind != callee.kind)
             made = checker.run()
             if made is None or diags:
-                self.variants[at] = (None, diags or [Diagnostic(filename, callee.line, callee.col, "not built")])
+                self.variants[at] = (None, diags or [Diagnostic(filename, callee.line, callee.col, "not built", code=CHECK)])
             else:
                 group = self.group_name(callee)
                 made.name = instance_name(group, types) if types else group
@@ -294,7 +294,7 @@ class Modules:
         names = set()
         for u in file.uses:
             def error(message):
-                diags.append(Diagnostic(filename, u.line, u.col, message))
+                diags.append(Diagnostic(filename, u.line, u.col, message, code=CHECK))
             if u.name in names:
                 error(f"module '{u.name}' imported twice: only one use per module")
                 continue
@@ -395,7 +395,7 @@ def check_graphs(graphs, by_name, callable_, schema, filename, diags, unsure=Fal
             return
         if state.get(name) == "open":
             g = by_name[via]
-            diags.append(Diagnostic(filename, g.line, g.col, f"recursive call: '{via}' calls '{name}'"))
+            diags.append(Diagnostic(filename, g.line, g.col, f"recursive call: '{via}' calls '{name}'", code=CHECK))
             return
         state[name] = "open"
         for callee in calls.get(name, ()):

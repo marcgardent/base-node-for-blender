@@ -120,7 +120,7 @@ class TEXT_PT_base_node(bpy.types.Panel):
                 row = box.row(align=True)
                 op = row.operator("base_node.goto", text=f"{d.line}:{d.col}  {d.message}", emboss=False)
                 op.line, op.col, op.message = d.line, d.col, str(d)
-                if BY_NAME in d.message:
+                if d.code == BY_NAME:
                     # The quick fix: the names of the inputs of that call
                     fix = row.operator("base_node.name_inputs", text="", icon="SORTALPHA")
                     fix.line, fix.col = d.line, d.col

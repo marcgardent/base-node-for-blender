@@ -3270,7 +3270,7 @@ def test_bnl_files():
     import tempfile
     from base_node.blender import bnl
     from base_node.host import build_source
-    from base_node.lang import format_source
+    from base_node.lang import Syntax, format_source
     from base_node.ui import actions
 
     src = ("geometry graph laid(geometry: Geometry, height: Float = 1.0) -> Geometry {\n"
@@ -3332,7 +3332,7 @@ def test_bnl_files():
         # A .bny shares the .bnl of its stem
         os.remove(os.path.join(tmp, "laid.bn"))
         with open(os.path.join(tmp, "laid.bny"), "w", encoding="utf-8") as out:
-            out.write(format_source(f.code, to="bny"))
+            out.write(format_source(f.code, to=Syntax.BNY))
         carried, = actions.import_file(os.path.join(tmp, "laid.bny"))
         check(carried)
         bpy.data.node_groups.remove(carried)
@@ -4794,7 +4794,7 @@ def test_the_editor_names_the_inputs():
     text.from_string(src)
     try:
         assert not actions.check_text(text)
-        said = [(d.line, d.col) for d in actions.DIAGNOSTICS[text.name] if BY_NAME in d.message]
+        said = [(d.line, d.col) for d in actions.DIAGNOSTICS[text.name] if d.code == BY_NAME]
         assert said == [(2, 26), (2, 29), (2, 36), (3, 25), (3, 28)], said
         # The quick fix of one error: its call alone, the layout kept
         assert actions.format_text(text, at=(3, 25))

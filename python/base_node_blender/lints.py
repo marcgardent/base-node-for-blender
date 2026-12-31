@@ -7,6 +7,9 @@ import struct
 from ._core import Diagnostic, ast
 from .schema import DEPRECATED, key
 
+# The code of the warnings of this file: the text builds, and something in it should change
+LINT = "blender.lint"
+
 
 def deprecation(g):
     """What an ast.Graph says of its leaving, `kind(deprecated: "use curl2") graph curl(…)`: None when
@@ -50,7 +53,7 @@ def deprecated_calls(graphs, callable_, filename="<text>"):
         for c in _calls(g.body):
             if c.name in marked:
                 said = f": {marked[c.name]}" if marked[c.name] else ""
-                out.append(Diagnostic(filename, c.line, c.col, f"'{c.name}' is deprecated{said}", "warning"))
+                out.append(Diagnostic(filename, c.line, c.col, f"'{c.name}' is deprecated{said}", "warning", code=LINT))
     return sorted(out, key=lambda d: (d.line, d.col))
 
 
@@ -107,7 +110,7 @@ def unreturned_warnings(file, filename="<text>"):
         return any(isinstance(s, ast.Return) or isinstance(s, ast.Frame) and returns(s.body) for s in body)
 
     return [Diagnostic(filename, g.line, g.col, f"no return in '{g.name}': its tree has no Group Output node, "
-                                                "its outputs give nothing", "warning")
+                                                "its outputs give nothing", "warning", code=LINT)
             for g in file.graphs if g.outputs and not returns(g.body)]
 
 
@@ -126,7 +129,7 @@ def precision_warnings(file, filename="<text>"):
             if not o.is_int and math.isfinite(o.value) and stored(o.value) != o.value:
                 out.append(Diagnostic(filename, o.line, o.col,
                                       f"precision lost: {o.value!r} is stored as {stored(o.value)!r} "
-                                      "(IEEE 754 single precision)", "warning"))
+                                      "(IEEE 754 single precision)", "warning", code=LINT))
         elif dataclasses.is_dataclass(o) and not isinstance(o, type):
             for f in dataclasses.fields(o):
                 walk(getattr(o, f.name))

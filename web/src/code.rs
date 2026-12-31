@@ -3,7 +3,8 @@
 //! numbers and colors, strings, comments. A text that does not tokenize
 //! is shown plain.
 
-use base_node::{tokenize, TokenKind};
+use base_node::ReadOptions;
+use base_node::{tokenize, Punct, TokenKind};
 
 use crate::svg::esc;
 
@@ -11,7 +12,7 @@ pub fn highlight(source: &str) -> String {
     let lines: Vec<Vec<char>> = source.lines().map(|l| l.chars().collect()).collect();
     let mut classes: Vec<Vec<Option<&'static str>>> =
         lines.iter().map(|l| vec![None; l.len()]).collect();
-    if let Ok(tokens) = tokenize(source, "view.bn", false) {
+    if let Ok(tokens) = tokenize(source, "view.bn", false, ReadOptions::default()) {
         let next_code = |i: usize| {
             tokens[i + 1..]
                 .iter()
@@ -25,7 +26,7 @@ pub fn highlight(source: &str) -> String {
                 TokenKind::Comment => Some("c"),
                 TokenKind::Ident => {
                     let next = next_code(i);
-                    if next.is_some_and(|n| n.is("(") || n.is("[")) {
+                    if next.is_some_and(|n| n.is(Punct::LParen) || n.is(Punct::LBracket)) {
                         Some("f")
                     } else if next.is_some_and(|n| n.text == "graph") {
                         Some("k")
@@ -36,7 +37,10 @@ pub fn highlight(source: &str) -> String {
                     }
                 }
                 TokenKind::Punct(_) => Some("p"),
-                TokenKind::Eof => None,
+                TokenKind::Newline
+                | TokenKind::Docstring
+                | TokenKind::BlockEnd
+                | TokenKind::Eof => None,
             };
             let Some(class) = class else { continue };
             // As many characters as it takes in the source: a string's quotes and escapes too.

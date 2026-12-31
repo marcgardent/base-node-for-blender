@@ -4,6 +4,7 @@
 //! `blender@5.3`, as python/tests/test_corpus.py checks in Python. Not in a packaged crate, which
 //! holds no corpus.
 
+use base_node::{ReadOptions, Syntax};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -37,10 +38,10 @@ fn every_corpus_text_parses_and_is_canonical() {
     for path in &files {
         let name = path.strip_prefix(v1).unwrap().to_str().unwrap();
         let src = fs::read_to_string(path).unwrap();
-        match parse(&src, name) {
+        match parse(&src, name, ReadOptions::default()) {
             Err(e) => wrong.push(format!("{name}: {e}")),
             Ok(file) if file.graphs.is_empty() => wrong.push(format!("{name}: no graph")),
-            Ok(_) => match format_source(&src, name) {
+            Ok(_) => match format_source(&src, name, ReadOptions::default(), Syntax::Bn) {
                 Err(e) => wrong.push(format!("{name}: formatting: {e}")),
                 Ok(printed) if printed != src => {
                     wrong.push(format!("{name}: the formatter prints it otherwise"))
@@ -70,7 +71,8 @@ fn every_corpus_text_fits_blender_5_3() {
     for path in &files {
         let name = path.strip_prefix(v1).unwrap().to_str().unwrap();
         let src = fs::read_to_string(path).unwrap();
-        let file = parse(&src, name).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let file =
+            parse(&src, name, ReadOptions::default()).unwrap_or_else(|e| panic!("{name}: {e}"));
         for issue in base_node_blender::check_target(&file, "blender@5.3").unwrap() {
             wrong.push(format!("{name}: {issue}"));
         }

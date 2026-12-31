@@ -32,7 +32,7 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass, field, fields, is_dataclass, replace
 
-from ._core import Diagnostic, ast, key, printer, to_source
+from ._core import CHECK, Diagnostic, ast, key, printer, to_source
 from .schema import ITEM_TYPES, TYPES
 
 # The attribute types of a table's columns, by the column's type
@@ -149,10 +149,10 @@ def lower(file, filename="<text>", diags=None, callables=None, imported=(), bund
     own = {}
     for t in file.types:
         if t.name in own:
-            diags.append(Diagnostic(filename, t.line, t.col, f"type '{t.name}' declared twice"))
+            diags.append(Diagnostic(filename, t.line, t.col, f"type '{t.name}' declared twice", code=CHECK))
         elif t.name in TYPES:
             diags.append(Diagnostic(filename, t.line, t.col, f"'{t.name}' is a type of Blender: name the "
-                                                             f"{_word(t)} otherwise"))
+                                                             f"{_word(t)} otherwise", code=CHECK))
         own[t.name] = t
     types.update(own)
     scope = _Types(types, filename, diags, bundles)
@@ -203,7 +203,7 @@ class _Types:
                        f"which this Blender has not ({shape.name}): Blender 5.2 and later have them")
 
     def error(self, at, message):
-        self.diags.append(Diagnostic(self.filename, at.line, at.col, message))
+        self.diags.append(Diagnostic(self.filename, at.line, at.col, message, code=CHECK))
 
     def find(self, name):
         """The declaration a name or a qualified name (`tick::Timer`) is, or None."""

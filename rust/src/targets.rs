@@ -1306,7 +1306,9 @@ impl<'a> Modules<'a> {
         let found = bridge_texts()
             .into_iter()
             .find(|(p, _)| p == path)
-            .and_then(|(_, text)| base_node::parse(text, path).ok())
+            .and_then(|(_, text)| {
+                base_node::parse(text, path, base_node::ReadOptions::default()).ok()
+            })
             .map(|m| Rc::new(self.lowered(&m, None)));
         self.bridges
             .borrow_mut()
@@ -1692,7 +1694,7 @@ fn pattern(text: &str) -> (&str, Vec<&str>) {
 /// The expression a pattern of a target writes, parsed.
 fn expression(text: &str) -> Option<Expr> {
     let src = format!("shader graph pattern() -> Float {{\n  return {text}\n}}\n");
-    let file = base_node::parse(&src, "<pattern>").ok()?;
+    let file = base_node::parse(&src, "<pattern>", base_node::ReadOptions::default()).ok()?;
     match file.graphs.first()?.body.last()? {
         Stmt::Return(r) => match &r.value {
             ReturnValue::Expr(e) => Some(e.clone()),
@@ -4015,6 +4017,7 @@ mod tests {
         let f = base_node::parse(
             "compositor graph g(image: Color) -> Color {\n  return Kuwahara(Cube(size: image))\n}\n",
             "t.bn",
+            base_node::ReadOptions::default(),
         )
         .unwrap();
         let said: Vec<(String, String)> = check_against(&f, &both, None)
@@ -4075,7 +4078,10 @@ mod tests {
         for (path, text) in BRIDGES {
             let on_disk = format!("{}/../targets/{path}", env!("CARGO_MANIFEST_DIR"));
             assert!(std::path::Path::new(&on_disk).is_file(), "{path}");
-            assert!(base_node::parse(text, path).is_ok(), "{path}");
+            assert!(
+                base_node::parse(text, path, base_node::ReadOptions::default()).is_ok(),
+                "{path}"
+            );
         }
     }
 

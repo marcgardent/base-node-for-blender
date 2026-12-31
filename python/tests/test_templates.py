@@ -2,7 +2,7 @@
 
 import pytest
 
-from base_node_blender import BnError, compile_source, format_source, parse
+from base_node_blender import BnError, Diagnostic, compile_source, format_source, modules, parse
 from base_node_blender.schema import NodeSpec, Prop
 from fake_schema import FakeSchema, S
 
@@ -346,3 +346,20 @@ def test_a_type_two_settings_have_a_value_for_is_named():
         "conv<Vector>: Convert: T is Vector, a value of from_type and of to_type; name it, Convert[from_type: T]"]
     named = module.replace("Convert[T]", "Convert[from_type: T]")
     assert compile_source(named, TwoTyped(), "conv.bn") == []
+
+
+def test_what_some_types_say_keeps_its_severity_and_code(monkeypatch):
+    run = modules.GraphChecker.run
+
+    def warning_for_vector(checker):
+        made = run(checker)
+        if checker.type_args.get("T") == "Vector":
+            checker.diags.append(Diagnostic("attrs.bn", 1, 1, "soon gone", "warning", "blender.lint"))
+        return made
+
+    monkeypatch.setattr(modules.GraphChecker, "run", warning_for_vector)
+    with pytest.raises(BnError) as err:
+        compile_source("geometry graph f<T: Float | Vector>(x: T) -> (y: T) {\n  return (y: x + x)\n}\n",
+                       Typed(), "attrs.bn")
+    said, = err.value.diagnostics
+    assert (said.message, said.severity, said.code) == ("f<Vector>: soon gone", "warning", "blender.lint")

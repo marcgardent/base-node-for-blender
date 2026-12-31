@@ -12,6 +12,14 @@ Versions below 1.0.0 are pre-releases: the text format can change between them.
 
 ### Add-on
 
+- Changed: each error and warning of the add-on and of the libraries has a `code`
+  ([reference, 9](https://github.com/marcgardent/base-node-language/blob/main/spec/reference.md#9-errors)):
+  those of the core, those of the directives (`@mesh`, `@offer`…), `blender.check`,
+  `blender.input-by-name`, `blender.build`, `blender.lint` and `blender.missing-datablock`. The add-on
+  tells them apart by their code, no longer by their message.
+- Fixed: a warning of a template said for some of its types only stays a warning.
+- Changed: the core is that of 2.0.0, not yet published. **Breaking** for a user of the Python or
+  Rust library who calls it: `Syntax` and `ReadOptions`, as the core's changelog says.
 - Added: `// @written blender@4.5`, the version of Blender a text was written with
   ([spec/blender.md, 1.1](spec/blender.md#11-file-head)), through `@written`, a directive of the
   language (base-node-language's reference, 1.1). A value the text leaves out is the

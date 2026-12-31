@@ -3,12 +3,13 @@
 
 use base_node::ast::{AssignValue, Stmt};
 use base_node::parse;
+use base_node::ReadOptions;
 use base_node_blender::zones::{refused, word};
 
 fn first(body: &str) -> AssignValue {
     let src =
         format!("geometry graph g(geometry: Geometry, t: Float) -> Geometry {{\n{body}\n}}\n");
-    let file = parse(&src, "t.bn").unwrap();
+    let file = parse(&src, "t.bn", ReadOptions::default()).unwrap();
     match &file.graphs[0].body[0] {
         Stmt::Assign(a) => a.value.clone(),
         _ => panic!("an assignment first"),
