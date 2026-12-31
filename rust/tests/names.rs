@@ -7,6 +7,7 @@
 //! key, which must be a bare identifier, its own key. The core's tests do the same with
 //! adversarial and random names.
 
+use base_node::{ReadOptions, Syntax};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
@@ -53,7 +54,7 @@ fn corpus(dir: &Path, out: &mut BTreeSet<String>) {
             corpus(&path, out);
         } else if path.extension().is_some_and(|x| x == "bn") {
             let text = fs::read_to_string(&path).unwrap();
-            let file = parse(&text, path.to_str().unwrap()).unwrap();
+            let file = parse(&text, path.to_str().unwrap(), ReadOptions::default()).unwrap();
             walk(&serde_json::to_value(&file).unwrap(), out);
         }
     }
@@ -229,8 +230,8 @@ fn mismatches(template: &Value, n: &str, places: &[&Place]) -> Vec<String> {
         }
     }
     let file: File = serde_json::from_value(tree).unwrap();
-    let text = format_file(&file);
-    let back = match parse(&text, "names.bn") {
+    let text = format_file(&file, Syntax::Bn).unwrap();
+    let back = match parse(&text, "names.bn", ReadOptions::default()) {
         Ok(f) => serde_json::to_value(&f).unwrap(),
         Err(e) if places.len() == 1 => {
             return vec![format!("{}: {n:?} is refused: {e}", places[0].name)];
@@ -260,7 +261,8 @@ fn mismatches(template: &Value, n: &str, places: &[&Place]) -> Vec<String> {
 
 #[test]
 fn every_name_reads_back_wherever_it_is_printed() {
-    let template = serde_json::to_value(parse(TEMPLATE, "names.bn").unwrap()).unwrap();
+    let template =
+        serde_json::to_value(parse(TEMPLATE, "names.bn", ReadOptions::default()).unwrap()).unwrap();
     let (names, _) = names();
     let mut wrong = Vec::new();
     for n in names {
@@ -279,7 +281,8 @@ fn every_name_reads_back_wherever_it_is_printed() {
 
 #[test]
 fn a_setting_name_reads_back() {
-    let template = serde_json::to_value(parse(TEMPLATE, "names.bn").unwrap()).unwrap();
+    let template =
+        serde_json::to_value(parse(TEMPLATE, "names.bn", ReadOptions::default()).unwrap()).unwrap();
     let (_, settings) = names();
     // The grammar takes no quoted setting name: every setting of Blender is written bare
     assert!(!settings.is_empty());
@@ -298,7 +301,7 @@ fn a_key_is_a_bare_name_of_its_own() {
     for n in &names().0 {
         let k = key(n);
         assert!(is_bare(&k) && key(&k) == k, "{n:?} {k:?}");
-        let tokens = tokenize(&k, "k", true).unwrap();
+        let tokens = tokenize(&k, "k", true, ReadOptions::default()).unwrap();
         assert_eq!(tokens.len(), 2, "{n:?} {k:?}");
         assert!(tokens[0].kind == TokenKind::Ident && tokens[0].text == k);
     }
@@ -310,7 +313,7 @@ fn bare_is_what_the_lexer_reads_as_one_name() {
         let tokens = if n.is_empty() {
             vec![]
         } else {
-            tokenize(n, "n", false).unwrap()
+            tokenize(n, "n", false, ReadOptions::default()).unwrap()
         };
         let one = tokens.len() == 2 && tokens[0].kind == TokenKind::Ident && tokens[0].text == *n;
         assert_eq!(is_bare(n), one && !RESERVED.contains(&n.as_str()), "{n:?}");

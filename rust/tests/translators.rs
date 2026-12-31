@@ -3,6 +3,7 @@
 //! destination). The target is a fixture of the tests, conformance/targets/pixels.json, not
 //! shipped. The same cases as python/tests/test_translators.py.
 
+use base_node::{ReadOptions, Syntax};
 use std::fs;
 use std::sync::Once;
 
@@ -45,7 +46,7 @@ fn an_added_target_is_a_target_of_its_own() {
 #[test]
 fn what_inference_holds() {
     setup();
-    let inf = infer(&parse(COMPOSITE, "c.bn").unwrap());
+    let inf = infer(&parse(COMPOSITE, "c.bn", ReadOptions::default()).unwrap());
     let fits: Vec<(&str, Option<&str>)> = inf
         .fits
         .iter()
@@ -83,15 +84,19 @@ pixel graph paint(image: Color) -> Color {
 #[test]
 fn a_bridge_carries_a_node_the_target_has_not() {
     setup();
-    let f = parse(PAINT, "p.bn").unwrap();
+    let f = parse(PAINT, "p.bn", ReadOptions::default()).unwrap();
     assert_eq!(
         infer(&f).fits.get("pixels"),
         Some(&Some("blender".to_owned()))
     );
-    let text = base_node::format_file(&translate(&f, "blender", "pixels").unwrap());
+    let text = base_node::format_file(
+        &translate(&f, "blender", "pixels").unwrap(),
+        base_node::Syntax::Bn,
+    )
+    .unwrap();
     // The call is the bridge's, the text uses its module once
     assert_eq!(text, PAINTED);
-    let out = parse(&text, "p.bn").unwrap();
+    let out = parse(&text, "p.bn", ReadOptions::default()).unwrap();
     assert!(check_target(&out, "pixels").is_empty());
     let fits: Vec<(String, Option<String>)> = infer(&out).fits.into_iter().collect();
     assert_eq!(fits, [("pixels".to_owned(), None)]);
@@ -105,7 +110,11 @@ fn the_bridge_module_fits_its_target() {
         base_node_blender::load_target("pixels").unwrap().bridges,
         ["pixels/interop.bn"]
     );
-    assert!(check_target(&parse(&src, "interop.bn").unwrap(), "pixels").is_empty());
+    assert!(check_target(
+        &parse(&src, "interop.bn", ReadOptions::default()).unwrap(),
+        "pixels"
+    )
+    .is_empty());
 }
 
 const COMPOSITE: &str = "compositor graph soften(image: Color, size: Float = 4.0) -> Color {
@@ -117,15 +126,20 @@ const COMPOSITE: &str = "compositor graph soften(image: Color, size: Float = 4.0
 #[test]
 fn a_compositor_text_reaches_the_target_through_its_translator() {
     setup();
-    let f = parse(COMPOSITE, "c.bn").unwrap();
+    let f = parse(COMPOSITE, "c.bn", ReadOptions::default()).unwrap();
     let inf = infer(&f);
     assert_eq!(inf.fits.get("blender"), Some(&None));
     assert_eq!(inf.fits.get("pixels"), Some(&Some("blender".to_owned())));
     let out = translate(&f, "blender", "pixels").unwrap();
     assert_eq!(out.graphs[0].kind, "pixel");
-    assert!(format_source(&base_node::format_file(&out), "out.bn")
-        .unwrap()
-        .contains("pixel graph soften"));
+    assert!(format_source(
+        &base_node::format_file(&out, base_node::Syntax::Bn).unwrap(),
+        "out.bn",
+        ReadOptions::default(),
+        Syntax::Bn
+    )
+    .unwrap()
+    .contains("pixel graph soften"));
     assert_eq!(f.graphs[0].kind, "compositor");
     let lines = inf.lines();
     assert!(lines[0].starts_with("Compatible: blender"), "{lines:?}");
@@ -141,6 +155,7 @@ fn a_compositor_text_reaches_the_target_through_its_translator() {
     let pixelate = parse(
         &COMPOSITE.replace("Blur(image, size: size)", "Pixelate(image)"),
         "k.bn",
+        ReadOptions::default(),
     )
     .unwrap();
     assert!(infer(&pixelate).outside.contains_key("pixels"));
@@ -150,6 +165,7 @@ fn a_compositor_text_reaches_the_target_through_its_translator() {
     let curves = parse(
         "compositor graph g(image: Color) -> Color {\n  return RGBCurves(image)\n}\n",
         "r.bn",
+        ReadOptions::default(),
     )
     .unwrap();
     let out = translate(&curves, "blender", "pixels").unwrap();
@@ -170,10 +186,11 @@ fn a_translator_renames_inputs_and_settings() {
     let f = parse(
         &format!("compositor graph g(image: Color) -> Color {{\n  blurred = Blur(image, size: 4.0)\n  mixed = Mix[MULTIPLY](1.0, image, blurred)\n  return ColorRamp[color_ramp: {ramp}](mixed)\n}}\n"),
         "m.bn",
+        ReadOptions::default(),
     )
     .unwrap();
     let out = translate(&f, "blender", "pixels").unwrap();
-    let text = base_node::format_file(&out);
+    let text = base_node::format_file(&out, base_node::Syntax::Bn).unwrap();
     assert!(text.contains("Blur(image, radius: 4.0)"), "{text}");
     // A setting by position stays as it is written, one by name takes its new name
     assert!(
@@ -189,6 +206,7 @@ fn a_translator_renames_inputs_and_settings() {
     let legacy = parse(
         "compositor graph g(image: Color) -> Color {\n  blurred = Blur(image, size: 4.0)\n  return MixLegacy[MULTIPLY](color1: image, color2: blurred)\n}\n",
         "m.bn",
+        ReadOptions::default(),
     )
     .unwrap();
     assert_eq!(

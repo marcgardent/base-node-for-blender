@@ -3,6 +3,7 @@
 //! errors of its `diagnostics`, and is outside each version of Blender by the `issues` Python's
 //! check_targets finds; all written by the Python library (tools/records_cases.py).
 
+use base_node::{ReadOptions, Syntax};
 use std::fs;
 use std::rc::Rc;
 
@@ -30,7 +31,12 @@ fn lowered(case: &Value) -> Lowered {
     let mut lowering = Lowering::new().filename(FILENAME);
     if let Some(modules) = case.get("modules").and_then(Value::as_object) {
         for (name, module) in modules {
-            let file = parse(&source(module), &format!("{name}.bn")).unwrap();
+            let file = parse(
+                &source(module),
+                &format!("{name}.bn"),
+                ReadOptions::default(),
+            )
+            .unwrap();
             let m = lower(&file);
             lowering = lowering.import(m.types().clone());
             for (i, g) in m.file().graphs.iter().enumerate() {
@@ -44,7 +50,7 @@ fn lowered(case: &Value) -> Lowered {
     if case.get("bundles") == Some(&Value::Bool(false)) {
         lowering = lowering.without_bundles();
     }
-    let file = parse(&source(case), FILENAME).unwrap();
+    let file = parse(&source(case), FILENAME, ReadOptions::default()).unwrap();
     lowering.lower(&file)
 }
 
@@ -59,7 +65,7 @@ fn every_case_lowers_as_python_lowers_it() {
         let name = case["name"].as_str().unwrap();
         let out = lowered(case);
         let expected = fs::read_to_string(format!("{DIR}/{name}.bn")).unwrap();
-        let text = format_file(out.file());
+        let text = format_file(out.file(), Syntax::Bn).unwrap();
         if text != expected {
             wrong.push(format!(
                 "{name}: the text\n{text}\n--- Python's:\n{expected}"
@@ -81,7 +87,7 @@ fn every_case_lowers_as_python_lowers_it() {
                 "{name}: the errors {diagnostics:#?}, Python's {want:#?}"
             ));
         }
-        let file = parse(&source(case), FILENAME).unwrap();
+        let file = parse(&source(case), FILENAME, ReadOptions::default()).unwrap();
         for (target, want) in case["issues"].as_object().unwrap() {
             let found: Vec<String> = check_targets(&file, &[target])
                 .unwrap()
@@ -107,8 +113,11 @@ fn every_case_lowers_as_python_lowers_it() {
 #[test]
 fn lowering_a_lowered_text_changes_nothing() {
     let src = fs::read_to_string("../stdlib/tick.bn").unwrap();
-    let once = lower(&parse(&src, "tick.bn").unwrap());
+    let once = lower(&parse(&src, "tick.bn", ReadOptions::default()).unwrap());
     let twice = lower(once.file());
-    assert_eq!(format_file(twice.file()), format_file(once.file()));
+    assert_eq!(
+        format_file(twice.file(), Syntax::Bn).unwrap(),
+        format_file(once.file(), Syntax::Bn).unwrap()
+    );
     assert!(twice.diagnostics().is_empty());
 }

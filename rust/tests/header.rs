@@ -3,6 +3,7 @@
 //! The directives are read and checked here as by the Python package (python/base_node_blender/header.py),
 //! message for message: the tests below are its tests.
 
+use base_node::{ReadOptions, Syntax};
 use std::fs;
 
 use base_node::header::directives;
@@ -19,8 +20,9 @@ fn head(source: &str) -> Vec<&str> {
 #[test]
 fn the_formatter_keeps_the_directives() {
     let src = fs::read_to_string("../examples/drop_example.bn").unwrap();
-    parse(&src, "drop_example.bn").unwrap();
-    let formatted = format_source(&src, "drop_example.bn").unwrap();
+    parse(&src, "drop_example.bn", ReadOptions::default()).unwrap();
+    let formatted =
+        format_source(&src, "drop_example.bn", ReadOptions::default(), Syntax::Bn).unwrap();
     assert_eq!(head(&formatted), head(&src));
     assert!(formatted.starts_with("// @module drop_example\n"));
     assert!(formatted.contains("// @offer library, groups, example, modifier\n"));
@@ -30,7 +32,10 @@ fn the_formatter_keeps_the_directives() {
 #[test]
 fn unknown_directives_are_comments_too() {
     let src = "// @gallery-id 42\n// @offer groups\n\ngeometry graph g() -> Geometry {\n  return Grid()\n}\n";
-    assert_eq!(format_source(src, "g.bn").unwrap(), src);
+    assert_eq!(
+        format_source(src, "g.bn", ReadOptions::default(), Syntax::Bn).unwrap(),
+        src
+    );
 }
 
 const MAKER: &str = "geometry graph field() -> Geometry {\n  return Grid(size_x: 1.0, size_y: 1.0, vertices_x: 2, vertices_y: 2)\n}\n";
@@ -85,12 +90,16 @@ fn text_directives_and_quotes() {
 #[test]
 fn only_the_head_holds_directives() {
     let src = format!("// a comment\n\n// @module first\nuse math\n// @module later\n{MAKER}");
-    let d: Vec<(String, String)> = directives(&src)
+    let d: Vec<(String, String)> = directives(&src, ReadOptions::default())
         .into_iter()
         .map(|d| (d.name, d.value))
         .collect();
     assert_eq!(d, [("module".to_owned(), "first".to_owned())]);
-    assert!(directives(&format!("// @target\"x\"\n// see @module\n{MAKER}")).is_empty());
+    assert!(directives(
+        &format!("// @target\"x\"\n// see @module\n{MAKER}"),
+        ReadOptions::default()
+    )
+    .is_empty());
 }
 
 #[test]

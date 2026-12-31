@@ -11,7 +11,7 @@ from ..host.schema import BlenderSchema
 from ..blender import BnError, bnl, bnl_carry, compile_source
 from ..blender.naming import name_inputs
 from ..blender.ir import ZONE_INPUTS
-from ..lang import format_source, parse
+from ..lang import Syntax, format_source, parse
 from ..lang.lexer import span_at
 
 EXT = ".bn"
@@ -260,7 +260,7 @@ def as_bn(source, syntax=None):
         except BnError:
             pass
     try:
-        return format_source(source, CLIPBOARD, syntax="bny", to="bn")
+        return format_source(source, CLIPBOARD, syntax=Syntax.BNY, to=Syntax.BN)
     except BnError:
         if syntax == BNY:
             raise
@@ -299,7 +299,7 @@ def copy_text(tree, selected=False, ext=EXT):
             text, warnings = export(copy, portable=True, name=f"{tree.name} selection")
         finally:
             bpy.data.node_groups.remove(copy)
-    return (format_source(text, to="bny") if ext == BNY else text), warnings
+    return (format_source(text, to=Syntax.BNY) if ext == BNY else text), warnings
 
 
 def selection_copy(tree):

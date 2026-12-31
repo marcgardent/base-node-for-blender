@@ -69,7 +69,11 @@ mod tests {
     use super::*;
 
     fn of(src: &str) -> Drop {
-        drop(src, &base_node::parse(src, "t.bn").unwrap(), true)
+        drop(
+            src,
+            &base_node::parse(src, "t.bn", base_node::ReadOptions::default()).unwrap(),
+            true,
+        )
     }
 
     #[test]

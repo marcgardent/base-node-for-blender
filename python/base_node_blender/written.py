@@ -54,7 +54,7 @@ def blender_of(head, get, filename):
         return written.version, []
     value, line, col = get("written")
     return None, [Diagnostic(filename, line, col + value.index("@") + 1,
-                             f"@written '{HOST}@{written.version}': {why}")]
+                             f"@written '{HOST}@{written.version}': {why}", code="@written")]
 
 
 def directive(source, filename="<text>"):
@@ -64,7 +64,7 @@ def directive(source, filename="<text>"):
     head, get, diags = read_head(source, filename)
     _value, line, col = get("written")
     version, wrong = blender_of(head, get, filename)
-    wrong = [d for d in diags if d.message.startswith("@written")] + wrong
+    wrong = [d for d in diags if d.code == "@written"] + wrong
     if wrong:
         raise BnError(wrong)
     return version, line, col
@@ -109,7 +109,7 @@ def check_version(source, filename, running):
     version means it: a version that is not `running` and that there are no defaults of."""
     version, line, col = directive(source, filename)
     if version is not None and version != running and version not in versions():
-        raise BnError([Diagnostic(filename, line, col, no_catalog(version))])
+        raise BnError([Diagnostic(filename, line, col, no_catalog(version), code="@written")])
 
 
 def same(a, b):
@@ -319,14 +319,14 @@ def migrate(source, to, filename="<text>", was=None, load=None):
     other = read_head(source, filename)[0].written
     if said is None and other is not None:
         raise BnError([Diagnostic(filename, line, col, f"@written {other.host}@{other.version}: another tool "
-                                                       "wrote the text; Blender's defaults are not its own")])
+                                                       "wrote the text; Blender's defaults are not its own", code="@written")])
     version = said or was
     if version is None:
         raise BnError([Diagnostic(filename, 1, 1, "@written: the text says no version of Blender; "
-                                                  "say the one it was written with (--from 4.5)")])
+                                                  "say the one it was written with (--from 4.5)", code="@written")])
     for v, at in ((version, (line, col) if said else (1, 1)), (to, (1, 1))):
         if v not in versions():
-            raise BnError([Diagnostic(filename, at[0], at[1], no_catalog(v))])
+            raise BnError([Diagnostic(filename, at[0], at[1], no_catalog(v), code="@written")])
     schema = BackendSchema(version)
     between = Between(schema, version, to, BackendSchema(to))
     graphs = compile_source(source, schema, filename, load)

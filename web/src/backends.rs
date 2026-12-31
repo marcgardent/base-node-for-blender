@@ -126,7 +126,7 @@ mod tests {
     use super::*;
 
     fn tags(src: &str) -> Vec<(&'static str, bool)> {
-        backends(&base_node::parse(src, "t.bn").unwrap())
+        backends(&base_node::parse(src, "t.bn", base_node::ReadOptions::default()).unwrap())
             .into_iter()
             .map(|b| (b.id, b.ok))
             .collect()
@@ -163,6 +163,7 @@ mod tests {
         let f = base_node::parse(
             "geometry graph g(x: Float) -> Float {\n  return x * 2.0\n}\n",
             "t.bn",
+            base_node::ReadOptions::default(),
         )
         .unwrap();
         let names: Vec<String> = targets(&f).into_iter().map(|f| f.name).collect();
@@ -176,7 +177,7 @@ mod tests {
     }
 
     fn fits(src: &str) -> Vec<String> {
-        targets(&base_node::parse(src, "t.bn").unwrap())
+        targets(&base_node::parse(src, "t.bn", base_node::ReadOptions::default()).unwrap())
             .into_iter()
             .map(|f| f.name)
             .collect()

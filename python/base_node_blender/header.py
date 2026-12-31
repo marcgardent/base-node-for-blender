@@ -102,8 +102,8 @@ def header(source, filename="<text>", file=None):
     head, get, diags = read_head(source, filename, promise_refusal, KNOWN)
     h = Header(**vars(head))
 
-    def error(line, col, message):
-        diags.append(Diagnostic(filename, line, col, message))
+    def error(name, line, col, message):
+        diags.append(Diagnostic(filename, line, col, message, code=f"@{name}"))
 
     h.blender, wrong = blender_of(h, get, filename)
     diags.extend(wrong)
@@ -113,7 +113,7 @@ def header(source, filename="<text>", file=None):
         if unquoted(value) in MESHES:
             h.mesh = unquoted(value)
         else:
-            error(line, col, f"@mesh '{value}': one of {', '.join(MESHES)}")
+            error("mesh", line, col, f"@mesh '{value}': one of {', '.join(MESHES)}")
 
     file = file if file is not None else parse(source, filename)
     h.examples, h.modifiers = shapes(file)
@@ -125,14 +125,14 @@ def header(source, filename="<text>", file=None):
             return candidates[-1] if candidates else None  # the last graph is the file's main one
         name = unquote(value)
         if name is None:
-            error(line, col, f"@{kind} {value}: a graph's name, quoted, or a bare identifier")
+            error(kind, line, col, f"@{kind} {value}: a graph's name, quoted, or a bare identifier")
             return None
         graph = name if name in by_key.values() else by_key.get(key(name))
         if graph is None:
-            error(line, col, f"@{kind} '{name}': no graph of that name in this file")
+            error(kind, line, col, f"@{kind} '{name}': no graph of that name in this file")
             return None
         if graph not in candidates:
-            error(line, col, f"@{kind} '{name}': {shape}")
+            error(kind, line, col, f"@{kind} '{name}': {shape}")
             return None
         return graph
 
@@ -150,7 +150,7 @@ def header(source, filename="<text>", file=None):
             where = at + len(part) - len(part.lstrip())
             at += len(part) + 1
             if word not in OFFERS:
-                error(line, where, f"@offer '{word}': one of {', '.join(OFFERS)}")
+                error("offer", line, where, f"@offer '{word}': one of {', '.join(OFFERS)}")
             elif word not in offered:
                 offered.append(word)
         why = {"library": (h.module, "there is no @module to install the file as"),
@@ -161,7 +161,7 @@ def header(source, filename="<text>", file=None):
             # A directive already in error says why: once is enough
             told = any(d.line == h.lines.get(source_of.get(word)) for d in diags)
             if word in why and why[word][0] is None and not told:
-                error(line, col, f"@offer {word}: {why[word][1]}")
+                error("offer", line, col, f"@offer {word}: {why[word][1]}")
         h.offer = [o for o in OFFERS if o in offered]
     else:
         h.offer = [o for o, ok in (("library", h.module), ("groups", True), ("example", example),

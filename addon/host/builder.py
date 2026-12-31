@@ -31,8 +31,8 @@ DATABLOCKS = {"OBJECT": "objects", "COLLECTION": "collections", "MATERIAL": "mat
 
 # The item a Menu node picks: it has items only once linked to the menu it feeds, and the tree updated
 MENU_VALUE = ("FunctionNodeInputMenu", "value")
-# The warning of a datablock the text names and the file does not have
-MISSING = "missing datablock:"
+# The code of the warning of a datablock the text names and the file does not have
+MISSING = "blender.missing-datablock"
 # A datablock's type as a warning names it: a socket's type (FONT) or a property's Blender type (VectorFont)
 DATABLOCK_NAMES = {"VECTORFONT": "Font", "MOVIECLIP": "MovieClip", "NODETREE": "NodeTree"}
 
@@ -105,7 +105,7 @@ def pin(graphs, schema, filename):
     try:
         written.pin(graphs, schema, running_version())
     except LookupError as e:
-        raise BnError([Diagnostic(filename, 1, 1, str(e.args[0]))]) from None
+        raise BnError([Diagnostic(filename, 1, 1, str(e.args[0]), code="@written")]) from None
 
 
 def check_in_scratch(builder, graphs):
@@ -249,11 +249,11 @@ class Builder:
         if (kind, name) in self.missed:
             return
         self.missed.add((kind, name))
-        self.warnings.append(Diagnostic(self.filename, at.line, at.col, f'{MISSING} {kind} "{name}"',
-                                        "warning"))
+        self.warnings.append(Diagnostic(self.filename, at.line, at.col, f'missing datablock: {kind} "{name}"',
+                                        "warning", MISSING))
 
     def fail(self, node, message):
-        raise BnError([Diagnostic(self.filename, node.line, node.col, message)])
+        raise BnError([Diagnostic(self.filename, node.line, node.col, message, code="blender.build")])
 
     @contextmanager
     def blamed(self, at, what, errors=(TypeError, ValueError)):

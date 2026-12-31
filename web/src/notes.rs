@@ -27,7 +27,9 @@ pub fn attach(trees: &mut [Tree], source: &str) {
     let Some(last) = trees.len().checked_sub(1) else {
         return;
     };
-    let Ok(tokens) = base_node::tokenize(source, "view.bn", false) else {
+    let Ok(tokens) =
+        base_node::tokenize(source, "view.bn", false, base_node::ReadOptions::default())
+    else {
         return;
     };
     let rows: Vec<&str> = source.split('\n').collect();
@@ -118,7 +120,9 @@ mod tests {
     use crate::graph::trees;
 
     fn built(src: &str) -> Vec<crate::graph::Tree> {
-        let mut t = trees(&base_node::parse(src, "t.bn").expect("parses"));
+        let mut t = trees(
+            &base_node::parse(src, "t.bn", base_node::ReadOptions::default()).expect("parses"),
+        );
         super::attach(&mut t, src);
         t
     }

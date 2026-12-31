@@ -9,6 +9,9 @@ use base_node::Diagnostic;
 
 use super::nodes::BLENDER_TYPES;
 
+/// The code of an error of the checker, as `CHECK` of python/base_node_blender/_core.py.
+const CHECK: &str = "blender.check";
+
 /// The Bundle item of an enum with fields that holds the index of its case.
 pub(super) const CASE: &str = "case";
 /// The option of a geometry that makes it a table of a record: `Geometry(record: Enemy)`.
@@ -163,6 +166,7 @@ impl Scope {
             filename: self.filename.clone(),
             line,
             col,
+            code: CHECK.to_owned(),
             message,
         });
     }

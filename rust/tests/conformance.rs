@@ -1,3 +1,4 @@
+use base_node::{ReadOptions, Syntax};
 use std::fs;
 use std::path::Path;
 
@@ -18,7 +19,7 @@ fn read_stdlib_file(candidates: &[&str]) -> (String, String) {
     for &name in candidates {
         let relative = format!("../stdlib/{}", name);
         if let Ok(src) = fs::read_to_string(&relative) {
-            if let Ok(file) = parse(&src, name) {
+            if let Ok(file) = parse(&src, name, ReadOptions::default()) {
                 if !file.graphs.is_empty() {
                     return (name.to_string(), src);
                 }
@@ -76,15 +77,15 @@ fn test_stdlib_conformance() {
         let filename = format!("{name}.bn");
         let (_, src) = read_stdlib_file(&[&filename]);
 
-        let file =
-            parse(&src, &filename).unwrap_or_else(|e| panic!("Parse error on {}: {}", filename, e));
+        let file = parse(&src, &filename, ReadOptions::default())
+            .unwrap_or_else(|e| panic!("Parse error on {}: {}", filename, e));
         let mut graphs: Vec<String> = file.graphs.iter().map(|g| g.name.clone()).collect();
         let mut built = graphs_blender_built(&name);
         graphs.sort();
         built.sort();
         assert_eq!(graphs, built, "Unexpected graphs for {}", filename);
 
-        let formatted = format_source(&src, &filename)
+        let formatted = format_source(&src, &filename, ReadOptions::default(), Syntax::Bn)
             .unwrap_or_else(|e| panic!("Formatting error on {}: {}", filename, e));
 
         assert_eq!(formatted, src, "Formatter mismatch on {}", filename);
@@ -102,7 +103,7 @@ fn the_stdlib_keeps_the_targets_it_promises() {
         let promised: Vec<&str> = head.target.iter().map(String::as_str).collect();
         assert!(!promised.is_empty(), "{module} promises no target");
         assert_eq!(head.module.as_deref(), Some(module.as_str()));
-        parse(&src, &filename).unwrap();
+        parse(&src, &filename, ReadOptions::default()).unwrap();
         // Each version promised by the implementation it builds (stdlib/<x.y>/ when it has its own)
         let issues = stdlib_issues(&module, &promised).unwrap();
         assert!(
@@ -143,7 +144,7 @@ fn the_stdlib_fits_what_python_infers() {
     // A text of the module of stdlib/ is what a version without its own implementation builds:
     // Blender 4.5 has its own mask2d, the module of stdlib/ is outside it
     let (_, src) = read_stdlib_file(&["mask2d.bn"]);
-    let mask2d = parse(&src, "mask2d.bn").unwrap();
+    let mask2d = parse(&src, "mask2d.bn", ReadOptions::default()).unwrap();
     assert!(!infer(&mask2d).fits.contains_key("blender"));
     assert!(!check_target(&mask2d, "blender@4.5-lts").is_empty());
     assert!(check_target(&mask2d, "blender@5.2-lts").is_empty());
@@ -164,14 +165,14 @@ fn a_group_node_with_no_tree_fits_every_tree() {
         ("compositor", "Color"),
     ] {
         let src = format!("{kind} graph g() -> {ret} {{\n  empty = Group()\n  return _\n}}\n");
-        let f = parse(&src, "t.bn").unwrap();
+        let f = parse(&src, "t.bn", ReadOptions::default()).unwrap();
         assert_eq!(check_target(&f, "blender"), vec![], "{kind}");
     }
 }
 
 #[test]
 fn a_principled_bsdf_fits_gltf_a_noise_does_not() {
-    let f = parse(SHADER, "s.bn").unwrap();
+    let f = parse(SHADER, "s.bn", ReadOptions::default()).unwrap();
     assert!(check_target(&f, "blender@5.2-lts gltf").is_empty());
     // The group a material holds keeps its parameters, which nothing links: Blender 4.5's
     // exporter does not read them
@@ -195,6 +196,7 @@ fn a_principled_bsdf_fits_gltf_a_noise_does_not() {
             "roughness: NoiseTexture(scale: 3.0).fac",
         ),
         "s.bn",
+        ReadOptions::default(),
     )
     .unwrap();
     let issues = check_target(&noisy, "blender@5.2-lts gltf");
@@ -227,6 +229,7 @@ fn material(base: &str, normal: &str) -> File {
     parse(
         &MATERIAL.replace("BASE", base).replace("NORMAL", normal),
         "m.bn",
+        ReadOptions::default(),
     )
     .unwrap()
 }
@@ -248,7 +251,10 @@ fn roughness_in(value: &str, target: &str) -> Vec<(String, usize)> {
     let src = format!(
         "shader graph g(rough: Float = 0.5) -> Shader {{\n  t = ImageTexture[image: \"R\"]()\n  return PrincipledBSDF(roughness: {value})\n}}\n"
     );
-    links(&parse(&src, "r.bn").unwrap(), target)
+    links(
+        &parse(&src, "r.bn", ReadOptions::default()).unwrap(),
+        target,
+    )
 }
 
 const FLAT: &str = "(0.0, 0.0, 1.0)";
@@ -364,6 +370,7 @@ fn a_mapping_on_a_texture_s_vector_fits_gltf() {
                 .replace("BASE", "t")
                 .replace("NORMAL", FLAT),
             "m.bn",
+            ReadOptions::default(),
         )
         .unwrap()
     };
@@ -386,10 +393,13 @@ fn a_mapping_on_a_texture_s_vector_fits_gltf() {
 fn a_formula_an_implicit_input_and_a_zone_count() {
     let cmp = |kind: &str| {
         let src = format!("{kind} graph g(a: Float, b: Float) -> Bool {{\n  return a < b\n}}\n");
-        check_target(&parse(&src, "c.bn").unwrap(), "blender")
-            .into_iter()
-            .map(|i| i.name)
-            .collect::<Vec<String>>()
+        check_target(
+            &parse(&src, "c.bn", ReadOptions::default()).unwrap(),
+            "blender",
+        )
+        .into_iter()
+        .map(|i| i.name)
+        .collect::<Vec<String>>()
     };
     // A comparison is Compare where the tree has one, else Math: a shader tree has no Compare
     assert!(cmp("shader").is_empty());
@@ -397,6 +407,7 @@ fn a_formula_an_implicit_input_and_a_zone_count() {
     let node = parse(
         "shader graph g(a: Bool, b: Bool) -> Float {\n  return Compare(a: a, b: b)\n}\n",
         "c.bn",
+        ReadOptions::default(),
     )
     .unwrap();
     let names: Vec<String> = check_target(&node, "blender")
@@ -408,6 +419,7 @@ fn a_formula_an_implicit_input_and_a_zone_count() {
     let implicit = parse(
         "geometry graph g(p: Vector = Position()) -> Vector {\n  return p\n}\n",
         "i.bn",
+        ReadOptions::default(),
     )
     .unwrap();
     assert!(check_target(&implicit, "blender").is_empty());
@@ -420,6 +432,7 @@ fn a_formula_an_implicit_input_and_a_zone_count() {
     let zone = parse(
         "geometry graph g(n: Int) -> Float {\n  s = repeat(n, v: 0.0) -> {\n    return (v: v + 1.0)\n  }\n  return s.v\n}\n",
         "z.bn",
+        ReadOptions::default(),
     )
     .unwrap();
     assert!(check_target(&zone, "blender").is_empty());
@@ -429,10 +442,13 @@ fn a_formula_an_implicit_input_and_a_zone_count() {
     // A zone is its kind of tree's: the compositor has no simulation
     let step = |kind: &str| {
         let src = format!("{kind} graph g(x: Float) -> Float {{\n  s = simulate(v: x) -> {{\n    return (v: v)\n  }}\n  return s.v\n}}\n");
-        check_target(&parse(&src, "s.bn").unwrap(), "blender")
-            .into_iter()
-            .map(|i| (i.what, i.name))
-            .collect::<Vec<_>>()
+        check_target(
+            &parse(&src, "s.bn", ReadOptions::default()).unwrap(),
+            "blender",
+        )
+        .into_iter()
+        .map(|i| (i.what, i.name))
+        .collect::<Vec<_>>()
     };
     assert!(step("geometry").is_empty());
     assert_eq!(
@@ -447,6 +463,7 @@ fn a_called_graph_brings_its_nodes() {
     let f = parse(
         "compositor graph a(c: Color) -> Color {\n  return SetAlpha(c, alpha: 1.0)\n}\n\ngeometry graph b(c: Color) -> Color {\n  return a(c)\n}\n\ncompositor graph c(c: Color) -> Color {\n  return a(c)\n}\n\ngeometry graph half(x: Float) -> Float {\n  return x * 0.5\n}\n\ncompositor graph d(c: Color) -> Color {\n  return SetAlpha(c, alpha: half(1.0))\n}\n",
         "a.bn",
+        ReadOptions::default(),
     )
     .unwrap();
     let blender = base_node_blender::load_target("blender").unwrap();
@@ -467,7 +484,7 @@ fn a_called_graph_brings_its_nodes() {
 
 #[test]
 fn a_stdlib_module_brings_its_nodes() {
-    let m = parse("use merge (with_alpha)\n\ngeometry graph g(c: Color) -> Color {\n  return with_alpha(c, 1.0)\n}\n", "m.bn").unwrap();
+    let m = parse("use merge (with_alpha)\n\ngeometry graph g(c: Color) -> Color {\n  return with_alpha(c, 1.0)\n}\n", "m.bn", ReadOptions::default()).unwrap();
     assert!(!check_target(&m, "blender").is_empty());
     assert_eq!(tree_kinds(&m, "blender").unwrap(), ["compositor"]);
     // A resolver finds other modules; the stdlib is still found
@@ -481,7 +498,10 @@ fn a_stdlib_module_brings_its_nodes() {
 fn a_stdlib_module_used_whole_brings_its_graphs_only() {
     let used = |module: &str| {
         let src = format!("use {module}\n\ngeometry graph g(c: Color) -> Color {{\n  return SetAlpha(c, alpha: 1.0)\n}}\n");
-        let issues = check_target(&parse(&src, "u.bn").unwrap(), "blender");
+        let issues = check_target(
+            &parse(&src, "u.bn", ReadOptions::default()).unwrap(),
+            "blender",
+        );
         issues.iter().map(|i| i.to_string()).collect::<Vec<_>>()
     };
     assert_eq!(
@@ -494,7 +514,7 @@ fn a_stdlib_module_used_whole_brings_its_graphs_only() {
 
 #[test]
 fn an_unknown_target_is_an_error() {
-    let f = parse(COMPOSITE, "c.bn").unwrap();
+    let f = parse(COMPOSITE, "c.bn", ReadOptions::default()).unwrap();
     let message = format!(
         "unknown target 'nope'; targets: {}; variants of blender, written after it: cycles, eevee, gltf",
         targets().join(", ")
@@ -523,7 +543,7 @@ fn an_unknown_target_is_an_error() {
 
 #[test]
 fn what_inference_holds() {
-    let inf = infer(&parse(COMPOSITE, "c.bn").unwrap());
+    let inf = infer(&parse(COMPOSITE, "c.bn", ReadOptions::default()).unwrap());
     let fits: Vec<(&str, Option<&str>)> = inf
         .fits
         .iter()
@@ -630,7 +650,7 @@ fn test_a_call_on_a_closure_is_evaluate_closure() {
     // The asset evaluates a closure it holds in a variable: Evaluate Closure, a Geometry Nodes node
     let path = "../addon/tests/fixtures/everyday_geometry_nodes/bevel_mesh_basic.bn";
     let src = std::fs::read_to_string(path).expect("fixture");
-    let file = parse(&src, "bevel_mesh_basic.bn").expect("parses");
+    let file = parse(&src, "bevel_mesh_basic.bn", ReadOptions::default()).expect("parses");
     // Every promised version takes the call; the Bevel node is of Blender 5 alone
     let issues: Vec<String> = check_target(&file, "blender")
         .iter()
@@ -675,7 +695,7 @@ fn gltf_case(case: &serde_json::Value) -> String {
 #[test]
 fn what_the_gltf_exporter_reads() {
     for case in gltf_cases() {
-        let f = parse(&gltf_case(&case), "case.bn").unwrap();
+        let f = parse(&gltf_case(&case), "case.bn", ReadOptions::default()).unwrap();
         let got: Vec<String> = check_target(&f, "blender gltf")
             .into_iter()
             .map(|i| i.name)
@@ -746,7 +766,7 @@ fn a_rule_reads_a_setting_by_position_or_by_name_never_in_parentheses() {
         let src = format!(
             "shader(material: true) graph m() -> (surface: Shader) {{\n  t = {call}\n  return (surface: PrincipledBSDF(base_color: t))\n}}\n"
         );
-        let f = parse(&src, "m.bn").unwrap();
+        let f = parse(&src, "m.bn", ReadOptions::default()).unwrap();
         check_target(&f, "blender gltf")
             .into_iter()
             .map(|i| i.name)
@@ -773,6 +793,7 @@ fn a_ramp_is_the_value_of_a_property_not_a_node() {
     let f = parse(
         "shader graph g(f: Float) -> Color {\n  return ColorRamp[color_ramp: Ramp((0.0, (0.0, 0.0, 0.0, 1.0)), (1.0, (1.0, 1.0, 1.0, 1.0)))](factor: f).color\n}\n",
         "g.bn",
+        ReadOptions::default(),
     )
     .unwrap();
     assert!(check_target(&f, "blender").is_empty());
@@ -784,7 +805,7 @@ fn a_call_to_a_graph_is_read_through_at_its_line() {
         .into_iter()
         .find(|c| c["name"] == "group_shader_refused")
         .unwrap();
-    let f = parse(&gltf_case(&case), "case.bn").unwrap();
+    let f = parse(&gltf_case(&case), "case.bn", ReadOptions::default()).unwrap();
     let got: Vec<(String, String, usize)> = check_target(&f, "blender gltf")
         .into_iter()
         .map(|i| (i.graph, i.what, i.line))
@@ -948,6 +969,7 @@ fn an_engine_variant_takes_shader_graphs_and_the_graphs_they_call() {
     let toon = parse(
         "shader graph g() -> Shader {\n  return ToonBSDF()\n}\n",
         "t.bn",
+        ReadOptions::default(),
     )
     .unwrap();
     assert!(check_target(&toon, "blender").is_empty());
@@ -963,6 +985,7 @@ fn an_engine_variant_takes_shader_graphs_and_the_graphs_they_call() {
     let rgb = parse(
         "shader graph g(s: Shader) -> Color {\n  return ShaderToRGB(shader: s).color\n}\n",
         "r.bn",
+        ReadOptions::default(),
     )
     .unwrap();
     assert!(check_target(&rgb, "blender eevee").is_empty());
@@ -975,6 +998,7 @@ fn an_engine_variant_takes_shader_graphs_and_the_graphs_they_call() {
     let math = parse(
         "geometry graph half(x: Float) -> Float {\n  return x * 0.5\n}\n\nshader graph g(x: Float) -> Shader {\n  return Emission(strength: half(x))\n}\n",
         "m.bn",
+        ReadOptions::default(),
     )
     .unwrap();
     let outside: Vec<(String, String, String)> = check_target(&math, "blender eevee")
@@ -998,6 +1022,7 @@ fn blender_takes_the_graphs_of_each_kind_of_tree() {
     let f = parse(
         "geometry graph lift(mesh: Geometry) -> Geometry {\n  return SetPosition(mesh, offset: CombineXYZ(z: 1.0))\n}\n\nshader graph tint(c: Color) -> Shader {\n  return Emission(color: c)\n}\n\ncompositor graph soft(image: Color) -> Color {\n  return Blur(image)\n}\n",
         "k.bn",
+        ReadOptions::default(),
     )
     .unwrap();
     let inf = infer(&f);
@@ -1022,6 +1047,7 @@ fn blender_takes_the_graphs_of_each_kind_of_tree() {
     let wrong = parse(
         "shader graph g(mesh: Geometry) -> Geometry {\n  return SetPosition(mesh)\n}\n",
         "w.bn",
+        ReadOptions::default(),
     )
     .unwrap();
     let outside: Vec<(String, String)> = check_target(&wrong, "blender")
@@ -1040,6 +1066,7 @@ fn blender_takes_the_graphs_of_each_kind_of_tree() {
     let pixel = parse(
         "pixel graph g(x: Float) -> Float {\n  return x * 2.0\n}\n",
         "p.bn",
+        ReadOptions::default(),
     )
     .unwrap();
     let outside: Vec<(String, String)> = check_target(&pixel, "blender")
@@ -1063,11 +1090,11 @@ fn records_need_bundles_a_plain_enum_does_not() {
                  geometry graph speed(m: Mode) -> Float {\n  \
                  return match m { Walk: 4.0, _: 0.0 }\n}\n";
     for src in [record, built] {
-        let f = parse(src, "r.bn").unwrap();
+        let f = parse(src, "r.bn", ReadOptions::default()).unwrap();
         assert_eq!(check_target(&f, "blender@5.2-lts"), vec![], "{src}");
     }
     let names = |src: &str| -> Vec<String> {
-        let f = parse(src, "r.bn").unwrap();
+        let f = parse(src, "r.bn", ReadOptions::default()).unwrap();
         check_target(&f, "blender@4.5-lts")
             .into_iter()
             .map(|i| i.name)
@@ -1075,12 +1102,12 @@ fn records_need_bundles_a_plain_enum_does_not() {
     };
     assert_eq!(names(record), ["StoreBundleItem"]);
     assert!(names(built).is_empty());
-    let f = parse(plain, "e.bn").unwrap();
+    let f = parse(plain, "e.bn", ReadOptions::default()).unwrap();
     assert_eq!(check_target(&f, "blender"), vec![]);
     // A module's records come with its use
     let used = "use tick\n\ngeometry graph run(button: Button) -> Bool {\n  \
                 return tick::rising(button)\n}\n";
-    let f = parse(used, "u.bn").unwrap();
+    let f = parse(used, "u.bn", ReadOptions::default()).unwrap();
     assert_eq!(check_target(&f, "blender@5.3"), vec![]);
 }
 

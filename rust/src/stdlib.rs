@@ -26,7 +26,14 @@ static PARSED_VERSIONS: OnceLock<Vec<Vec<OnceLock<Option<File>>>>> = OnceLock::n
 pub fn module(name: &str) -> Option<File> {
     let i = MODULES.iter().position(|(n, _)| *n == name)?;
     PARSED[i]
-        .get_or_init(|| base_node::parse(MODULES[i].1, &format!("{name}.bn")).ok())
+        .get_or_init(|| {
+            base_node::parse(
+                MODULES[i].1,
+                &format!("{name}.bn"),
+                base_node::ReadOptions::default(),
+            )
+            .ok()
+        })
         .clone()
 }
 
@@ -49,7 +56,14 @@ pub fn module_for(version: Option<&str>, name: &str) -> Option<File> {
             .collect()
     });
     parsed[v][i]
-        .get_or_init(|| base_node::parse(VERSIONS[v].1[i].1, &format!("{version}/{name}.bn")).ok())
+        .get_or_init(|| {
+            base_node::parse(
+                VERSIONS[v].1[i].1,
+                &format!("{version}/{name}.bn"),
+                base_node::ReadOptions::default(),
+            )
+            .ok()
+        })
         .clone()
 }
 
